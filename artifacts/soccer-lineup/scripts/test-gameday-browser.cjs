@@ -1944,6 +1944,7 @@ async function runBrowserTest(origin) {
       return {
         panelWidth: panel.getBoundingClientRect().width,
         buttonWidths: buttons.map((button) => button.width),
+        buttonHeights: buttons.map((button) => button.height),
         buttonLefts: buttons.map((button) => button.left),
         buttonTops: buttons.map((button) => button.top),
       };
@@ -1959,8 +1960,15 @@ async function runBrowserTest(origin) {
       centerRight: center.right,
       lastLeft: columns[2].left,
       clock: { left: clock.left, right: clock.right, top: clock.top, bottom: clock.bottom },
+      clockFontSize: Number.parseFloat(getComputedStyle(
+        document.querySelector('[data-testid="gameday-match-time"]'),
+      ).fontSize),
       scoreLeft: { left: leftScore.left, right: leftScore.right },
       scoreRight: { left: rightScore.left, right: rightScore.right },
+      scoreFontSizes: ['gameday-score-team-value-them', 'gameday-score-team-value-us'].map((id) =>
+        Number.parseFloat(getComputedStyle(document.querySelector('[data-testid="' + id + '"]')).fontSize)),
+      teamNameFontSizes: ['gameday-score-team-name-them', 'gameday-score-team-name-us'].map((id) =>
+        Number.parseFloat(getComputedStyle(document.querySelector('[data-testid="' + id + '"]')).fontSize)),
       controls: { top: controls.top, bottom: controls.bottom },
       otherEvents: {
         left: otherEventsContainer.left,
@@ -1984,13 +1992,14 @@ async function runBrowserTest(origin) {
   `wide Matches keeps team buttons on both sides of the centered score (${JSON.stringify(matchWideLayout)})`);
   assert.ok(matchWideLayout.teamPanels.length === 2 &&
     matchWideLayout.teamPanels.every((panel) =>
-      panel.panelWidth <= 160 &&
+      panel.panelWidth <= 176 &&
       panel.buttonWidths.length === 4 &&
-      panel.buttonWidths.every((width) => width >= 120 && width <= 140) &&
+      panel.buttonWidths.every((width) => width >= 140 && width <= 156) &&
+      panel.buttonHeights.every((height) => height >= 50) &&
       panel.buttonLefts.every((left) => Math.abs(left - panel.buttonLefts[0]) <= 1) &&
       panel.buttonTops.every((top, index) => index === 0 || top > panel.buttonTops[index - 1])) &&
     matchWideLayout.centerWidth > matchWideLayout.firstWidth * 1.8,
-  `wide Matches keeps each team's four event buttons in a narrow single column and expands the center clock (${JSON.stringify(matchWideLayout.teamPanels)}, center ${matchWideLayout.centerWidth})`);
+  `wide Matches gives each team's four event buttons larger tap targets and expands the center clock (${JSON.stringify(matchWideLayout.teamPanels)}, center ${matchWideLayout.centerWidth})`);
   assert.ok(matchWideLayout.editClock.right <= matchWideLayout.clock.left ||
     matchWideLayout.editClock.left >= matchWideLayout.clock.right ||
     matchWideLayout.editClock.bottom <= matchWideLayout.clock.top ||
@@ -1999,6 +2008,14 @@ async function runBrowserTest(origin) {
   assert.ok(matchWideLayout.scoreLeft.right <= matchWideLayout.clock.left &&
     matchWideLayout.scoreRight.left >= matchWideLayout.clock.right,
   `wide Matches places each score beside the centered clock (${JSON.stringify(matchWideLayout)})`);
+  assert.ok(matchWideLayout.clockFontSize >= 40 &&
+    matchWideLayout.scoreFontSizes.every((size) => size >= 40) &&
+    matchWideLayout.teamNameFontSizes.every((size) => size >= 14),
+  `wide Matches uses larger team, score, and clock text (${JSON.stringify({
+    clock: matchWideLayout.clockFontSize,
+    scores: matchWideLayout.scoreFontSizes,
+    teams: matchWideLayout.teamNameFontSizes,
+  })})`);
   assert.ok(matchWideLayout.eventWidths.length === 3 &&
     matchWideLayout.eventWidths.every((width) => width >= 150) &&
     matchWideLayout.eventTops.every((top) => Math.abs(top - matchWideLayout.eventTops[0]) <= 1) &&

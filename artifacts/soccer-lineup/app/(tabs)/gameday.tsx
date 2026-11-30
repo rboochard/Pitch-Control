@@ -1634,7 +1634,7 @@ export default function GameDayScreen() {
     nextPeriodStatus !== null
   );
   const clockCanRespond = clockIsRunning || clockCanStart;
-  const renderClockFace = (compact = false, raised = false) => (
+  const renderClockFace = (compact = false, raised = false, landscape = false) => (
     <View style={styles.scoreboardClock}>
       <Pressable
         accessibilityRole="button"
@@ -1652,6 +1652,7 @@ export default function GameDayScreen() {
             compact ? styles.matchClockCompact : null,
             raised ? styles.raisedMatchClock : null,
             raised && compact ? styles.raisedMatchClockCompact : null,
+            landscape ? styles.raisedMatchClockLandscape : null,
             { color: colors.foreground },
           ]}
           testID="gameday-match-time"
@@ -1688,9 +1689,9 @@ export default function GameDayScreen() {
     >
       {landscape || scoreboardLayout === 'scores-up' ? (
         <View style={[styles.scoreboardRaisedRow, landscape ? styles.scoreboardRaisedRowLandscape : null]}>
-          {renderScoreTeam(scoreboardSides[0], false, true)}
+          {renderScoreTeam(scoreboardSides[0], false, true, landscape)}
           <View style={styles.scoreboardRaisedClock}>
-            {renderClockFace(false, true)}
+            {renderClockFace(false, true, landscape)}
             {scoreboardShowPeriod && activeMatch ? (
               <Text
                 style={[styles.scorePeriodInline, { color: colors.mutedForeground }]}
@@ -1713,7 +1714,7 @@ export default function GameDayScreen() {
               <Feather name="edit-2" size={12} color={colors.foreground} />
             </Pressable>
           </View>
-          {renderScoreTeam(scoreboardSides[1], false, true)}
+          {renderScoreTeam(scoreboardSides[1], false, true, landscape)}
         </View>
       ) : (
         <>
@@ -1804,19 +1805,30 @@ export default function GameDayScreen() {
       ) : null}
     </View>
   );
-  const renderScoreTeam = (side: typeof scoreboardSides[number], compact = false, raised = false) => (
+  const renderScoreTeam = (side: typeof scoreboardSides[number], compact = false, raised = false, landscape = false) => (
     <View key={side.side} style={[
       styles.scoreTeam,
       compact ? styles.scoreTeamCompact : null,
       raised ? styles.raisedScoreTeam : null,
     ]} testID={`gameday-score-team-${side.side}`}>
-      <Text numberOfLines={1} style={[styles.scoreTeamName, { color: colors.mutedForeground }]}>{side.label}</Text>
+      <Text
+        numberOfLines={1}
+        style={[
+          styles.scoreTeamName,
+          landscape ? styles.scoreTeamNameLandscape : null,
+          { color: colors.mutedForeground },
+        ]}
+        testID={`gameday-score-team-name-${side.side}`}
+      >
+        {side.label}
+      </Text>
       <Text style={[
         styles.scoreNumber,
         compact ? styles.scoreNumberCompact : null,
         raised ? (compact ? styles.raisedScoreNumberCompact : styles.raisedScoreNumber) : null,
+        landscape ? styles.raisedScoreNumberLandscape : null,
         { color: colors.foreground },
-      ]}>{side.score}</Text>
+      ]} testID={`gameday-score-team-value-${side.side}`}>{side.score}</Text>
     </View>
   );
   const recordQuickEvent = (
@@ -1880,8 +1892,16 @@ export default function GameDayScreen() {
             ]}
             testID={`gameday-${team.side}-${type}`}
           >
-            <Feather name={MATCH_EVENT_ICONS[type]} size={17} color={colors.primary} />
-            <Text style={[styles.trackingButtonText, { color: colors.foreground }]}>{title}</Text>
+            <Feather name={MATCH_EVENT_ICONS[type]} size={landscape ? 19 : 17} color={colors.primary} />
+            <Text
+              style={[
+                styles.trackingButtonText,
+                landscape ? styles.trackingButtonTextLandscape : null,
+                { color: colors.foreground },
+              ]}
+            >
+              {title}
+            </Text>
           </Pressable>
         ))}
       </View>
@@ -4828,7 +4848,7 @@ const styles = StyleSheet.create({
   matchChipDate: { fontSize: TEXT_ROLE_SIZE.metadata, marginTop: 2 },
   scoreboard: { borderWidth: 1, borderRadius: 16, padding: 16, gap: 8 },
   scoreboardCompact: { padding: 10, gap: 4 },
-  scoreboardLandscapeCompact: { padding: 10, gap: 4 },
+  scoreboardLandscapeCompact: { paddingVertical: 6, paddingHorizontal: 10, gap: 3 },
   scoreboardClockRow: { minHeight: 66, alignItems: 'center', justifyContent: 'center', position: 'relative' },
   scoreboardClockRowCompact: { minHeight: 54 },
   scoreboardClockRowLandscape: { flexDirection: 'row', gap: 8 },
@@ -4841,21 +4861,24 @@ const styles = StyleSheet.create({
   matchClockCompact: { fontSize: 32, lineHeight: 36 },
   raisedMatchClock: { fontSize: 30, lineHeight: 36 },
   raisedMatchClockCompact: { fontSize: 26, lineHeight: 30 },
+  raisedMatchClockLandscape: { fontSize: 42, lineHeight: 48 },
   matchStatusBadge: { minHeight: 20, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, paddingHorizontal: 8, paddingVertical: 2, borderWidth: 1, borderRadius: 999 },
   matchStatus: { fontSize: 10, fontWeight: TEXT_WEIGHT.bold, letterSpacing: 0.35 },
   scoreboardScore: { flexDirection: 'row', alignItems: 'center', gap: 0 },
   scoreboardRaisedRow: { minHeight: 86, flexDirection: 'row', alignItems: 'center', gap: 2 },
-  scoreboardRaisedRowLandscape: { minHeight: 70 },
+  scoreboardRaisedRowLandscape: { minHeight: 68 },
   raisedScoreTeam: { flex: 1, minWidth: 0 },
   raisedScoreNumber: { fontSize: 34, lineHeight: 40 },
   raisedScoreNumberCompact: { fontSize: 29, lineHeight: 34 },
+  raisedScoreNumberLandscape: { fontSize: 42, lineHeight: 48 },
   scoreboardRaisedClock: { flex: 1.7, minWidth: 0, alignItems: 'center', position: 'relative' },
   raisedStatusBadge: { maxWidth: '100%', minHeight: 17, paddingHorizontal: 5, gap: 3 },
   scoreboardRaisedEditButton: { position: 'absolute', right: 0, top: -2, width: 26, height: 26, borderWidth: 1, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
-  scoreboardRaisedEditButtonLandscape: { position: 'relative', right: 0, top: 0, alignSelf: 'center' },
+  scoreboardRaisedEditButtonLandscape: { position: 'absolute', right: 0, top: 0, width: 34, height: 34, alignSelf: 'center' },
   scoreTeam: { flex: 1, minWidth: 0, alignItems: 'center', gap: 0 },
   scoreTeamCompact: { gap: 0 },
   scoreTeamName: { alignSelf: 'stretch', fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.semibold, textAlign: 'center' },
+  scoreTeamNameLandscape: { fontSize: 14 },
   scoreNumber: { fontSize: 34, lineHeight: 40, fontWeight: TEXT_WEIGHT.bold, fontVariant: ['tabular-nums'] },
   scoreNumberCompact: { fontSize: 30, lineHeight: 34 },
   scorePeriod: { width: 76, alignItems: 'center', justifyContent: 'center' },
@@ -4950,22 +4973,22 @@ const styles = StyleSheet.create({
   eventTeamsRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 9 },
   eventTeamGroup: { flex: 1, minWidth: 0, gap: 5, marginTop: 2 },
   eventTeamGroupLandscape: {
-    width: 154,
-    minWidth: 154,
-    flexBasis: 154,
+    width: 170,
+    minWidth: 170,
+    flexBasis: 170,
     flexGrow: 0,
     flexShrink: 0,
     alignSelf: 'stretch',
     marginTop: 0,
-    gap: 7,
+    gap: 8,
     borderWidth: 1,
     borderRadius: 14,
-    padding: 9,
+    padding: 10,
   },
   eventQuickGrid: { gap: 5 },
   eventQuickGridLandscape: { flexDirection: 'column' },
   quickEventButton: { width: '100%', minHeight: 38, borderWidth: 1, borderRadius: 10, paddingHorizontal: 7, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 },
-  quickEventButtonLandscape: { width: '100%', flexBasis: 'auto', flexGrow: 0, minWidth: 0, minHeight: 42, paddingHorizontal: 7, gap: 5 },
+  quickEventButtonLandscape: { width: '100%', flexBasis: 'auto', flexGrow: 0, minWidth: 0, height: 58, minHeight: 58, paddingHorizontal: 8, gap: 7 },
   trackingButton: { minWidth: 56, flexGrow: 1, minHeight: 42, borderWidth: 1, borderRadius: 10, paddingHorizontal: 6, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 },
   goalSideOptions: { flexDirection: 'row', gap: 10, marginTop: 14 },
   opponentActionScroll: { maxHeight: 690, marginTop: 6 },
@@ -4975,6 +4998,7 @@ const styles = StyleSheet.create({
   optionalNotesLabel: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.semibold },
   optionalNotesInput: { minHeight: 58, marginTop: 4 },
   trackingButtonText: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold, textAlign: 'center' },
+  trackingButtonTextLandscape: { fontSize: 14 },
   modalOverlay: {
     flex: 1,
     justifyContent: 'center',
