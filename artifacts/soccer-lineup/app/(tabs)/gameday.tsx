@@ -1386,6 +1386,12 @@ export default function GameDayScreen() {
   }, [activeMatch?.actions, activeMatch?.goals, activeMatch?.opponentEvents]);
   const ourEventCount = (activeMatch?.goals.length ?? 0) + (activeMatch?.actions.length ?? 0);
   const opponentEventCount = activeMatch?.opponentEvents.length ?? 0;
+  const undoRecentEvent = (event: (typeof eventTimeline)[number]) => {
+    if (!activeMatch) return;
+    if (event.type === 'opponent') deleteOpponentEvent(activeMatch.id, event.eventId);
+    else if (event.type === 'goal') deleteGoal(activeMatch.id, event.eventId);
+    else deleteMatchAction(activeMatch.id, event.eventId);
+  };
   const eventLogSection = activeMatch ? (
     <View style={styles.eventLogInline} testID="gameday-event-log">
       <View style={styles.eventLogHeading}>
@@ -1432,6 +1438,56 @@ export default function GameDayScreen() {
         )) : (
           <Text style={[styles.body, { color: colors.mutedForeground }]}>No events yet.</Text>
         )}
+      </View>
+    </View>
+  ) : null;
+  const recentEventSection = activeMatch && eventTimeline.length ? (
+    <View style={[styles.recentEventCard, contentCardPalette(colors)]} testID="gameday-recent-events">
+      <View style={styles.recentEventHeading}>
+        <Feather name="activity" size={16} color={colors.primary} />
+        <Text style={[styles.recentEventTitle, { color: colors.foreground }]}>Recent events</Text>
+        <Text style={[styles.recentEventCount, { color: colors.mutedForeground }]}>
+          {Math.min(eventTimeline.length, 3)}
+        </Text>
+      </View>
+      <View style={styles.recentEventList}>
+        {eventTimeline.slice(0, 3).map((event) => (
+          <View
+            key={event.id}
+            style={[styles.recentEventRow, { borderColor: colors.border }]}
+            testID={`gameday-recent-item-${event.id}`}
+          >
+            <View style={[styles.recentEventIcon, { backgroundColor: colors.secondary }]}>
+              <Feather name={event.icon} size={14} color={colors.primary} />
+            </View>
+            <View style={styles.recentEventCopy}>
+              <Text
+                numberOfLines={1}
+                style={[styles.recentEventName, { color: colors.foreground }]}
+              >
+                {event.title}
+              </Text>
+              {event.detail ? (
+                <Text
+                  numberOfLines={1}
+                  style={[styles.recentEventDetail, { color: colors.mutedForeground }]}
+                >
+                  {event.detail}
+                </Text>
+              ) : null}
+            </View>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Undo ${event.title}`}
+              onPress={() => undoRecentEvent(event)}
+              hitSlop={6}
+              style={styles.recentEventUndo}
+              testID={`gameday-recent-undo-${event.type}:${event.eventId}`}
+            >
+              <Feather name="rotate-ccw" size={16} color={colors.mutedForeground} />
+            </Pressable>
+          </View>
+        ))}
       </View>
     </View>
   ) : null;
@@ -3380,6 +3436,7 @@ export default function GameDayScreen() {
                           onRemoveEditBatch={(batchId, editId) => removeMatchLineupEditBatch(activeMatch.id, batchId, editId)}
                           onApplyEditBatch={(batchId, editId) => applyMatchLineupEditBatch(activeMatch.id, batchId, editId)}
                         />
+                        {recentEventSection}
                       </View>
                       {renderTeamEventGroup(scoreboardSides[1], true)}
                     </View>
@@ -4961,6 +5018,17 @@ const styles = StyleSheet.create({
   watchSyncApproveText: { fontSize: TEXT_SIZE.button, fontWeight: TEXT_WEIGHT.bold },
   eventLogInline: { gap: 8 },
   eventLogHeading: { flexDirection: 'row', alignItems: 'center' },
+  recentEventCard: { borderWidth: 1, borderRadius: 14, paddingHorizontal: 10, paddingVertical: 7, gap: 3 },
+  recentEventHeading: { minHeight: 22, flexDirection: 'row', alignItems: 'center', gap: 7 },
+  recentEventTitle: { flex: 1, fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
+  recentEventCount: { fontSize: TEXT_SIZE.caption, fontVariant: ['tabular-nums'] },
+  recentEventList: { gap: 0 },
+  recentEventRow: { minHeight: 42, borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 4, paddingBottom: 3, flexDirection: 'row', alignItems: 'center', gap: 8 },
+  recentEventIcon: { width: 28, height: 28, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
+  recentEventCopy: { flex: 1, minWidth: 0, gap: 1 },
+  recentEventName: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
+  recentEventDetail: { fontSize: TEXT_SIZE.caption, lineHeight: 15 },
+  recentEventUndo: { width: 38, height: 38, alignItems: 'center', justifyContent: 'center' },
   lineupSectionContent: { gap: 10, paddingHorizontal: 2, paddingBottom: 2 },
   matchCaptainSection: { gap: 0 },
   matchCaptainButton: { minHeight: 60, width: '100%', borderWidth: 1, borderRadius: 14, paddingHorizontal: 11, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 10 },

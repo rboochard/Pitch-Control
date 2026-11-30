@@ -3290,13 +3290,40 @@ async function runBrowserTest(origin) {
   await recordFoul({ side: 'them', category: 'keeper', infraction: 'goalkeeper-back-pass' });
   await recordFoul({ side: 'us', category: 'other', infraction: 'other', description: 'Late shoulder check' });
   await recordFoul({ side: 'them', category: 'other', infraction: 'other', description: 'Repeated dissent' });
-  await recordFoul({ side: 'us', category: 'technical', infraction: 'offside' });
+  const undoableFoul = await recordFoul({ side: 'us', category: 'technical', infraction: 'offside' });
 
   await waitFor('event entries show without a second Event Log tap',
     `!!document.querySelector('[data-testid="gameday-event-log-list"]')`);
   const eventLogText = await getPageText();
   assert.match(eventLogText, /Late shoulder check/, 'custom Other descriptions appear in the event log');
   assert.match(eventLogText, /Repeated dissent/, 'opponent custom Other descriptions appear in the event log');
+  await cdp('Emulation.setDeviceMetricsOverride', {
+    width: 1024, height: 768, deviceScaleFactor: 1, mobile: true,
+  });
+  await waitFor('the live feed shows the three newest events with the latest first', `(() => {
+    const rows = [...document.querySelectorAll('[data-testid^="gameday-recent-item-"]')];
+    return rows.length === 3 &&
+      rows[0].getAttribute('data-testid') === 'gameday-recent-item-action:${undoableFoul.id}' &&
+      !!document.querySelector('[data-testid="gameday-recent-undo-action:${undoableFoul.id}"]');
+  })()`);
+  const recentFeedLayout = await evaluate(`(() => {
+    const quickSub = document.querySelector('[data-testid="gameday-plan-sub-quick"]').getBoundingClientRect();
+    const feed = document.querySelector('[data-testid="gameday-recent-events"]').getBoundingClientRect();
+    return { quickSubBottom: quickSub.bottom, feedTop: feed.top, feedBottom: feed.bottom };
+  })()`);
+  assert.ok(recentFeedLayout.feedTop >= recentFeedLayout.quickSubBottom &&
+    recentFeedLayout.feedBottom > recentFeedLayout.feedTop,
+  `the recent event feed follows Quick Sub in the wide workspace (${JSON.stringify(recentFeedLayout)})`);
+  await clickTestId(`gameday-recent-undo-action:${undoableFoul.id}`);
+  await waitFor('one-tap undo removes the selected event from the match', `(() => {
+    const saved = JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1'));
+    const match = saved.matches.find((item) => item.id === saved.activeMatchId);
+    return !match.actions.some((event) => event.id === '${undoableFoul.id}') &&
+      !!document.querySelector('[data-testid="gameday-event-log-list"]');
+  })()`);
+  await cdp('Emulation.setDeviceMetricsOverride', {
+    width: 400, height: 720, deviceScaleFactor: 1, mobile: true,
+  });
 
   await clickTestId('gameday-menu-lineup');
   await waitFor('the in-progress lineup panel shows direct actions', `!!document.querySelector('[data-testid="gameday-live-lineup-actions"]') &&
