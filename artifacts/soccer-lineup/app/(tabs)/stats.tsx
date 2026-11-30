@@ -1607,14 +1607,12 @@ export default function PlayerStatsScreen() {
         ) : null}
       </View>
       <ScrollView horizontal showsHorizontalScrollIndicator contentContainerStyle={styles.summaryTableScroll}>
-        <View style={[
-          styles.summaryTable,
-          useWideStatGrid && { width: Math.max(0, viewportWidth - 48) },
-        ]}>
+        <View style={styles.summaryTable} testID="player-summary-table-grid">
           <View style={[
             styles.summaryTableRow,
             useWideStatGrid && styles.summaryTableRowWide,
             styles.summaryTableHeader,
+            useWideStatGrid && styles.summaryTableHeaderWide,
             { borderBottomColor: colors.border },
           ]}>
             <Text style={[
@@ -2902,8 +2900,9 @@ const styles = StyleSheet.create({
   summaryTableScroll: { paddingRight: 2 },
   summaryTable: { minWidth: '100%' },
   summaryTableRow: { minHeight: 40, borderBottomWidth: StyleSheet.hairlineWidth, flexDirection: 'row', alignItems: 'center' },
-  summaryTableRowWide: { width: '100%' },
+  summaryTableRowWide: { width: '100%', minHeight: 34 },
   summaryTableHeader: { minHeight: 34 },
+  summaryTableHeaderWide: { minHeight: 28 },
   summaryPlayerColumn: { width: 132, paddingHorizontal: 2, flexDirection: 'row', alignItems: 'center', gap: 4 },
   summaryPlayerColumnWide: { flex: 1.55, minWidth: 132, paddingHorizontal: 2, flexDirection: 'row', alignItems: 'center', gap: 4 },
   summaryTableHeading: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold, textAlign: 'center' },

@@ -4241,6 +4241,21 @@ async function runBrowserTest(origin) {
     statsWorkspaceLayout.buttonHeights.every((height) => Math.abs(height - 44) <= 1) &&
     statsWorkspaceLayout.buttonTops[1] > statsWorkspaceLayout.buttonTops[0] + 44,
   `wide Stats uses a compact vertical icon rail beside the report (${JSON.stringify(statsWorkspaceLayout)})`);
+  const playerSummaryTableLayout = await evaluate(`(() => {
+    const card = document.querySelector('[data-testid="player-summary-table"]');
+    const table = card?.querySelector('[data-testid="player-summary-table-grid"]');
+    const rows = [...(card?.querySelectorAll('[data-testid^="player-summary-row-"]') ?? [])];
+    const cardRect = card?.getBoundingClientRect();
+    const tableRect = table?.getBoundingClientRect();
+    return {
+      cardRight: Math.round(cardRect?.right ?? 0),
+      tableRight: Math.round(tableRect?.right ?? 0),
+      rowHeights: rows.slice(0, 3).map((row) => Math.round(row.getBoundingClientRect().height)),
+    };
+  })()`);
+  assert.ok(playerSummaryTableLayout.tableRight <= playerSummaryTableLayout.cardRight &&
+    playerSummaryTableLayout.rowHeights.every((height) => height <= 34),
+  `wide Player Summary keeps its table inside the card with compact rows (${JSON.stringify(playerSummaryTableLayout)})`);
   const statsToolbarToReportGap = await evaluate(`(() => {
     const toolbarBlock = document.querySelector('[data-testid="stats-control-rail"]')?.getBoundingClientRect();
     const report = document.querySelector('[data-testid="player-summary-table"]')?.getBoundingClientRect();
