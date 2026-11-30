@@ -4452,6 +4452,18 @@ async function runBrowserTest(origin) {
     /Match Highlights/,
     'Match Stats places logged events and contributors in a dedicated highlights panel',
   );
+  assert.equal(await evaluate(`!!document.querySelector('[data-testid="stats-match-minutes-title"]')`), true,
+    'player minutes remain available as a standalone report section');
+  assert.equal(
+    await evaluate(`document.querySelector('[data-testid="stats-match-minutes-title"]').innerText`),
+    'Minutes Played',
+    'the minutes section has a direct title instead of a nested disclosure',
+  );
+  assert.equal(
+    await evaluate(`document.querySelector('[data-testid="stats-match-report-layout"]').innerText.includes('Starting lineup')`),
+    false,
+    'Match Stats no longer repeats the starting lineup details',
+  );
   const matchScoreRowWidth = await evaluate(
     `document.querySelector('[data-testid="stats-match-score-row"]')?.getBoundingClientRect().width ?? 0`,
   );
