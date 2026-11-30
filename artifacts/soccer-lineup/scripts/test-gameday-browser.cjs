@@ -1946,6 +1946,8 @@ async function runBrowserTest(origin) {
         .filter(Boolean);
       return {
         panelWidth: panel.getBoundingClientRect().width,
+        panelTop: panel.getBoundingClientRect().top,
+        panelHeight: panel.getBoundingClientRect().height,
         buttonWidths: buttons.map((button) => button.width),
         buttonHeights: buttons.map((button) => button.height),
         buttonLefts: buttons.map((button) => button.left),
@@ -1955,6 +1957,7 @@ async function runBrowserTest(origin) {
     return {
       direction: getComputedStyle(document.querySelector('[data-testid="gameday-landscape-columns"]')).flexDirection,
       workspaceWidth: workspace.getBoundingClientRect().width,
+      scoreboardTop: document.querySelector('[data-testid="gameday-scoreboard"]').getBoundingClientRect().top,
       firstWidth: columns[0].width,
       centerWidth: center.width,
       lastWidth: columns[2].width,
@@ -2005,6 +2008,9 @@ async function runBrowserTest(origin) {
       panel.buttonWidths.length === 4 &&
       panel.buttonWidths.every((width) => width >= 130 && width <= 142) &&
       panel.buttonHeights.every((height) => height >= 50) &&
+      panel.panelTop >= matchWideLayout.scoreboardTop + 8 &&
+      panel.panelTop <= matchWideLayout.scoreboardTop + 16 &&
+      panel.panelHeight <= panel.buttonHeights.reduce((total, height) => total + height, 0) + 80 &&
       panel.buttonLefts.every((left) => Math.abs(left - panel.buttonLefts[0]) <= 1) &&
       panel.buttonTops.every((top, index) => index === 0 || top > panel.buttonTops[index - 1])) &&
     matchWideLayout.centerWidth > matchWideLayout.firstWidth * 1.8,
