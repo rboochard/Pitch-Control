@@ -63,6 +63,21 @@ type PlayerSummaryRow = {
   apps: number;
   stats: ReportStats;
 };
+type MatchHighlight = {
+  id: string;
+  label: string;
+  detail: string;
+  side: 'us' | 'them';
+  minuteLabel?: string;
+  recordedAt: string;
+  icon: 'target' | 'repeat' | 'alert-triangle' | 'activity' | 'shield';
+};
+type MatchLeader = {
+  id: string;
+  category: string;
+  name: string;
+  value: number;
+};
 
 const EXTRA_METRICS: ExtraMetric[] = ['fouls', 'interceptions', 'yellowCards', 'redCards'];
 const SUMMARY_CATEGORIES: { id: SummaryCategory; label: string }[] = [
@@ -490,6 +505,7 @@ export default function PlayerStatsScreen() {
   const [summarySortMetric, setSummarySortMetric] = useState<SummaryColumnMetric>('goals');
   const [summarySortDirection, setSummarySortDirection] = useState<'asc' | 'desc'>('desc');
   const [summaryCardWidth, setSummaryCardWidth] = useState(0);
+  const [matchReportWidth, setMatchReportWidth] = useState(0);
   const [selectedMatchId, setSelectedMatchId] = useState<string | null>(null);
   const [expandedStatGroups, setExpandedStatGroups] = useState<Record<string, boolean>>({ Scoring: true });
   const [lineupDetailsExpanded, setLineupDetailsExpanded] = useState(false);
@@ -708,6 +724,124 @@ export default function PlayerStatsScreen() {
     }),
     [players, matchPlayerStats, matchPlayerMinutes],
   );
+  const matchHighlights = useMemo<MatchHighlight[]>(() => {
+    if (!selectedMatch) return [];
+    const highlights: MatchHighlight[] = [
+      ...selectedMatch.goals.map((goal) => ({
+        id: `goal-${goal.id}`,
+        label: 'Goal',
+        detail: [
+          goal.scorerName.trim() || 'Scorer not recorded',
+          goal.assisterName?.trim() ? `Assist: ${goal.assisterName.trim()}` : '',
+        ].filter(Boolean).join(' · '),
+        side: 'us' as const,
+        recordedAt: goal.recordedAt,
+        icon: 'target' as const,
+      })),
+      ...selectedMatch.opponentEvents.map((event) => ({
+        id: `opponent-${event.id}`,
+        label: event.type === 'goal'
+          ? 'Goal'
+          : event.type === 'good-save'
+            ? 'Save'
+            : event.type === 'good-tackle'
+              ? 'Tackle'
+              : event.type === 'interception'
+                ? 'Interception'
+                : event.type === 'card'
+                  ? `${event.card === 'red' ? 'Red' : 'Yellow'} card`
+                  : event.type === 'foul'
+                    ? 'Foul'
+                    : 'Shot',
+        detail: [
+          event.playerName?.trim() || (event.type === 'goal' ? 'Scorer not recorded' : ''),
+          event.type === 'shot' && event.onTarget !== null
+            ? event.onTarget ? 'On target' : 'Off target'
+            : '',
+        ].filter(Boolean).join(' · ') || 'Opponent event',
+        side: 'them' as const,
+        minuteLabel: event.minute > 0 ? `${event.minute}′` : undefined,
+        recordedAt: event.recordedAt,
+        icon: event.type === 'goal' ? 'target' as const
+          : event.type === 'good-save' ? 'shield' as const
+            : event.type === 'card' || event.type === 'foul' ? 'alert-triangle' as const
+              : 'activity' as const,
+      })),
+      ...selectedMatch.actions
+        .filter((action) => action.type !== 'good-pass' || !!action.fromPlayerName || !!action.toPlayerName)
+        .map((action) => ({
+          id: `action-${action.id}`,
+          label: action.type === 'good-pass'
+            ? 'Key pass'
+            : action.type === 'good-save'
+              ? 'Save'
+              : action.type === 'good-tackle'
+                ? 'Tackle'
+                : action.type === 'interception'
+                  ? 'Interception'
+                  : action.type === 'foul'
+                    ? 'Foul'
+                    : action.type === 'card'
+                      ? `${action.card === 'red' ? 'Red' : 'Yellow'} card`
+                      : 'Shot',
+          detail: action.type === 'good-pass'
+            ? `${action.fromPlayerName || 'Teammate'} → ${action.toPlayerName || 'Receiver'}`
+            : [
+              action.playerName?.trim() || '',
+              action.type === 'shot' && action.onTarget !== null
+                ? action.onTarget ? 'On target' : 'Off target'
+                : '',
+              action.notes?.trim() || '',
+            ].filter(Boolean).join(' · ') || 'Team event',
+          side: 'us' as const,
+          recordedAt: action.recordedAt,
+          icon: action.type === 'good-pass' ? 'target' as const
+            : action.type === 'good-save' ? 'shield' as const
+              : action.type === 'card' || action.type === 'foul' ? 'alert-triangle' as const
+                : 'activity' as const,
+        })),
+      ...selectedMatch.substitutions.map((substitution) => ({
+        id: `substitution-${substitution.id}`,
+        label: 'Substitution',
+        detail: `${substitution.playerOffName} → ${substitution.playerOnName}`,
+        side: 'us' as const,
+        minuteLabel: substitution.minute > 0 ? `${substitution.minute}′` : undefined,
+        recordedAt: substitution.recordedAt,
+        icon: 'repeat' as const,
+      })),
+    ];
+    const sortedHighlights = highlights.sort((first, second) => {
+        const firstTime = Date.parse(first.recordedAt);
+        const secondTime = Date.parse(second.recordedAt);
+        const difference = (Number.isFinite(firstTime) ? firstTime : 0) -
+          (Number.isFinite(secondTime) ? secondTime : 0);
+        return difference || first.id.localeCompare(second.id);
+      });
+    const keyGoals = sortedHighlights.filter((highlight) => highlight.label === 'Goal');
+    return [...new Map([...keyGoals, ...sortedHighlights.slice(-8)].map((highlight) => [
+      highlight.id,
+      highlight,
+    ])).values()].sort((first, second) =>
+      first.recordedAt.localeCompare(second.recordedAt) || first.id.localeCompare(second.id));
+  }, [selectedMatch]);
+  const matchLeaders = useMemo<MatchLeader[]>(() => {
+    const categories: { category: string; metric: 'goals' | 'assists' | 'saves' }[] = [
+      { category: 'Goals', metric: 'goals' },
+      { category: 'Assists', metric: 'assists' },
+      { category: 'Saves', metric: 'saves' },
+    ];
+    return categories.flatMap(({ category, metric }) => {
+      const leader = matchParticipatingPlayers
+        .map((player) => ({
+          id: player.id,
+          name: player.nickname || player.firstName || player.lastName || 'Player',
+          value: matchPlayerStats.get(player.id)?.[metric] ?? 0,
+        }))
+        .filter((player) => player.value > 0)
+        .sort((first, second) => second.value - first.value || first.name.localeCompare(second.name))[0];
+      return leader ? [{ ...leader, category }] : [];
+    });
+  }, [matchParticipatingPlayers, matchPlayerStats]);
   const availablePositionGroups = useMemo(() => {
     const groups = new Set<string>();
     if (scope === 'match') {
@@ -1968,6 +2102,115 @@ export default function PlayerStatsScreen() {
       </View>
     );
   };
+  const renderMatchHighlights = () => (
+    <View style={[compactCardStyle(styles.matchHighlightsCard), contentCardPalette(colors)]} testID="stats-match-highlights">
+      {renderReportTitle('Match Highlights')}
+      {matchHighlights.length ? (
+        <View style={styles.matchHighlightList}>
+          {matchHighlights.map((highlight) => (
+            <View
+              key={highlight.id}
+              style={[styles.matchHighlightRow, { borderTopColor: colors.border }]}
+              testID={`stats-match-highlight-${highlight.id}`}
+            >
+              <View style={[styles.matchHighlightIcon, { backgroundColor: colors.secondary }]}>
+                <Feather name={highlight.icon} size={14} color={colors.primary} />
+              </View>
+              <View style={styles.matchHighlightCopy}>
+                <View style={styles.matchHighlightHeading}>
+                  <Text style={[styles.matchHighlightLabel, { color: colors.foreground }]}>{highlight.label}</Text>
+                  <Text style={[styles.matchHighlightSide, { color: colors.mutedForeground }]}>
+                    {scoreboardSides.find((side) => side.side === highlight.side)?.label ??
+                      (highlight.side === 'us' ? 'Us' : 'Them')}
+                  </Text>
+                  {highlight.minuteLabel ? (
+                    <Text style={[styles.matchHighlightMinute, { color: colors.primary }]}>{highlight.minuteLabel}</Text>
+                  ) : null}
+                </View>
+                <Text numberOfLines={2} style={[styles.matchHighlightDetail, { color: colors.mutedForeground }]}>
+                  {highlight.detail}
+                </Text>
+              </View>
+            </View>
+          ))}
+        </View>
+      ) : (
+        <Text style={[styles.mutedCaption, { color: colors.mutedForeground }]}>
+          No goals or notable events have been logged for this match.
+        </Text>
+      )}
+      {matchLeaders.length ? (
+        <>
+          <InsetDivider testID="stats-match-highlights-divider" />
+          <Text style={[styles.matchHighlightsSubheading, { color: colors.foreground }]}>Our Top Contributors</Text>
+          <View>
+            {matchLeaders.map((leader) => (
+              <View key={leader.category} style={[styles.matchLeaderRow, { borderTopColor: colors.border }]}>
+                <Text style={[styles.matchLeaderCategory, { color: colors.mutedForeground }]}>{leader.category}</Text>
+                <Text numberOfLines={1} style={[styles.matchLeaderName, { color: colors.foreground }]}>{leader.name}</Text>
+                <Text style={[styles.matchLeaderValue, { color: colors.primary }]}>{leader.value}</Text>
+              </View>
+            ))}
+          </View>
+        </>
+      ) : null}
+    </View>
+  );
+  const renderMatchLineupDetails = () => (
+    <View style={[compactCardStyle(styles.seasonCard), { backgroundColor: colors.card, borderColor: colors.border }]}>
+      <Pressable accessibilityRole="button" accessibilityState={{ expanded: lineupDetailsExpanded }}
+        onPress={() => setLineupDetailsExpanded((value) => !value)} style={styles.sectionToggle}>
+        <Text style={[styles.sectionTitle, { color: colors.foreground }]}>{titleCaseHeader('Minutes & lineup history')}</Text>
+        <Feather name={lineupDetailsExpanded ? 'chevron-up' : 'chevron-down'} size={18} color={colors.mutedForeground} />
+      </Pressable>
+      {lineupDetailsExpanded ? (
+        <View style={styles.matchDetails}>
+          <Text style={[styles.filterLabel, { color: colors.mutedForeground }]}>{titleCaseHeader('Minutes played')}</Text>
+          {matchMinuteRows.length ? matchMinuteRows.map((row) => (
+            <View key={row.id} style={[styles.rankRow, { borderTopColor: colors.border }]}>
+              <Text style={[styles.rankName, { color: colors.foreground }]}>{row.name}</Text>
+              <Text style={[styles.rankValue, { color: colors.primary }]}>{row.minutes} min</Text>
+            </View>
+          )) : (
+            <Text style={[styles.mutedCaption, { color: colors.mutedForeground }]}>No player minutes recorded for this match.</Text>
+          )}
+          <Text style={[styles.filterLabel, { color: colors.mutedForeground }]}>{titleCaseHeader('Lineup history')}</Text>
+          {matchLineupHistory.length ? [...matchLineupHistory].reverse().map((snapshot) => {
+            const expanded = expandedLineupId === snapshot.id;
+            return (
+              <View key={snapshot.id} style={[styles.lineupHistoryRow, { borderTopColor: colors.border }]}>
+                <Pressable accessibilityRole="button" accessibilityState={{ expanded }}
+                  onPress={() => setExpandedLineupId(expanded ? null : snapshot.id)}
+                  style={styles.lineupHistoryToggle}>
+                  <View style={styles.flex}>
+                    <Text style={[styles.rankName, { color: colors.foreground }]}>{snapshot.name}</Text>
+                    <Text style={[styles.mutedCaption, { color: colors.mutedForeground }]}>
+                      {snapshot.elapsedSeconds === 0 ? 'Start' : `${Math.floor(snapshot.elapsedSeconds / 60)} min`}
+                      {' · '}{snapshot.formationId ? formationDisplayName(snapshot.formationId) : 'Formation not recorded'}
+                      {' · '}{snapshot.players.length} players
+                    </Text>
+                  </View>
+                  <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={17} color={colors.mutedForeground} />
+                </Pressable>
+                {expanded ? (
+                  <View style={styles.lineupHistoryPlayers}>
+                    {snapshot.players.map((entry) => (
+                      <View key={entry.slotId} style={styles.lineupHistoryPlayer}>
+                        <Text style={[styles.lineupHistoryPosition, { color: colors.primary }]}>{entry.positionCode}</Text>
+                        <Text style={[styles.rankName, { color: colors.foreground }]}>{entry.playerName}</Text>
+                      </View>
+                    ))}
+                  </View>
+                ) : null}
+              </View>
+            );
+          }) : (
+            <Text style={[styles.mutedCaption, { color: colors.mutedForeground }]}>No lineup or substitution history recorded.</Text>
+          )}
+        </View>
+      ) : null}
+    </View>
+  );
   const renderMatchComparison = () => matchTeamStats ? (
     <View
       style={[compactCardStyle(styles.matchComparisonCard), contentCardPalette(colors)]}
@@ -2666,14 +2909,21 @@ export default function PlayerStatsScreen() {
         ) : null}
 
         {scope === 'match' || (scope === 'team' && subview === 'total') ? (
-          <View style={styles.matchReport}>
+          <View
+            style={styles.matchReport}
+            onLayout={(event) => {
+              const nextWidth = Math.round(event.nativeEvent.layout.width);
+              setMatchReportWidth((current) => current === nextWidth ? current : nextWidth);
+            }}
+            testID="stats-match-report-layout"
+          >
             {matches.length ? (
               <>
                 {selectedMatch ? (
                   <>
                     <View style={[compactCardStyle(styles.matchScoreboard), { backgroundColor: colors.card, borderColor: colors.border }]}>
                       <Text style={[styles.mutedCaption, { color: colors.mutedForeground }]}>{matchStateLabel}</Text>
-                      <View style={styles.scoreRow}>
+                      <View style={styles.scoreRow} testID="stats-match-score-row">
                         {scoreboardSides.map((side) => (
                           <View key={side.side} style={styles.scoreSide}>
                             <Text style={[styles.scoreLabel, { color: colors.mutedForeground }]}>{side.label}</Text>
@@ -2682,80 +2932,43 @@ export default function PlayerStatsScreen() {
                         ))}
                       </View>
                     </View>
-                    {subview === 'player' ? (
-                      <>
-                        {renderStatRows(
-                          `Players · ${PLAYER_STAT_METRICS.find((item) => item.key === selectedMetric)?.label}`,
-                          matchLeaderboard.filter((item) => isCalculatedMetric(selectedMetric) ? item.attempts > 0 : item.value > 0).slice(0, 12).map((player) => ({
-                            id: player.id,
-                            label: `${player.number ? `#${player.number} ` : ''}${player.name}`,
-                            detail: 'Match total',
-                            value: player.value,
-                            attempts: player.attempts,
-                          })),
-                          'No player stats recorded yet.',
-                          'match-players',
-                        )}
-                        {renderUnassignedGoalkeeping(matchUnassignedGoalkeeping, 'match-players-unassigned-goalkeeper')}
-                      </>
-                    ) : renderMatchComparison()}
-                    {subview === 'total'
-                      ? renderUnassignedGoalkeeping(matchUnassignedGoalkeeping, 'match-comparison-unassigned-goalkeeper')
-                      : null}
-                    {renderGoalkeeperAttribution()}
-                    <View style={[compactCardStyle(styles.seasonCard), { backgroundColor: colors.card, borderColor: colors.border }]}>
-                      <Pressable accessibilityRole="button" accessibilityState={{ expanded: lineupDetailsExpanded }}
-                        onPress={() => setLineupDetailsExpanded((value) => !value)} style={styles.sectionToggle}>
-                        <Text style={[styles.sectionTitle, { color: colors.foreground }]}>{titleCaseHeader('Minutes & lineup history')}</Text>
-                        <Feather name={lineupDetailsExpanded ? 'chevron-up' : 'chevron-down'} size={18} color={colors.mutedForeground} />
-                      </Pressable>
-                      {lineupDetailsExpanded ? (
-                        <View style={styles.matchDetails}>
-                          <Text style={[styles.filterLabel, { color: colors.mutedForeground }]}>{titleCaseHeader('Minutes played')}</Text>
-                          {matchMinuteRows.length ? matchMinuteRows.map((row) => (
-                            <View key={row.id} style={[styles.rankRow, { borderTopColor: colors.border }]}>
-                              <Text style={[styles.rankName, { color: colors.foreground }]}>{row.name}</Text>
-                              <Text style={[styles.rankValue, { color: colors.primary }]}>{row.minutes} min</Text>
-                            </View>
-                          )) : (
-                            <Text style={[styles.mutedCaption, { color: colors.mutedForeground }]}>No player minutes recorded for this match.</Text>
-                          )}
-
-                          <Text style={[styles.filterLabel, { color: colors.mutedForeground }]}>{titleCaseHeader('Lineup history')}</Text>
-                          {matchLineupHistory.length ? [...matchLineupHistory].reverse().map((snapshot) => {
-                            const expanded = expandedLineupId === snapshot.id;
-                            return (
-                              <View key={snapshot.id} style={[styles.lineupHistoryRow, { borderTopColor: colors.border }]}>
-                                <Pressable accessibilityRole="button" accessibilityState={{ expanded }}
-                                  onPress={() => setExpandedLineupId(expanded ? null : snapshot.id)}
-                                  style={styles.lineupHistoryToggle}>
-                                  <View style={styles.flex}>
-                                    <Text style={[styles.rankName, { color: colors.foreground }]}>{snapshot.name}</Text>
-                                    <Text style={[styles.mutedCaption, { color: colors.mutedForeground }]}>
-                                      {snapshot.elapsedSeconds === 0 ? 'Start' : `${Math.floor(snapshot.elapsedSeconds / 60)} min`}
-                                      {' · '}{snapshot.formationId ? formationDisplayName(snapshot.formationId) : 'Formation not recorded'}
-                                      {' · '}{snapshot.players.length} players
-                                    </Text>
-                                  </View>
-                                  <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={17} color={colors.mutedForeground} />
-                                </Pressable>
-                                {expanded ? (
-                                  <View style={styles.lineupHistoryPlayers}>
-                                    {snapshot.players.map((entry) => (
-                                      <View key={entry.slotId} style={styles.lineupHistoryPlayer}>
-                                        <Text style={[styles.lineupHistoryPosition, { color: colors.primary }]}>{entry.positionCode}</Text>
-                                        <Text style={[styles.rankName, { color: colors.foreground }]}>{entry.playerName}</Text>
-                                      </View>
-                                    ))}
-                                  </View>
-                                ) : null}
-                              </View>
-                            );
-                          }) : (
-                            <Text style={[styles.mutedCaption, { color: colors.mutedForeground }]}>No lineup or substitution history recorded.</Text>
-                          )}
-                        </View>
-                      ) : null}
+                    <View style={[
+                      styles.matchReportColumns,
+                      matchReportWidth >= 760 && styles.matchReportColumnsWide,
+                    ]} testID="stats-match-report-columns">
+                      <View style={[
+                        styles.matchComparisonColumn,
+                        matchReportWidth >= 760 && styles.matchComparisonColumnWide,
+                      ]}>
+                        {subview === 'player' ? (
+                          <>
+                            {renderStatRows(
+                              `Players · ${PLAYER_STAT_METRICS.find((item) => item.key === selectedMetric)?.label}`,
+                              matchLeaderboard.filter((item) => isCalculatedMetric(selectedMetric) ? item.attempts > 0 : item.value > 0).slice(0, 12).map((player) => ({
+                                id: player.id,
+                                label: `${player.number ? `#${player.number} ` : ''}${player.name}`,
+                                detail: 'Match total',
+                                value: player.value,
+                                attempts: player.attempts,
+                              })),
+                              'No player stats recorded yet.',
+                              'match-players',
+                            )}
+                            {renderUnassignedGoalkeeping(matchUnassignedGoalkeeping, 'match-players-unassigned-goalkeeper')}
+                          </>
+                        ) : renderMatchComparison()}
+                        {subview === 'total'
+                          ? renderUnassignedGoalkeeping(matchUnassignedGoalkeeping, 'match-comparison-unassigned-goalkeeper')
+                          : null}
+                        {renderGoalkeeperAttribution()}
+                      </View>
+                      <View style={[
+                        styles.matchHighlightsColumn,
+                        matchReportWidth >= 760 && styles.matchHighlightsColumnWide,
+                      ]}>
+                        {renderMatchHighlights()}
+                        {renderMatchLineupDetails()}
+                      </View>
                     </View>
                   </>
                 ) : null}
@@ -3086,6 +3299,27 @@ const styles = StyleSheet.create({
   rowCopy: { flex: 1, gap: 1 },
   rankValue: { minWidth: 36, textAlign: 'right', fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.bold },
   matchReport: { gap: 7 },
+  matchReportColumns: { width: '100%', gap: 7 },
+  matchReportColumnsWide: { flexDirection: 'row', alignItems: 'flex-start' },
+  matchComparisonColumn: { width: '100%', minWidth: 0, gap: 7 },
+  matchComparisonColumnWide: { flex: 1 },
+  matchHighlightsColumn: { width: '100%', minWidth: 0, gap: 7 },
+  matchHighlightsColumnWide: { width: 290, flexShrink: 0 },
+  matchHighlightsCard: { borderWidth: 1, borderRadius: 14, padding: 7, gap: 6 },
+  matchHighlightList: { gap: 0 },
+  matchHighlightRow: { minHeight: 48, borderTopWidth: StyleSheet.hairlineWidth, paddingVertical: 6, flexDirection: 'row', alignItems: 'center', gap: 8 },
+  matchHighlightIcon: { width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
+  matchHighlightCopy: { flex: 1, minWidth: 0, gap: 1 },
+  matchHighlightHeading: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  matchHighlightLabel: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold },
+  matchHighlightSide: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.semibold },
+  matchHighlightMinute: { marginLeft: 'auto', fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
+  matchHighlightDetail: { fontSize: TEXT_SIZE.caption, lineHeight: 15 },
+  matchHighlightsSubheading: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold },
+  matchLeaderRow: { minHeight: 29, borderTopWidth: StyleSheet.hairlineWidth, flexDirection: 'row', alignItems: 'center', gap: 7 },
+  matchLeaderCategory: { width: 56, fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.semibold },
+  matchLeaderName: { flex: 1, minWidth: 0, fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },
+  matchLeaderValue: { minWidth: 22, textAlign: 'right', fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.bold, fontVariant: ['tabular-nums'] },
   goalkeeperAttributionCard: { borderWidth: 1, borderRadius: 14, padding: 7, gap: 4 },
   goalkeeperAttributionRow: { minHeight: 48, borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 7, flexDirection: 'row', alignItems: 'center', gap: 10 },
   goalkeeperAttributionCopy: { flex: 1, gap: 2 },
@@ -3095,8 +3329,8 @@ const styles = StyleSheet.create({
   goalkeeperChoices: { flexGrow: 0 },
   goalkeeperChoice: { minHeight: 48, borderWidth: 1, borderRadius: 10, marginTop: 7, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   goalkeeperChoiceText: { flex: 1, fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.semibold },
-  matchScoreboard: { alignItems: 'center', borderWidth: 1, borderRadius: 14, padding: 7, gap: 4 },
-  scoreRow: { width: '100%', flexDirection: 'row', alignItems: 'center', marginTop: 1 },
+  matchScoreboard: { width: '100%', maxWidth: 680, alignSelf: 'center', alignItems: 'center', borderWidth: 1, borderRadius: 14, padding: 7, gap: 4 },
+  scoreRow: { width: '100%', maxWidth: 460, alignSelf: 'center', flexDirection: 'row', alignItems: 'center', marginTop: 1 },
   scoreSide: { flex: 1, alignItems: 'center', gap: 1 },
   scoreLabel: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
   scoreNumber: { fontSize: 30, lineHeight: 34, fontWeight: TEXT_WEIGHT.bold, fontVariant: ['tabular-nums'] },

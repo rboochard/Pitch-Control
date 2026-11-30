@@ -4446,6 +4446,36 @@ async function runBrowserTest(origin) {
     `the Match choices keep a clear gap before the adjacent report (${matchSelectorGaps.reportGap}px)`);
   await clickTestId('stats-context-match');
   await waitFor('the team-by-team match comparison', `!!document.querySelector('[data-testid="stats-match-comparison"]')`);
+  await waitFor('the match highlights panel', `!!document.querySelector('[data-testid="stats-match-highlights"]')`);
+  assert.match(
+    await evaluate(`document.querySelector('[data-testid="stats-match-highlights"]').innerText`),
+    /Match Highlights/,
+    'Match Stats places logged events and contributors in a dedicated highlights panel',
+  );
+  const matchScoreRowWidth = await evaluate(
+    `document.querySelector('[data-testid="stats-match-score-row"]')?.getBoundingClientRect().width ?? 0`,
+  );
+  assert.ok(matchScoreRowWidth > 0 && matchScoreRowWidth <= 460,
+    `the scoreboard keeps its two team scores in a compact centered row (${matchScoreRowWidth}px)`);
+  const matchReportColumnLayout = await evaluate(`(() => {
+    const report = document.querySelector('[data-testid="stats-match-report-layout"]').getBoundingClientRect();
+    const columns = document.querySelector('[data-testid="stats-match-report-columns"]');
+    const comparison = document.querySelector('[data-testid="stats-match-comparison"]').getBoundingClientRect();
+    const highlights = document.querySelector('[data-testid="stats-match-highlights"]').getBoundingClientRect();
+    return {
+      width: report.width,
+      direction: getComputedStyle(columns).flexDirection,
+      comparisonRight: comparison.right,
+      highlightsLeft: highlights.left,
+    };
+  })()`);
+  assert.ok(
+    matchReportColumnLayout.width >= 760
+      ? matchReportColumnLayout.direction === 'row' &&
+        matchReportColumnLayout.highlightsLeft >= matchReportColumnLayout.comparisonRight
+      : matchReportColumnLayout.direction === 'column',
+    `Match Stats uses a right-side highlights column only when there is enough width (${JSON.stringify(matchReportColumnLayout)})`,
+  );
   const matchComparisonText = await evaluate(`document.querySelector('[data-testid="stats-match-comparison"]').innerText`);
   assert.match(matchComparisonText, /Team Comparison[\s\S]*Shooting Accuracy[\s\S]*Goal Conversion/,
     'the Match Total report compares both teams in aligned stat rows');
