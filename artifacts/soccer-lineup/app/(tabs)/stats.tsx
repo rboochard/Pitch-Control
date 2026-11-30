@@ -489,6 +489,7 @@ export default function PlayerStatsScreen() {
   const [summaryAllPlayers, setSummaryAllPlayers] = useState(true);
   const [summarySortMetric, setSummarySortMetric] = useState<SummaryColumnMetric>('goals');
   const [summarySortDirection, setSummarySortDirection] = useState<'asc' | 'desc'>('desc');
+  const [summaryCardWidth, setSummaryCardWidth] = useState(0);
   const [selectedMatchId, setSelectedMatchId] = useState<string | null>(null);
   const [expandedStatGroups, setExpandedStatGroups] = useState<Record<string, boolean>>({ Scoring: true });
   const [lineupDetailsExpanded, setLineupDetailsExpanded] = useState(false);
@@ -833,6 +834,47 @@ export default function PlayerStatsScreen() {
         ? secondValue - firstValue : firstValue - secondValue;
       return difference || first.name.localeCompare(second.name);
     });
+  const summaryMatchSnapshot = useMemo(() => {
+    const completedMatches = scopeRosters.flatMap((roster) => {
+      const rosterSeason = scopeSeasonRecords.find((item) => item.id === roster.seasonId);
+      if (!rosterSeason) return [];
+      return roster.matches
+        .filter((match) =>
+          match.status === 'ended' &&
+          match.date >= rosterSeason.startDate &&
+          match.date <= rosterSeason.endDate)
+        .map((match) => {
+          const goalsFor = match.goals.length;
+          const goalsAgainst = match.opponentEvents.filter((event) => event.type === 'goal').length;
+          return {
+            id: `${roster.id}:${match.id}`,
+            opponent: match.opponentName.trim() || `Match ${match.gameNumber}`,
+            date: match.date,
+            goalsFor,
+            goalsAgainst,
+            result: goalsFor > goalsAgainst ? 'W' as const : goalsFor < goalsAgainst ? 'L' as const : 'D' as const,
+          };
+        });
+    }).sort((first, second) =>
+      second.date.localeCompare(first.date) || second.id.localeCompare(first.id));
+    return completedMatches.reduce((snapshot, match) => {
+      snapshot.played += 1;
+      snapshot.goalsFor += match.goalsFor;
+      snapshot.goalsAgainst += match.goalsAgainst;
+      if (match.result === 'W') snapshot.wins += 1;
+      else if (match.result === 'D') snapshot.draws += 1;
+      else snapshot.losses += 1;
+      return snapshot;
+    }, {
+      played: 0,
+      wins: 0,
+      draws: 0,
+      losses: 0,
+      goalsFor: 0,
+      goalsAgainst: 0,
+      recentMatches: completedMatches.slice(0, 4),
+    });
+  }, [scopeRosters, scopeSeasonRecords]);
   const selectedPlayerCardStats = selectedPlayer
     ? playerSummaryRows.find((row) => row.id === selectedPlayer.identityId) ?? null
     : null;
@@ -1532,12 +1574,93 @@ export default function PlayerStatsScreen() {
       )}
     </View>
   );
+  const renderSummarySnapshot = () => (
+    <View
+      style={[
+        styles.summarySnapshotPane,
+        summaryCardWidth >= 760 ? styles.summarySnapshotPaneWide : styles.summarySnapshotPaneStacked,
+      ]}
+      testID="player-summary-season-snapshot"
+    >
+      <Text style={[styles.summarySnapshotTitle, { color: colors.foreground }]}>
+        {scope === 'club' ? 'Club Snapshot' : scope === 'team' ? 'Team Snapshot' : 'Season Snapshot'}
+      </Text>
+      <Text style={[styles.mutedCaption, { color: colors.mutedForeground }]}>
+        {showingAllSeasons ? 'Across all seasons' : season?.name ?? 'Selected season'}
+        {' · '}{summaryMatchSnapshot.played} completed {summaryMatchSnapshot.played === 1 ? 'match' : 'matches'}
+      </Text>
+      {summaryMatchSnapshot.played ? (
+        <>
+          <View style={styles.summarySnapshotRecord}>
+            {[
+              { label: 'W', value: summaryMatchSnapshot.wins, color: colors.primary },
+              { label: 'D', value: summaryMatchSnapshot.draws, color: colors.mutedForeground },
+              { label: 'L', value: summaryMatchSnapshot.losses, color: colors.destructive },
+            ].map((item) => (
+              <View key={item.label} style={[styles.summarySnapshotRecordCell, { borderColor: colors.border }]}>
+                <Text style={[styles.summarySnapshotValue, { color: item.color }]}>{item.value}</Text>
+                <Text style={[styles.summarySnapshotLabel, { color: colors.mutedForeground }]}>{item.label}</Text>
+              </View>
+            ))}
+          </View>
+          <View style={styles.summarySnapshotGoals}>
+            <View style={[styles.summarySnapshotGoalRow, { borderTopColor: colors.border }]}>
+              <Text style={[styles.summarySnapshotLabel, { color: colors.mutedForeground }]}>Goals for</Text>
+              <Text style={[styles.summarySnapshotGoalValue, { color: colors.foreground }]}>{summaryMatchSnapshot.goalsFor}</Text>
+            </View>
+            <View style={[styles.summarySnapshotGoalRow, { borderTopColor: colors.border }]}>
+              <Text style={[styles.summarySnapshotLabel, { color: colors.mutedForeground }]}>Goals against</Text>
+              <Text style={[styles.summarySnapshotGoalValue, { color: colors.foreground }]}>{summaryMatchSnapshot.goalsAgainst}</Text>
+            </View>
+          </View>
+          <Text style={[styles.summarySnapshotRecentHeading, { color: colors.foreground }]}>Recent Results</Text>
+          <View>
+            {summaryMatchSnapshot.recentMatches.map((match) => {
+              const resultColor = match.result === 'W'
+                ? colors.primary
+                : match.result === 'L' ? colors.destructive : colors.mutedForeground;
+              return (
+                <View
+                  key={match.id}
+                  style={[styles.summarySnapshotMatchRow, { borderTopColor: colors.border }]}
+                  testID={`player-summary-result-${match.id}`}
+                >
+                  <View style={styles.summarySnapshotMatchCopy}>
+                    <Text numberOfLines={1} style={[styles.summarySnapshotOpponent, { color: colors.foreground }]}>
+                      {match.opponent}
+                    </Text>
+                    <Text style={[styles.summarySnapshotDate, { color: colors.mutedForeground }]}>
+                      {formatIsoDate(match.date, dateFormat)}
+                    </Text>
+                  </View>
+                  <Text style={[styles.summarySnapshotScore, { color: colors.foreground }]}>
+                    {match.goalsFor}–{match.goalsAgainst}
+                  </Text>
+                  <Text style={[styles.summarySnapshotResult, { color: resultColor }]}>{match.result}</Text>
+                </View>
+              );
+            })}
+          </View>
+        </>
+      ) : (
+        <Text style={[styles.summarySnapshotEmpty, { color: colors.mutedForeground }]}>
+          No completed matches yet.
+        </Text>
+      )}
+    </View>
+  );
   const renderPlayerSummary = () => (
     <View
       style={[compactCardStyle(styles.playerSummaryCard), contentCardPalette(colors)]}
+      onLayout={(event) => {
+        const nextWidth = Math.round(event.nativeEvent.layout.width);
+        setSummaryCardWidth((current) => current === nextWidth ? current : nextWidth);
+      }}
       testID="player-summary-table"
     >
       {renderReportTitle(`Player Summary by ${activeScopeLabel}`)}
+      <View style={[styles.summaryBody, summaryCardWidth >= 760 && styles.summaryBodyWide]}>
+      <View style={styles.summaryTableColumn}>
       <View style={styles.summaryCategoryGroup} testID="player-summary-category-options">
         <Pressable
           accessibilityRole="button"
@@ -1607,7 +1730,18 @@ export default function PlayerStatsScreen() {
         ) : null}
       </View>
       <ScrollView horizontal showsHorizontalScrollIndicator contentContainerStyle={styles.summaryTableScroll}>
-        <View style={styles.summaryTable} testID="player-summary-table-grid">
+        <View
+          style={[
+            styles.summaryTable,
+            {
+              width: Math.max(
+                summaryCardWidth - 16 - (summaryCardWidth >= 760 ? 260 : 0),
+                132 + summaryColumns.length * 54,
+              ),
+            },
+          ]}
+          testID="player-summary-table-grid"
+        >
           <View style={[
             styles.summaryTableRow,
             useWideStatGrid && styles.summaryTableRowWide,
@@ -1699,6 +1833,9 @@ export default function PlayerStatsScreen() {
           )}
         </View>
       </ScrollView>
+      </View>
+      {renderSummarySnapshot()}
+      </View>
     </View>
   );
   const renderPlayerCard = () => {
@@ -2848,6 +2985,28 @@ const styles = StyleSheet.create({
   summaryCategorySelect: { minHeight: 38, borderWidth: 1, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 3, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   summaryCategoryChoices: { width: '100%', flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   summaryCategoryChoice: { flexBasis: '30%', flexGrow: 1, minWidth: 82 },
+  summaryBody: { width: '100%', gap: 10 },
+  summaryBodyWide: { flexDirection: 'row', alignItems: 'stretch' },
+  summaryTableColumn: { flex: 1, minWidth: 0, gap: 4 },
+  summarySnapshotPane: { minWidth: 0, gap: 7 },
+  summarySnapshotPaneWide: { width: 248, flexShrink: 0, borderLeftWidth: 1, paddingLeft: 12 },
+  summarySnapshotPaneStacked: { borderTopWidth: 1, paddingTop: 9 },
+  summarySnapshotTitle: { fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.bold },
+  summarySnapshotRecord: { flexDirection: 'row', gap: 6 },
+  summarySnapshotRecordCell: { flex: 1, minHeight: 48, borderWidth: 1, borderRadius: 9, alignItems: 'center', justifyContent: 'center', gap: 1 },
+  summarySnapshotValue: { fontSize: 18, fontWeight: TEXT_WEIGHT.heavy, fontVariant: ['tabular-nums'] },
+  summarySnapshotLabel: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.semibold },
+  summarySnapshotGoals: { gap: 3 },
+  summarySnapshotGoalRow: { minHeight: 28, borderTopWidth: StyleSheet.hairlineWidth, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  summarySnapshotGoalValue: { fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.bold, fontVariant: ['tabular-nums'] },
+  summarySnapshotRecentHeading: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold, marginTop: 2 },
+  summarySnapshotMatchRow: { minHeight: 44, borderTopWidth: StyleSheet.hairlineWidth, flexDirection: 'row', alignItems: 'center', gap: 7 },
+  summarySnapshotMatchCopy: { flex: 1, minWidth: 0, gap: 1 },
+  summarySnapshotOpponent: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },
+  summarySnapshotDate: { fontSize: TEXT_SIZE.caption },
+  summarySnapshotScore: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold, fontVariant: ['tabular-nums'] },
+  summarySnapshotResult: { width: 18, textAlign: 'right', fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.heavy },
+  summarySnapshotEmpty: { fontSize: TEXT_SIZE.small, paddingVertical: 8 },
   summaryFiltersPanel: { gap: 6 },
   summaryFilterGroup: { alignItems: 'stretch', gap: 4 },
   summaryFilterChoices: { width: '100%', flexDirection: 'row', flexWrap: 'wrap', alignItems: 'stretch', gap: 4 },
