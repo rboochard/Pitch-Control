@@ -134,6 +134,9 @@ export default function RosterScreen() {
     ? `${nameField === 'firstName' ? 'First name' : 'Last name'} · ${nameDirection === 'asc' ? 'A–Z' : 'Z–A'}`
     : `${CATEGORY_LABELS[sortCategory]} · ${selectedMetricLabel} · ${ratingDirection === 'desc' ? 'High to low' : 'Low to high'}`;
   const selectedPlayer = filteredPlayers.find((player) => player.id === selectedPlayerId) ?? filteredPlayers[0] ?? null;
+  const selectedPlayerSeasonId = selectedPlayer
+    ? getPlayerStatsSeasonId(selectedPlayer, activeTeamId, savedTeams, seasons)
+    : null;
 
   const sortChoice = (
     label: string,
@@ -577,14 +580,12 @@ export default function RosterScreen() {
                     setEditorOpen(true);
                   }}
                   onTransfer={() => setTransferringPlayer(selectedPlayer)}
-                  onShowStats={getPlayerStatsSeasonId(selectedPlayer, activeTeamId, savedTeams, seasons)
+                  onShowStats={selectedPlayerSeasonId
                     ? () => {
-                        const seasonId = getPlayerStatsSeasonId(selectedPlayer, activeTeamId, savedTeams, seasons);
-                        if (!seasonId) return;
                         router.push({
                           pathname: '/team/stats',
                           params: {
-                            seasonId,
+                            seasonId: selectedPlayerSeasonId,
                             identityId: selectedPlayer.identityId || selectedPlayer.id,
                             scope: 'player',
                             subview: 'total',
@@ -892,7 +893,7 @@ function PlayerCard({
           compact
           onEdit={onPress}
           onTransfer={onTransfer}
-          onShowStats={onShowStats}
+          onShowStats={compact ? undefined : onShowStats}
         />
       ) : null}
     </View>

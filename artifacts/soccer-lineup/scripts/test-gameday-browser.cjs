@@ -542,6 +542,15 @@ async function runBrowserTest(origin) {
       await clickTestId('roster-wide-layout-grid');
       await waitFor('two-column roster mode opens',
         `!!document.querySelector('[data-testid="roster-two-column-list"]')`);
+      await clickTestId('expand-player-roster-wide-ace');
+      await waitFor('expanded roster cards use the clearer player-details layout',
+        `!!document.querySelector('[data-testid="roster-details-positions-section-roster-wide-ace"]') && !!document.querySelector('[data-testid="roster-details-player-section-roster-wide-ace"]')`);
+      assert.equal(
+        await evaluate(`!!document.querySelector('[data-testid="roster-detail-stats-roster-wide-ace"]')`),
+        false,
+        'expanded roster card does not duplicate the stats shortcut',
+      );
+      await clickTestId('expand-player-roster-wide-ace');
       const wideRosterGridMetrics = await evaluate(`(() => {
         const cards = [...document.querySelectorAll('[data-testid="roster-two-column-list"] [data-testid^="player-card-container-"]')];
         const first = cards[0]?.getBoundingClientRect();
