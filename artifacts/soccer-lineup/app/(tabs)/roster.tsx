@@ -82,6 +82,7 @@ export default function RosterScreen() {
   const includeRatings = activeTeam?.includeRatings ?? true;
   const [search, setSearch] = useState('');
   const [activeTool, setActiveTool] = useState<'search' | 'sort' | 'display' | null>(null);
+  const [rosterToolsExpanded, setRosterToolsExpanded] = useState(false);
   const [openSortSections, setOpenSortSections] = useState<
     Set<'mode' | 'nameField' | 'ratingGroup' | 'metric' | 'order'>
   >(() => new Set());
@@ -278,6 +279,219 @@ export default function RosterScreen() {
     );
   };
 
+  const renderRosterToolButtons = (sidebar = false) => (
+    <TopMenuRow
+      testID={sidebar ? 'roster-sidebar-controls' : 'roster-controls'}
+      style={sidebar ? styles.rosterSidebarToolButtons : undefined}
+    >
+      {([
+        { id: 'search', label: 'Search', icon: APP_ICON_REGISTRY.rosterPage.search },
+        { id: 'sort', label: 'Sort', icon: APP_ICON_REGISTRY.rosterPage.sort },
+        { id: 'display', label: 'Display', icon: APP_ICON_REGISTRY.rosterPage.display },
+      ] as const).map((tool) => {
+        const expanded = activeTool === tool.id;
+        const palette = submenuTogglePalette(colors, expanded);
+        const summary = tool.id === 'sort'
+          ? `, ${sortSummary}`
+          : tool.id === 'search' && search
+            ? `, ${search} active`
+            : '';
+        return (
+          <TopMenuButton
+            key={tool.id}
+            label={tool.label}
+            icon={tool.icon}
+            expanded={expanded}
+            palette={palette}
+            accessibilityLabel={`${tool.label}${summary}`}
+            titleGroupTestID={`roster-${tool.id}-toggle-title-group`}
+            style={sidebar ? styles.rosterSidebarToolButton : undefined}
+            onPress={() => {
+              setActiveTool((current) => current === tool.id ? null : tool.id);
+              if (tool.id === 'sort') setOpenSortSections(new Set());
+            }}
+            testID={`roster-${tool.id}-toggle`}
+          />
+        );
+      })}
+    </TopMenuRow>
+  );
+
+  const renderActiveRosterTool = () => (
+    <>
+      {activeTool === 'search' ? (
+        <View style={[styles.searchField, { backgroundColor: colors.background, borderColor: colors.primarySoft }]}>
+          <Feather name="search" size={17} color={colors.mutedForeground} />
+          <TextInput
+            value={search}
+            onChangeText={setSearch}
+            placeholder="Search your roster"
+            placeholderTextColor={colors.mutedForeground}
+            autoCapitalize="none"
+            returnKeyType="search"
+            style={[styles.searchInput, { color: colors.foreground }]}
+            testID="roster-search"
+          />
+          {search ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Clear roster search"
+              onPress={() => setSearch('')}
+              hitSlop={8}
+            >
+              <Feather name="x-circle" size={17} color={colors.mutedForeground} />
+            </Pressable>
+          ) : null}
+        </View>
+      ) : null}
+
+      {activeTool === 'sort' ? (
+        <ExpandedMenuContent insetContent testID="roster-sort-options">
+          <View style={styles.sortControls}>
+            {sortSection(
+              'mode',
+              'Sort by',
+              effectiveSortMode === 'name' ? 'Name' : 'Ratings',
+              <>
+                {sortChoice('Name', sortMode === 'name', () => setSortMode('name'), 'roster-sort-mode-name', 'half')}
+                {includeRatings ? sortChoice('Ratings', sortMode === 'rating', () => setSortMode('rating'), 'roster-sort-mode-ratings', 'half') : null}
+              </>,
+            )}
+            {effectiveSortMode === 'name' ? (
+              <>
+                <InsetDivider testID="roster-sort-divider-nameField" />
+                {sortSection(
+                  'nameField',
+                  'Name field',
+                  nameField === 'firstName' ? 'First name' : 'Last name',
+                  <>
+                    {sortChoice('First name', nameField === 'firstName', () => setNameField('firstName'), 'roster-sort-name-first', 'half')}
+                    {sortChoice('Last name', nameField === 'lastName', () => setNameField('lastName'), 'roster-sort-name-last', 'half')}
+                  </>,
+                )}
+                <InsetDivider testID="roster-sort-divider-order" />
+                {sortSection(
+                  'order',
+                  'Order',
+                  nameDirection === 'asc' ? 'A–Z' : 'Z–A',
+                  <>
+                    {sortChoice('A–Z', nameDirection === 'asc', () => setNameDirection('asc'), 'roster-sort-name-asc', 'half')}
+                    {sortChoice('Z–A', nameDirection === 'desc', () => setNameDirection('desc'), 'roster-sort-name-desc', 'half')}
+                  </>,
+                )}
+              </>
+            ) : (
+              <>
+                <InsetDivider testID="roster-sort-divider-ratingGroup" />
+                {sortSection(
+                  'ratingGroup',
+                  'Attribute group',
+                  CATEGORY_LABELS[sortCategory],
+                  <>
+                    {(Object.keys(RATING_ATTRIBUTES) as RatingCategory[]).map((category) => sortChoice(
+                      CATEGORY_LABELS[category],
+                      sortCategory === category,
+                      () => {
+                        setSortCategory(category);
+                        setSortMetric('average');
+                      },
+                      `roster-sort-category-${category}`,
+                      'third',
+                    ))}
+                  </>,
+                )}
+                <InsetDivider testID="roster-sort-divider-metric" />
+                {sortSection(
+                  'metric',
+                  'Value to sort by',
+                  selectedMetricLabel,
+                  <>
+                    {sortChoice('Group average', sortMetric === 'average', () => setSortMetric('average'), 'roster-sort-metric-average', 'third')}
+                    {RATING_ATTRIBUTES[sortCategory].map(({ key, label }) => sortChoice(
+                      label,
+                      sortMetric === key,
+                      () => setSortMetric(key),
+                      `roster-sort-attribute-${key}`,
+                      'third',
+                    ))}
+                  </>,
+                )}
+                <InsetDivider testID="roster-sort-divider-order" />
+                {sortSection(
+                  'order',
+                  'Order',
+                  ratingDirection === 'desc' ? 'High to low' : 'Low to high',
+                  <>
+                    {sortChoice('High to low', ratingDirection === 'desc', () => setRatingDirection('desc'), 'roster-sort-rating-desc', 'half')}
+                    {sortChoice('Low to high', ratingDirection === 'asc', () => setRatingDirection('asc'), 'roster-sort-rating-asc', 'half')}
+                  </>,
+                )}
+              </>
+            )}
+          </View>
+        </ExpandedMenuContent>
+      ) : null}
+
+      {ready && activeTool === 'display' ? (
+        <ExpandedMenuContent insetContent testID="roster-display-options">
+          <RosterDisplayControls
+            includeRatings={includeRatings}
+            embedded
+            showWideViewMode={wideWorkspace}
+          />
+        </ExpandedMenuContent>
+      ) : null}
+    </>
+  );
+
+  const renderWideRosterToolsPane = () => (
+    <View
+      style={[
+        styles.rosterToolsPane,
+        {
+          width: rosterToolsExpanded ? 238 : 62,
+          backgroundColor: colors.card,
+          borderColor: colors.border,
+        },
+      ]}
+      testID="roster-tools-pane"
+    >
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`${rosterToolsExpanded ? 'Collapse' : 'Expand'} roster tools`}
+        accessibilityState={{ expanded: rosterToolsExpanded }}
+        aria-expanded={rosterToolsExpanded}
+        aria-controls="roster-sidebar-controls"
+        onPress={() => setRosterToolsExpanded((expanded) => !expanded)}
+        style={[
+          styles.rosterToolsPaneToggle,
+          !rosterToolsExpanded ? styles.rosterToolsPaneToggleCollapsed : null,
+          { backgroundColor: colors.secondary, borderColor: colors.border },
+        ]}
+        testID="roster-tools-pane-toggle"
+      >
+        <Feather name="sliders" size={16} color={colors.foreground} />
+        {rosterToolsExpanded ? (
+          <>
+            <Text style={[styles.rosterToolsPaneTitle, { color: colors.foreground }]}>Roster tools</Text>
+            <Feather name="chevron-left" size={15} color={colors.mutedForeground} />
+          </>
+        ) : (
+          <>
+            <Text style={[styles.rosterToolsCollapsedLabel, { color: colors.foreground }]}>Tools</Text>
+            <Feather name="chevron-down" size={12} color={colors.mutedForeground} />
+          </>
+        )}
+      </Pressable>
+      {rosterToolsExpanded ? (
+        <View style={styles.rosterToolsPaneBody}>
+          {renderRosterToolButtons(true)}
+          {renderActiveRosterTool()}
+        </View>
+      ) : null}
+    </View>
+  );
+
   return (
     <KeyboardAvoidingView
       style={[
@@ -320,156 +534,8 @@ export default function RosterScreen() {
           </ScreenContextRow>
         </ScreenHeaderContextGroup>
 
-        <TopMenuRow testID="roster-controls">
-          {([
-            { id: 'search', label: 'Search', icon: APP_ICON_REGISTRY.rosterPage.search },
-            { id: 'sort', label: 'Sort', icon: APP_ICON_REGISTRY.rosterPage.sort },
-            { id: 'display', label: 'Display', icon: APP_ICON_REGISTRY.rosterPage.display },
-          ] as const).map((tool) => {
-            const expanded = activeTool === tool.id;
-            const palette = submenuTogglePalette(colors, expanded);
-            const summary = tool.id === 'sort'
-              ? `, ${sortSummary}`
-              : tool.id === 'search' && search
-                ? `, ${search} active`
-                : '';
-            return (
-              <TopMenuButton
-                key={tool.id}
-                label={tool.label}
-                icon={tool.icon}
-                expanded={expanded}
-                palette={palette}
-                accessibilityLabel={`${tool.label}${summary}`}
-                titleGroupTestID={`roster-${tool.id}-toggle-title-group`}
-                onPress={() => {
-                  setActiveTool((current) => current === tool.id ? null : tool.id);
-                  if (tool.id === 'sort') setOpenSortSections(new Set());
-                }}
-                testID={`roster-${tool.id}-toggle`}
-              />
-            );
-          })}
-        </TopMenuRow>
-
-        {activeTool === 'search' ? (
-          <View style={[styles.searchField, { backgroundColor: colors.background, borderColor: colors.primarySoft }]}>
-            <Feather name="search" size={17} color={colors.mutedForeground} />
-            <TextInput
-              value={search}
-              onChangeText={setSearch}
-              placeholder="Search your roster"
-              placeholderTextColor={colors.mutedForeground}
-              autoCapitalize="none"
-              returnKeyType="search"
-              style={[styles.searchInput, { color: colors.foreground }]}
-              testID="roster-search"
-            />
-            {search ? (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Clear roster search"
-                onPress={() => setSearch('')}
-                hitSlop={8}
-              >
-                <Feather name="x-circle" size={17} color={colors.mutedForeground} />
-              </Pressable>
-            ) : null}
-          </View>
-        ) : null}
-
-        {activeTool === 'sort' ? (
-            <ExpandedMenuContent insetContent testID="roster-sort-options">
-            <View style={styles.sortControls}>
-              {sortSection(
-                'mode',
-                'Sort by',
-                effectiveSortMode === 'name' ? 'Name' : 'Ratings',
-                <>
-                  {sortChoice('Name', sortMode === 'name', () => setSortMode('name'), 'roster-sort-mode-name', 'half')}
-                  {includeRatings ? sortChoice('Ratings', sortMode === 'rating', () => setSortMode('rating'), 'roster-sort-mode-ratings', 'half') : null}
-                </>,
-              )}
-              {effectiveSortMode === 'name' ? (
-                <>
-                  <InsetDivider testID="roster-sort-divider-nameField" />
-                  {sortSection(
-                    'nameField',
-                    'Name field',
-                    nameField === 'firstName' ? 'First name' : 'Last name',
-                    <>
-                      {sortChoice('First name', nameField === 'firstName', () => setNameField('firstName'), 'roster-sort-name-first', 'half')}
-                      {sortChoice('Last name', nameField === 'lastName', () => setNameField('lastName'), 'roster-sort-name-last', 'half')}
-                    </>,
-                  )}
-                  <InsetDivider testID="roster-sort-divider-order" />
-                  {sortSection(
-                    'order',
-                    'Order',
-                    nameDirection === 'asc' ? 'A–Z' : 'Z–A',
-                    <>
-                      {sortChoice('A–Z', nameDirection === 'asc', () => setNameDirection('asc'), 'roster-sort-name-asc', 'half')}
-                      {sortChoice('Z–A', nameDirection === 'desc', () => setNameDirection('desc'), 'roster-sort-name-desc', 'half')}
-                    </>,
-                  )}
-                </>
-              ) : (
-                <>
-                  <InsetDivider testID="roster-sort-divider-ratingGroup" />
-                  {sortSection(
-                    'ratingGroup',
-                    'Attribute group',
-                    CATEGORY_LABELS[sortCategory],
-                    <>
-                      {(Object.keys(RATING_ATTRIBUTES) as RatingCategory[]).map((category) => sortChoice(
-                        CATEGORY_LABELS[category],
-                        sortCategory === category,
-                        () => {
-                          setSortCategory(category);
-                          setSortMetric('average');
-                        },
-                        `roster-sort-category-${category}`,
-                        'third',
-                      ))}
-                    </>,
-                  )}
-                  <InsetDivider testID="roster-sort-divider-metric" />
-                  {sortSection(
-                    'metric',
-                    'Value to sort by',
-                    selectedMetricLabel,
-                    <>
-                      {sortChoice('Group average', sortMetric === 'average', () => setSortMetric('average'), 'roster-sort-metric-average', 'third')}
-                      {RATING_ATTRIBUTES[sortCategory].map(({ key, label }) => sortChoice(
-                        label,
-                        sortMetric === key,
-                        () => setSortMetric(key),
-                        `roster-sort-attribute-${key}`,
-                        'third',
-                      ))}
-                    </>,
-                  )}
-                  <InsetDivider testID="roster-sort-divider-order" />
-                  {sortSection(
-                    'order',
-                    'Order',
-                    ratingDirection === 'desc' ? 'High to low' : 'Low to high',
-                    <>
-                      {sortChoice('High to low', ratingDirection === 'desc', () => setRatingDirection('desc'), 'roster-sort-rating-desc', 'half')}
-                      {sortChoice('Low to high', ratingDirection === 'asc', () => setRatingDirection('asc'), 'roster-sort-rating-asc', 'half')}
-                    </>,
-                  )}
-                </>
-              )}
-            </View>
-          </ExpandedMenuContent>
-        ) : null}
-
-        {ready && activeTool === 'display' ? (
-          <ExpandedMenuContent insetContent testID="roster-display-options">
-            <RosterDisplayControls includeRatings={includeRatings} embedded />
-          </ExpandedMenuContent>
-        ) : null}
+        {!wideWorkspace ? renderRosterToolButtons() : null}
+        {!wideWorkspace ? renderActiveRosterTool() : null}
 
         {transferNotice ? (
           <View
@@ -520,46 +586,9 @@ export default function RosterScreen() {
           </View>
         ) : filteredPlayers.length ? (
           <>
-            {wideWorkspace ? (
-              <View style={styles.wideRosterModeBar} testID="roster-wide-view-toggle">
-                <Text style={[styles.wideRosterModeLabel, { color: colors.mutedForeground }]}>Wide-screen view</Text>
-                <View style={styles.wideRosterModeChoices}>
-                  {([
-                    { id: 'details', label: 'Player details' },
-                    { id: 'grid', label: 'Two-column list' },
-                  ] as const).map((option) => {
-                    const selected = rosterDisplay.wideViewMode === option.id;
-                    const palette = submenuChoicePalette(colors, selected);
-                    return (
-                      <Pressable
-                        key={option.id}
-                        accessibilityRole="button"
-                        accessibilityLabel={`Show roster as ${option.label.toLowerCase()}`}
-                        accessibilityState={{ selected }}
-                        aria-pressed={selected}
-                        onPress={() => setRosterDisplay({ ...rosterDisplay, wideViewMode: option.id })}
-                        style={[
-                          styles.wideRosterModeButton,
-                          { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor },
-                        ]}
-                        testID={`roster-wide-layout-${option.id}`}
-                      >
-                        <Feather
-                          name={option.id === 'details' ? 'user' : 'grid'}
-                          size={14}
-                          color={palette.textColor}
-                        />
-                        <Text style={[styles.wideRosterModeButtonText, { color: palette.textColor }]}>
-                          {option.label}
-                        </Text>
-                      </Pressable>
-                    );
-                  })}
-                </View>
-              </View>
-            ) : null}
             {detailsLayout && selectedPlayer ? (
               <View style={styles.rosterWorkspace} testID="roster-details-layout">
+                {renderWideRosterToolsPane()}
                 <View style={[styles.playerPickerPanel, { backgroundColor: colors.card, borderColor: colors.border }]}>
                   <View style={styles.playerPickerHeading}>
                     <Text style={[styles.playerPickerTitle, { color: colors.foreground }]}>Players</Text>
@@ -595,6 +624,13 @@ export default function RosterScreen() {
                       }
                     : undefined}
                 />
+              </View>
+            ) : wideWorkspace ? (
+              <View style={styles.rosterGridWorkspace}>
+                {renderWideRosterToolsPane()}
+                <View style={[styles.playerList, styles.playerListWide, styles.rosterGridList]} testID="roster-two-column-list">
+                  {filteredPlayers.map((player) => renderPlayerCard(player, false, true))}
+                </View>
               </View>
             ) : (
               <View style={[styles.playerList, responsiveGrid && styles.playerListWide]} testID={responsiveGrid ? 'roster-two-column-list' : undefined}>
@@ -951,13 +987,18 @@ const styles = StyleSheet.create({
   storageWarningText: { flex: 1, fontSize: 11, lineHeight: 16 },
   loading: { alignItems: 'center', justifyContent: 'center', gap: 10, padding: 50 },
   loadingText: { fontSize: 12 },
-  wideRosterModeBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
-  wideRosterModeLabel: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },
-  wideRosterModeChoices: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  wideRosterModeButton: { minHeight: 38, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, borderWidth: 1, borderRadius: 10, paddingHorizontal: 11 },
-  wideRosterModeButtonText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold },
+  rosterToolsPane: { flexShrink: 0, alignSelf: 'flex-start', gap: 8, borderWidth: 1, borderRadius: 14, padding: 5 },
+  rosterToolsPaneToggle: { minHeight: 38, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, borderWidth: 1, borderRadius: 10, paddingHorizontal: 8 },
+  rosterToolsPaneToggleCollapsed: { minHeight: 58, flexDirection: 'column', gap: 2, paddingHorizontal: 4, paddingVertical: 5 },
+  rosterToolsPaneTitle: { flex: 1, fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold },
+  rosterToolsCollapsedLabel: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.semibold },
+  rosterToolsPaneBody: { width: '100%', minWidth: 0, gap: 8 },
+  rosterSidebarToolButtons: { flexDirection: 'column', alignItems: 'stretch', gap: 6 },
+  rosterSidebarToolButton: { width: '100%', flex: 0, minHeight: 40 },
   rosterWorkspace: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
-  playerPickerPanel: { width: '39%', minWidth: 0, gap: 8, borderWidth: 1, borderRadius: 14, padding: 10 },
+  rosterGridWorkspace: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
+  rosterGridList: { flex: 1, minWidth: 0 },
+  playerPickerPanel: { width: '33%', minWidth: 0, gap: 8, borderWidth: 1, borderRadius: 14, padding: 10 },
   playerPickerHeading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 2 },
   playerPickerTitle: { fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.bold },
   playerPickerCount: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },

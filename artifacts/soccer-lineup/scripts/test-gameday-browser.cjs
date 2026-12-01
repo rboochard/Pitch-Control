@@ -539,6 +539,25 @@ async function runBrowserTest(origin) {
       await clickTestId('player-card-roster-wide-bella');
       await waitFor('selecting a roster row updates player details without opening the editor',
         `!!document.querySelector('[data-testid="roster-player-details-roster-wide-bella"]') && !document.querySelector('[data-testid="editor-section-basic"]')`);
+      assert.equal(
+        await evaluate(`!document.querySelector('[data-testid="roster-controls"]')`),
+        true,
+        'wide roster toolbar is removed from the page top',
+      );
+      await clickTestId('roster-tools-pane-toggle');
+      await waitFor('wide roster controls open in the expandable left pane',
+        `document.querySelector('[data-testid="roster-tools-pane-toggle"]')?.getAttribute('aria-expanded') === 'true' && !!document.querySelector('[data-testid="roster-sidebar-controls"]')`);
+      assert.equal(
+        await evaluate(`['search', 'sort', 'display'].every((tool) => !!document.querySelector('[data-testid="roster-' + tool + '-toggle"]'))`),
+        true,
+        'Search, Sort and Display are grouped in the left pane',
+      );
+      await clickTestId('roster-display-toggle');
+      await waitFor('wide display options open inside the roster tools pane',
+        `!!document.querySelector('[data-testid="roster-display-options"]') && !!document.querySelector('[data-testid="roster-display-section-wideViewMode"]')`);
+      await clickTestId('roster-display-section-wideViewMode');
+      await waitFor('wide view choices appear inside Display options',
+        `!!document.querySelector('[data-testid="roster-wide-view-options"]')`);
       await clickTestId('roster-wide-layout-grid');
       await waitFor('two-column roster mode opens',
         `!!document.querySelector('[data-testid="roster-two-column-list"]')`);

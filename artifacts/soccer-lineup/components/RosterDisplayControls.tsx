@@ -55,14 +55,16 @@ function isSelected(display: RosterDisplay, option: DisplayOption): boolean {
 export function RosterDisplayControls({
   includeRatings = true,
   embedded = false,
+  showWideViewMode = false,
 }: {
   includeRatings?: boolean;
   embedded?: boolean;
+  showWideViewMode?: boolean;
 }) {
   const colors = useColors();
   const compactCardStyle = useCompactCardStyle();
   const { rosterDisplay, setRosterDisplay } = useSquad();
-  const [openSections, setOpenSections] = React.useState<Set<'fields' | 'ratings' | 'mainLabel'>>(
+  const [openSections, setOpenSections] = React.useState<Set<'wideViewMode' | 'fields' | 'ratings' | 'mainLabel'>>(
     () => new Set(),
   );
 
@@ -99,7 +101,7 @@ export function RosterDisplayControls({
     rosterDisplay.groupRatings ? `${selectedGroups} groups` : null,
   ].filter(Boolean).join(' + ') || 'Off';
 
-  const sectionHeader = (section: 'fields' | 'ratings' | 'mainLabel', title: string, summary: string) => {
+  const sectionHeader = (section: 'wideViewMode' | 'fields' | 'ratings' | 'mainLabel', title: string, summary: string) => {
     const expanded = openSections.has(section);
     return (
       <RosterDisclosureHeader
@@ -168,6 +170,45 @@ export function RosterDisplayControls({
 
   const controls = (
       <View style={embedded ? styles.embeddedControls : compactCardStyle(styles.controls)}>
+        {showWideViewMode ? (
+          <>
+            {sectionHeader(
+              'wideViewMode',
+              'Wide-screen view',
+              rosterDisplay.wideViewMode === 'details' ? 'Player details' : 'Two-column list',
+            )}
+            {openSections.has('wideViewMode') ? (
+              <View style={styles.wideViewChoices} testID="roster-wide-view-options">
+                {([
+                  { id: 'details', label: 'Player details', icon: 'user' },
+                  { id: 'grid', label: 'Two-column list', icon: 'grid' },
+                ] as const).map((option) => {
+                  const selected = rosterDisplay.wideViewMode === option.id;
+                  const palette = submenuChoicePalette(colors, selected);
+                  return (
+                    <Pressable
+                      key={option.id}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Show roster as ${option.label.toLowerCase()}`}
+                      accessibilityState={{ selected }}
+                      aria-pressed={selected}
+                      onPress={() => setRosterDisplay({ ...rosterDisplay, wideViewMode: option.id })}
+                      style={[
+                        styles.wideViewChoice,
+                        { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor },
+                      ]}
+                      testID={`roster-wide-layout-${option.id}`}
+                    >
+                      <Feather name={option.icon} size={14} color={palette.textColor} />
+                      <Text style={[styles.optionText, { color: palette.textColor }]}>{option.label}</Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            ) : null}
+            <InsetDivider testID="roster-display-divider-wideView" />
+          </>
+        ) : null}
         {sectionHeader('fields', 'Player details', `${selectedFields} shown`)}
         {openSections.has('fields') ? (
           <View style={styles.fieldOptions}>
@@ -307,6 +348,8 @@ const styles = StyleSheet.create({
   ratingSettings: { gap: 5 },
   subLabel: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.semibold, marginTop: 2 },
   ratingColorOptions: { flexDirection: 'row', gap: 6 },
+  wideViewChoices: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  wideViewChoice: { flex: 1, minWidth: 100, minHeight: 38, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, borderWidth: 1, borderRadius: 9, paddingHorizontal: 8 },
   ratingColorOption: {
     flex: 1,
     minHeight: 38,
