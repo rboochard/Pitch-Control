@@ -52,3 +52,9 @@ Primary-position box mode applies to every roster row, showing — for unassigne
 **Why:** The user saw only the first player switch because the fallback left other rows looking unchanged. Unassigned roles must remain explicit rather than being inferred or displaying a different box mode.
 
 **How to apply:** Choosing primary-position box mode also enables primary-position visibility. Subsequent explicit visibility changes remain respected. Do not automatically assign primary roles from ratings or other position lists.
+
+On wide split rosters, give the player picker enough width to show compact row details clearly while preserving a useful player-details pane. Give expanded player sections a distinct, theme-aware surface so Attribute ratings, Positions, and Player details are easy to distinguish.
+
+**Why:** The user said expanded sections blended together and the left roster pane needed more room to show player information.
+
+**How to apply:** Widen the picker rather than reducing text size or hiding information. Use the shared soft accent surface for expanded section groups and retain a contrasting inset surface for their values.

@@ -531,6 +531,18 @@ async function runBrowserTest(origin) {
       await cdp('Page.removeScriptToEvaluateOnNewDocument', {
         identifier: wideRosterFixtureScript.identifier,
       });
+      const wideRosterSplitMetrics = await evaluate(`(() => {
+        const workspace = document.querySelector('[data-testid="roster-details-layout"]')?.getBoundingClientRect();
+        const picker = document.querySelector('[data-testid="roster-player-picker-list"]')?.parentElement?.getBoundingClientRect();
+        const details = document.querySelector('[data-testid="roster-player-details-roster-wide-ace"]')?.getBoundingClientRect();
+        return workspace && picker && details
+          ? { workspaceWidth: workspace.width, pickerWidth: picker.width, detailsWidth: details.width }
+          : null;
+      })()`);
+      assert.ok(wideRosterSplitMetrics &&
+        wideRosterSplitMetrics.pickerWidth > wideRosterSplitMetrics.workspaceWidth * 0.40 &&
+        wideRosterSplitMetrics.detailsWidth > 400,
+      `wide roster gives the player picker more room while preserving details space (${JSON.stringify(wideRosterSplitMetrics)})`);
       assert.equal(
         await evaluate(`document.querySelector('[data-testid="roster-player-picker-list"]')?.firstElementChild?.getAttribute('data-testid')`),
         'player-card-container-roster-wide-ace',
@@ -577,6 +589,20 @@ async function runBrowserTest(origin) {
       await clickTestId('expand-player-roster-wide-ace');
       await waitFor('expanded roster cards use the clearer player-details layout',
         `!!document.querySelector('[data-testid="roster-details-positions-section-roster-wide-ace"]') && !!document.querySelector('[data-testid="roster-details-player-section-roster-wide-ace"]')`);
+      const expandedRosterSurfaceColors = await evaluate(`(() => {
+        const section = document.querySelector('[data-testid="roster-details-positions-section-roster-wide-ace"]');
+        const detailPanel = section?.parentElement;
+        const firstFact = section?.lastElementChild?.firstElementChild;
+        return section && detailPanel && firstFact ? {
+          section: getComputedStyle(section).backgroundColor,
+          detailPanel: getComputedStyle(detailPanel).backgroundColor,
+          fact: getComputedStyle(firstFact).backgroundColor,
+        } : null;
+      })()`);
+      assert.ok(expandedRosterSurfaceColors &&
+        expandedRosterSurfaceColors.section !== expandedRosterSurfaceColors.detailPanel &&
+        expandedRosterSurfaceColors.section !== expandedRosterSurfaceColors.fact,
+      `expanded player sections have distinct surfaces (${JSON.stringify(expandedRosterSurfaceColors)})`);
       assert.equal(
         await evaluate(`!!document.querySelector('[data-testid="roster-detail-stats-roster-wide-ace"]')`),
         false,

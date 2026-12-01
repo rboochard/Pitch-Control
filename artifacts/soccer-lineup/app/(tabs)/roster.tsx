@@ -989,7 +989,7 @@ const styles = StyleSheet.create({
   rosterWorkspace: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
   rosterGridWorkspace: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
   rosterGridList: { flex: 1, minWidth: 0 },
-  playerPickerPanel: { width: '33%', minWidth: 0, gap: 8, borderWidth: 1, borderRadius: 14, padding: 10 },
+  playerPickerPanel: { width: '42%', minWidth: 0, gap: 8, borderWidth: 1, borderRadius: 14, padding: 10 },
   playerPickerHeading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 2 },
   playerPickerTitle: { fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.bold },
   playerPickerCount: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },

@@ -72,8 +72,12 @@ export function RosterPlayerDetails({
   );
 
   const section = (title: string, children: React.ReactNode, testID: string) => (
-    <View style={styles.section} key={testID} testID={testID}>
-      <Text style={[styles.sectionTitle, { color: colors.foreground }]}>{title}</Text>
+    <View
+      style={[styles.section, { backgroundColor: colors.primarySoft, borderColor: colors.border }]}
+      key={testID}
+      testID={testID}
+    >
+      <Text style={[styles.sectionTitle, { color: colors.primary }]}>{title}</Text>
       {children}
     </View>
   );
@@ -211,7 +215,7 @@ const styles = StyleSheet.create({
   overallBadge: { minWidth: 68, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderRadius: 11, paddingHorizontal: 8, paddingVertical: 5 },
   overallLabel: { fontSize: 9, fontWeight: TEXT_WEIGHT.bold, letterSpacing: 0.4 },
   overallValue: { fontSize: 21, lineHeight: 25, fontWeight: TEXT_WEIGHT.heavy },
-  section: { gap: 7 },
+  section: { gap: 7, borderWidth: 1, borderRadius: 12, padding: 8 },
   sectionTitle: { fontSize: TEXT_SIZE.subsection, fontWeight: TEXT_WEIGHT.bold },
   ratingGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 7 },
   ratingCell: { flexGrow: 1, flexBasis: '15%', minWidth: 60, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 5, borderWidth: 1, borderRadius: 10, paddingHorizontal: 8, paddingVertical: 7 },
