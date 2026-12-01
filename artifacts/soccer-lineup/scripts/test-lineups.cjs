@@ -44,8 +44,8 @@ const expoAppConfig = JSON.parse(fs.readFileSync(path.resolve(__dirname, '..', '
 assert.equal(expoAppConfig.expo.orientation, 'default', 'Expo allows Android landscape and foldable rotation');
 assert.deepEqual(
   JSON.parse(JSON.stringify(expoAppConfig.expo.ios.infoPlist.UISupportedInterfaceOrientations)),
-  ['UIInterfaceOrientationPortrait'],
-  'iOS remains portrait-only',
+  ['UIInterfaceOrientationPortrait', 'UIInterfaceOrientationLandscapeLeft', 'UIInterfaceOrientationLandscapeRight'],
+  'iOS supports its configured portrait and landscape orientations',
 );
 const androidManifest = fs.readFileSync(
   path.resolve(__dirname, '..', 'android/app/src/main/AndroidManifest.xml'),
@@ -892,6 +892,10 @@ const {
 const { DEFAULT_LINEUP_DISPLAY, normalizeLineupDisplay, lineupPlayerName } = loadTypeScript('data/lineupDisplay.ts');
 const { COLOR_THEME_OPTIONS, normalizeColorTheme, getThemePalette } = loadTypeScript('constants/colors.ts');
 const { DEFAULT_ROSTER_DISPLAY, normalizeRosterDisplay, rosterPlayerName } = loadTypeScript('data/rosterDisplay.ts');
+assert.equal(DEFAULT_ROSTER_DISPLAY.wideViewMode, 'details', 'wide rosters default to selected-player details');
+assert.equal(normalizeRosterDisplay(null).wideViewMode, 'details', 'legacy roster display preferences gain the details layout default');
+assert.equal(normalizeRosterDisplay({ wideViewMode: 'grid' }).wideViewMode, 'grid', 'the two-column roster mode is restored from preferences');
+assert.equal(normalizeRosterDisplay({ wideViewMode: 'invalid' }).wideViewMode, 'details', 'invalid roster modes safely return to the details default');
 const { ratingScale, getRatingColor, getRatingBadgeColor } = loadTypeScript('constants/ratingScale.ts');
 assert.deepEqual(JSON.parse(JSON.stringify(normalizeLineupDisplay(null))), JSON.parse(JSON.stringify(DEFAULT_LINEUP_DISPLAY)));
 assert.equal(DEFAULT_LINEUP_DISPLAY.markerShape, 'jersey');

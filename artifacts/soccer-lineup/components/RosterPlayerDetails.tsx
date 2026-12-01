@@ -1,0 +1,229 @@
+import { Feather } from '@expo/vector-icons';
+import React from 'react';
+import { StyleSheet, View } from 'react-native';
+import { AppPressable as Pressable, AppText as Text } from '@/components/AppControls';
+import { ROSTER_RATING_GROUPS, rosterPlayerName, type RosterDisplay } from '@/data/rosterDisplay';
+import {
+  CATEGORY_LABELS,
+  getCategoryRatings,
+  getOverallRating,
+  POSITION_OPTIONS,
+  type Player,
+} from '@/data/squad';
+import { getRatingBadgeColor, ratingScale } from '@/constants/ratingScale';
+import { TEXT_ROLE_SIZE, TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
+import { useColors } from '@/hooks/useColors';
+
+const GROUP_LABELS: Record<(typeof ROSTER_RATING_GROUPS)[number], string> = {
+  physical: 'PHY',
+  offense: 'OFF',
+  defense: 'DEF',
+  technical: 'TEC',
+  mental: 'MEN',
+  goalkeeper: 'GK',
+};
+
+interface RosterPlayerDetailsProps {
+  player: Player;
+  display: RosterDisplay;
+  includeRatings: boolean;
+  compact?: boolean;
+  onEdit: () => void;
+  onTransfer: () => void;
+  onShowStats?: () => void;
+}
+
+export function RosterPlayerDetails({
+  player,
+  display,
+  includeRatings,
+  compact = false,
+  onEdit,
+  onTransfer,
+  onShowStats,
+}: RosterPlayerDetailsProps) {
+  const colors = useColors();
+  const overall = getOverallRating(player);
+  const categoryRatings = getCategoryRatings(player.ratings);
+  const visibleGroups = ROSTER_RATING_GROUPS.filter((group) => display.attributeGroups[group]);
+  const showRatings = includeRatings && display.groupRatings && visibleGroups.length > 0;
+  const preferredFoot = player.leftFoot && player.rightFoot
+    ? 'Both feet'
+    : player.leftFoot
+      ? 'Left foot'
+      : player.rightFoot
+        ? 'Right foot'
+        : 'Not set';
+  const fullName = [player.firstName, player.lastName].filter(Boolean).join(' ');
+  const displayName = rosterPlayerName(player);
+  const primaryPosition = player.primaryPosition
+    ? `${player.primaryPosition} · ${POSITION_OPTIONS.find(({ code }) => code === player.primaryPosition)?.label ?? ''}`
+    : 'Not set';
+  const positionLabels = (positions: Player['preferredPositions']) =>
+    positions.length
+      ? positions.map((code) => `${code} · ${POSITION_OPTIONS.find(({ code: optionCode }) => optionCode === code)?.label ?? code}`).join(', ')
+      : 'None selected';
+
+  const fact = (label: string, value: string, key: string) => (
+    <View key={key} style={[styles.fact, { backgroundColor: colors.background, borderColor: colors.border }]}>
+      <Text style={[styles.factLabel, { color: colors.mutedForeground }]}>{label}</Text>
+      <Text style={[styles.factValue, { color: colors.foreground }]}>{value}</Text>
+    </View>
+  );
+
+  const section = (title: string, children: React.ReactNode, testID: string) => (
+    <View style={styles.section} key={testID} testID={testID}>
+      <Text style={[styles.sectionTitle, { color: colors.foreground }]}>{title}</Text>
+      {children}
+    </View>
+  );
+
+  return (
+    <View
+      style={[
+        styles.details,
+        compact ? styles.detailsCompact : null,
+        { backgroundColor: colors.card, borderColor: colors.border },
+      ]}
+      testID={`roster-player-details-${player.id}`}
+    >
+      {!compact ? (
+        <View style={[styles.profileHeader, { backgroundColor: colors.secondary, borderColor: colors.border }]}>
+          <View style={[styles.jerseyBadge, { backgroundColor: colors.primarySoft }]}>
+            <Text style={[styles.jerseyNumber, { color: colors.primary }]}>
+              {player.jerseyNumber ? `#${player.jerseyNumber}` : '—'}
+            </Text>
+            <Text style={[styles.jerseyLabel, { color: colors.mutedForeground }]}>PLAYER</Text>
+          </View>
+          <View style={styles.nameBlock}>
+            <Text style={[styles.playerName, { color: colors.foreground }]}>{displayName}</Text>
+            {fullName && fullName !== displayName ? (
+              <Text style={[styles.fullName, { color: colors.mutedForeground }]}>{fullName}</Text>
+            ) : null}
+            <Text style={[styles.primaryPosition, { color: colors.primary }]}>{primaryPosition}</Text>
+          </View>
+          {includeRatings && display.overall ? (
+            <View style={[styles.overallBadge, { backgroundColor: colors.background, borderColor: colors.border }]}>
+              <Text style={[styles.overallLabel, { color: colors.mutedForeground }]}>OVERALL</Text>
+              <Text style={[styles.overallValue, { color: colors.primary }]}>{overall ?? '—'}</Text>
+            </View>
+          ) : null}
+        </View>
+      ) : null}
+
+      {showRatings ? section('Attribute ratings', (
+        <View style={styles.ratingGrid} testID={`roster-detail-ratings-${player.id}`}>
+          {visibleGroups.map((group) => {
+            const value = categoryRatings[group];
+            const backgroundColor = value === null
+              ? colors.muted
+              : display.attributeColorMode === 'theme'
+                ? colors.primary
+                : getRatingBadgeColor(value);
+            const textColor = value === null
+              ? colors.mutedForeground
+              : display.attributeColorMode === 'theme'
+                ? colors.primaryForeground
+                : ratingScale.text;
+            return (
+              <View
+                key={group}
+                style={[styles.ratingCell, { backgroundColor: colors.background, borderColor: colors.border }]}
+              >
+                <Text style={[styles.ratingLabel, { color: colors.mutedForeground }]}>{GROUP_LABELS[group]}</Text>
+                <View style={[styles.ratingValueBox, { backgroundColor }]}>
+                  <Text style={[styles.ratingValue, { color: textColor }]}>{value ?? '—'}</Text>
+                </View>
+              </View>
+            );
+          })}
+        </View>
+      ), `roster-details-ratings-section-${player.id}`) : null}
+
+      {section('Positions', (
+        <View style={styles.factGrid}>
+          {fact('Primary', primaryPosition, 'primary')}
+          {fact('Player-selected', positionLabels(player.preferredPositions), 'preferred')}
+          {fact('Coach-approved', positionLabels(player.coachPositions), 'coach')}
+        </View>
+      ), `roster-details-positions-section-${player.id}`)}
+
+      {section('Player', (
+        <View style={styles.factGrid}>
+          {fact('First name', player.firstName || 'Not set', 'first')}
+          {fact('Nickname', player.nickname || 'Not set', 'nickname')}
+          {fact('Last name', player.lastName || 'Not set', 'last')}
+          {fact('Experience', player.yearsExperience === null ? 'Not set' : `${player.yearsExperience} years`, 'experience')}
+          {fact('Preferred foot', preferredFoot, 'foot')}
+          {fact('Goalkeeper', player.goalkeeper ? 'Yes' : 'No', 'goalkeeper')}
+        </View>
+      ), `roster-details-player-section-${player.id}`)}
+
+      <View style={styles.actions}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`Edit ${displayName}`}
+          onPress={onEdit}
+          style={[styles.actionButton, styles.editButton, { backgroundColor: colors.primary, borderColor: colors.primary }]}
+          testID={`roster-detail-edit-${player.id}`}
+        >
+          <Feather name="edit-2" size={14} color={colors.primaryForeground} />
+          <Text style={[styles.actionText, { color: colors.primaryForeground }]}>Edit</Text>
+        </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`Copy or move ${displayName} to another team`}
+          onPress={onTransfer}
+          style={[styles.actionButton, { backgroundColor: colors.background, borderColor: colors.border }]}
+          testID={`roster-detail-transfer-${player.id}`}
+        >
+          <Feather name="repeat" size={14} color={colors.foreground} />
+          <Text style={[styles.actionText, { color: colors.foreground }]}>Copy or move</Text>
+        </Pressable>
+        {onShowStats ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Show stats for ${displayName}`}
+            onPress={onShowStats}
+            style={[styles.actionButton, { backgroundColor: colors.background, borderColor: colors.border }]}
+            testID={`roster-detail-stats-${player.id}`}
+          >
+            <Feather name="bar-chart-2" size={14} color={colors.foreground} />
+            <Text style={[styles.actionText, { color: colors.foreground }]}>Stats</Text>
+          </Pressable>
+        ) : null}
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  details: { flex: 1, borderWidth: 1, borderRadius: 16, padding: 14, gap: 14, minWidth: 0 },
+  detailsCompact: { padding: 10, borderRadius: 12, gap: 10 },
+  profileHeader: { flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 1, borderRadius: 13, padding: 12 },
+  jerseyBadge: { width: 66, minHeight: 64, borderRadius: 12, alignItems: 'center', justifyContent: 'center', gap: 2 },
+  jerseyNumber: { fontSize: 22, lineHeight: 25, fontWeight: TEXT_WEIGHT.heavy },
+  jerseyLabel: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold, letterSpacing: 0.5 },
+  nameBlock: { flex: 1, minWidth: 0, gap: 3 },
+  playerName: { fontSize: TEXT_ROLE_SIZE.sectionHeading, lineHeight: TEXT_ROLE_SIZE.sectionHeading + 3, fontWeight: TEXT_WEIGHT.heavy },
+  fullName: { fontSize: TEXT_SIZE.small, lineHeight: TEXT_SIZE.body },
+  primaryPosition: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold },
+  overallBadge: { minWidth: 68, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderRadius: 11, paddingHorizontal: 8, paddingVertical: 5 },
+  overallLabel: { fontSize: 9, fontWeight: TEXT_WEIGHT.bold, letterSpacing: 0.4 },
+  overallValue: { fontSize: 21, lineHeight: 25, fontWeight: TEXT_WEIGHT.heavy },
+  section: { gap: 7 },
+  sectionTitle: { fontSize: TEXT_SIZE.subsection, fontWeight: TEXT_WEIGHT.bold },
+  ratingGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 7 },
+  ratingCell: { flexGrow: 1, flexBasis: '15%', minWidth: 60, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 5, borderWidth: 1, borderRadius: 10, paddingHorizontal: 8, paddingVertical: 7 },
+  ratingLabel: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
+  ratingValueBox: { minWidth: 29, height: 25, borderRadius: 7, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 },
+  ratingValue: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.heavy },
+  factGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 7 },
+  fact: { flexGrow: 1, flexBasis: '31%', minWidth: 118, borderWidth: 1, borderRadius: 10, paddingHorizontal: 9, paddingVertical: 8, gap: 4 },
+  factLabel: { fontSize: TEXT_SIZE.caption, lineHeight: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.semibold },
+  factValue: { fontSize: TEXT_SIZE.small, lineHeight: TEXT_SIZE.body + 2, fontWeight: TEXT_WEIGHT.semibold },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 7 },
+  actionButton: { flex: 1, minWidth: 100, minHeight: 40, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, borderWidth: 1, borderRadius: 10, paddingHorizontal: 10 },
+  editButton: { minWidth: 82 },
+  actionText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold },
+});

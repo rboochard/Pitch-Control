@@ -15,6 +15,7 @@ import { RosterPlayerIdentity } from '@/components/RosterPlayerIdentity';
 import { EmptyStateCard } from '@/components/EmptyStateCard';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PlayerEditor } from '@/components/PlayerEditor';
+import { RosterPlayerDetails } from '@/components/RosterPlayerDetails';
 import { SCREEN_STACK_GAP, ScreenContextRow, ScreenHeader, ScreenHeaderActionButton, ScreenHeaderContextGroup, screenHeaderTopPadding } from '@/components/ScreenHeader';
 import { TopMenuButton, TopMenuRow } from '@/components/TopMenuRow';
 import { TeamContextSwitcher } from '@/components/TeamContextSwitcher';
@@ -24,12 +25,12 @@ import { RosterDisclosureHeader } from '@/components/RosterDisclosureHeader';
 import { ExpandedMenuContent } from '@/components/ExpandedMenuContent';
 import { InsetDivider } from '@/components/InsetDivider';
 import { submenuChoicePalette, submenuTogglePalette } from '@/components/submenuChoicePalette';
-import { contentCardPalette, insetSurfacePalette } from '@/components/surfacePalette';
+import { contentCardPalette } from '@/components/surfacePalette';
 import { CalendarShortcut } from '@/components/SettingsShortcut';
 import { useColors } from '@/hooks/useColors';
 import { APP_ICON_REGISTRY } from '@/constants/iconRegistry';
 import { useCompactCardStyle } from '@/hooks/useCompactCardStyle';
-import { TEXT_ROLE_SIZE, TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
+import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
 import { getInterfaceScaleFactor, scaleUiLayoutMetrics } from '@/constants/uiPreferences';
 import { useSquad, useSquadButtonSpacing, useSquadInterfaceScale } from '@/store/SquadContext';
 import { getRatingColor, getRatingBadgeColor, ratingScale } from '@/constants/ratingScale';
@@ -39,7 +40,6 @@ import {
   RATING_ATTRIBUTES,
   CATEGORY_LABELS,
   createPlayer,
-  POSITION_OPTIONS,
   getCategoryRatings,
   getOverallRating,
   type AttributeKey,
@@ -47,7 +47,7 @@ import {
   type RatingCategory,
 } from '@/data/squad';
 import { sortRosterPlayers } from '@/data/rosterSorting';
-import { getRosterColumnCount, getScreenContentBottomPadding, MAX_SCREEN_CONTENT_WIDTH } from '@/constants/responsive';
+import { getRosterColumnCount, getScreenContentBottomPadding, isWideWorkspace, MAX_SCREEN_CONTENT_WIDTH } from '@/constants/responsive';
 
 function getDisplayName(player: Player) {
   return rosterPlayerName(player);
@@ -55,7 +55,8 @@ function getDisplayName(player: Player) {
 
 export default function RosterScreen() {
   const colors = useColors();
-  const { width: viewportWidth } = useWindowDimensions();
+  const { width: viewportWidth, height: viewportHeight } = useWindowDimensions();
+  const wideWorkspace = isWideWorkspace(viewportWidth, viewportHeight);
   const rosterColumnCount = getRosterColumnCount(viewportWidth);
   const compactCardStyle = useCompactCardStyle();
   const buttonSpacing = useSquadButtonSpacing();
@@ -67,6 +68,7 @@ export default function RosterScreen() {
     ready,
     storageError,
     rosterDisplay,
+    setRosterDisplay,
     activeTeamId,
     savedTeams,
     seasons,
@@ -91,6 +93,7 @@ export default function RosterScreen() {
   const [ratingDirection, setRatingDirection] = useState<'asc' | 'desc'>('desc');
   const [editorOpen, setEditorOpen] = useState(false);
   const [editingPlayer, setEditingPlayer] = useState<Player | null>(null);
+  const [selectedPlayerId, setSelectedPlayerId] = useState<string | null>(null);
   const effectiveSortMode = includeRatings ? sortMode : 'name';
   const [transferringPlayer, setTransferringPlayer] = useState<Player | null>(null);
   const [transferNotice, setTransferNotice] = useState<{
@@ -130,6 +133,7 @@ export default function RosterScreen() {
   const sortSummary = effectiveSortMode === 'name'
     ? `${nameField === 'firstName' ? 'First name' : 'Last name'} · ${nameDirection === 'asc' ? 'A–Z' : 'Z–A'}`
     : `${CATEGORY_LABELS[sortCategory]} · ${selectedMetricLabel} · ${ratingDirection === 'desc' ? 'High to low' : 'Low to high'}`;
+  const selectedPlayer = filteredPlayers.find((player) => player.id === selectedPlayerId) ?? filteredPlayers[0] ?? null;
 
   const sortChoice = (
     label: string,
@@ -229,6 +233,46 @@ export default function RosterScreen() {
   const removePlayer = (playerId: string) => {
     deletePlayer(playerId);
     setEditorOpen(false);
+  };
+
+  const detailsLayout = wideWorkspace && rosterDisplay.wideViewMode === 'details';
+  const gridLayout = wideWorkspace && rosterDisplay.wideViewMode === 'grid';
+  const responsiveGrid = gridLayout || (!wideWorkspace && rosterColumnCount > 1);
+  const renderPlayerCard = (player: Player, selectable = false, grid = false) => {
+    const seasonId = getPlayerStatsSeasonId(player, activeTeamId, savedTeams, seasons);
+    return (
+      <PlayerCard
+        key={player.id}
+        player={player}
+        display={rosterDisplay}
+        includeRatings={includeRatings}
+        compact={buttonSpacing === 'compact'}
+        wide={grid}
+        selectable={selectable}
+        selected={selectable && selectedPlayer?.id === player.id}
+        onPress={() => {
+          if (selectable) {
+            setSelectedPlayerId(player.id);
+            return;
+          }
+          setEditingPlayer(player);
+          setEditorOpen(true);
+        }}
+        onTransfer={() => setTransferringPlayer(player)}
+        onShowStats={seasonId
+          ? () => router.push({
+              pathname: '/team/stats',
+              params: {
+                seasonId,
+                identityId: player.identityId || player.id,
+                scope: 'player',
+                subview: 'total',
+                rosterId: activeTeamId,
+              },
+            })
+          : undefined}
+      />
+    );
   };
 
   return (
@@ -472,38 +516,91 @@ export default function RosterScreen() {
             </Text>
           </View>
         ) : filteredPlayers.length ? (
-          <View style={[styles.playerList, rosterColumnCount > 1 && styles.playerListWide]}>
-            {filteredPlayers.map((player) => {
-              const seasonId = getPlayerStatsSeasonId(player, activeTeamId, savedTeams, seasons);
-              return (
-                <PlayerCard
-                  key={player.id}
-                  player={player}
+          <>
+            {wideWorkspace ? (
+              <View style={styles.wideRosterModeBar} testID="roster-wide-view-toggle">
+                <Text style={[styles.wideRosterModeLabel, { color: colors.mutedForeground }]}>Wide-screen view</Text>
+                <View style={styles.wideRosterModeChoices}>
+                  {([
+                    { id: 'details', label: 'Player details' },
+                    { id: 'grid', label: 'Two-column list' },
+                  ] as const).map((option) => {
+                    const selected = rosterDisplay.wideViewMode === option.id;
+                    const palette = submenuChoicePalette(colors, selected);
+                    return (
+                      <Pressable
+                        key={option.id}
+                        accessibilityRole="button"
+                        accessibilityLabel={`Show roster as ${option.label.toLowerCase()}`}
+                        accessibilityState={{ selected }}
+                        aria-pressed={selected}
+                        onPress={() => setRosterDisplay({ ...rosterDisplay, wideViewMode: option.id })}
+                        style={[
+                          styles.wideRosterModeButton,
+                          { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor },
+                        ]}
+                        testID={`roster-wide-layout-${option.id}`}
+                      >
+                        <Feather
+                          name={option.id === 'details' ? 'user' : 'grid'}
+                          size={14}
+                          color={palette.textColor}
+                        />
+                        <Text style={[styles.wideRosterModeButtonText, { color: palette.textColor }]}>
+                          {option.label}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              </View>
+            ) : null}
+            {detailsLayout && selectedPlayer ? (
+              <View style={styles.rosterWorkspace} testID="roster-details-layout">
+                <View style={[styles.playerPickerPanel, { backgroundColor: colors.card, borderColor: colors.border }]}>
+                  <View style={styles.playerPickerHeading}>
+                    <Text style={[styles.playerPickerTitle, { color: colors.foreground }]}>Players</Text>
+                    <Text style={[styles.playerPickerCount, { color: colors.mutedForeground }]}>
+                      {filteredPlayers.length}
+                    </Text>
+                  </View>
+                  <View style={styles.playerPickerList} testID="roster-player-picker-list">
+                    {filteredPlayers.map((player) => renderPlayerCard(player, true))}
+                  </View>
+                </View>
+                <RosterPlayerDetails
+                  player={selectedPlayer}
                   display={rosterDisplay}
                   includeRatings={includeRatings}
-                  compact={buttonSpacing === 'compact'}
-                  wide={rosterColumnCount > 1}
-                  onPress={() => {
-                    setEditingPlayer(player);
+                  onEdit={() => {
+                    setEditingPlayer(selectedPlayer);
                     setEditorOpen(true);
                   }}
-                  onTransfer={() => setTransferringPlayer(player)}
-                  onShowStats={seasonId
-                    ? () => router.push({
-                        pathname: '/team/stats',
-                        params: {
-                          seasonId,
-                          identityId: player.identityId || player.id,
-                          scope: 'player',
-                          subview: 'total',
-                          rosterId: activeTeamId,
-                        },
-                      })
+                  onTransfer={() => setTransferringPlayer(selectedPlayer)}
+                  onShowStats={getPlayerStatsSeasonId(selectedPlayer, activeTeamId, savedTeams, seasons)
+                    ? () => {
+                        const seasonId = getPlayerStatsSeasonId(selectedPlayer, activeTeamId, savedTeams, seasons);
+                        if (!seasonId) return;
+                        router.push({
+                          pathname: '/team/stats',
+                          params: {
+                            seasonId,
+                            identityId: selectedPlayer.identityId || selectedPlayer.id,
+                            scope: 'player',
+                            subview: 'total',
+                            rosterId: activeTeamId,
+                          },
+                        });
+                      }
                     : undefined}
                 />
-              );
-            })}
-          </View>
+              </View>
+            ) : (
+              <View style={[styles.playerList, responsiveGrid && styles.playerListWide]} testID={responsiveGrid ? 'roster-two-column-list' : undefined}>
+                {filteredPlayers.map((player) => renderPlayerCard(player, false, responsiveGrid))}
+              </View>
+            )}
+          </>
         ) : players.length === 0 ? (
           <EmptyStateCard
             icon="users"
@@ -593,6 +690,8 @@ function PlayerCard({
   includeRatings = true,
   compact = false,
   wide = false,
+  selectable = false,
+  selected = false,
   onPress,
   onTransfer,
   onShowStats,
@@ -602,6 +701,8 @@ function PlayerCard({
   includeRatings?: boolean;
   compact?: boolean;
   wide?: boolean;
+  selectable?: boolean;
+  selected?: boolean;
   onPress: () => void;
   onTransfer: () => void;
   onShowStats?: () => void;
@@ -619,13 +720,6 @@ function PlayerCard({
     : display;
   const showOverallAtRight = includeRatings && display.overall && display.mainLabel !== 'overall';
   const showNumberAtRight = includeRatings && display.mainLabel === 'overall' && display.number && !!player.jerseyNumber;
-  const preferredFoot = player.leftFoot && player.rightFoot
-    ? 'Both'
-    : player.leftFoot
-      ? 'Left'
-      : player.rightFoot
-        ? 'Right'
-        : 'Not set';
   const shortCategory: Record<RatingCategory, string> = {
     physical: 'PHY',
     offense: 'OFF',
@@ -638,48 +732,8 @@ function PlayerCard({
   const ratingBadgesStyle = scaleUiLayoutMetrics(StyleSheet.flatten(styles.ratingBadges) ?? {}, interfaceScale);
   const compactRatingStyle = scaleUiLayoutMetrics(StyleSheet.flatten(styles.compactRating) ?? {}, interfaceScale);
   const compactRatingValueBoxStyle = scaleUiLayoutMetrics(StyleSheet.flatten(styles.compactRatingValueBox) ?? {}, interfaceScale);
-  const playerDetailsStyle = scaleUiLayoutMetrics(StyleSheet.flatten(styles.playerDetails) ?? {}, interfaceScale);
-  const playerDetailGroupStyle = scaleUiLayoutMetrics(StyleSheet.flatten(styles.playerDetailGroup) ?? {}, interfaceScale);
-  const playerDetailRowStyle = scaleUiLayoutMetrics(StyleSheet.flatten(styles.playerDetailRow) ?? {}, interfaceScale);
-  const playerActionStyle = scaleUiLayoutMetrics(StyleSheet.flatten(styles.playerAction) ?? {}, interfaceScale);
   const overallRatingFrameStyle = scaleUiLayoutMetrics(StyleSheet.flatten(styles.overallRatingFrame) ?? {}, interfaceScale);
   const overallRatingBadgeStyle = scaleUiLayoutMetrics(StyleSheet.flatten(styles.overallRatingBadge) ?? {}, interfaceScale);
-  const detailGroups = [
-    {
-      title: 'Player',
-      rows: [
-        [
-          { label: 'First', value: player.firstName || '—' },
-          { label: 'Nickname', value: player.nickname || '—' },
-        ],
-        [
-          { label: 'Last', value: player.lastName || '—' },
-          { label: 'Exp.', value: player.yearsExperience === null ? '—' : `${player.yearsExperience} yrs` },
-        ],
-        [
-          { label: 'Foot', value: preferredFoot },
-          { label: 'Keeper', value: player.goalkeeper ? 'Yes' : 'No' },
-        ],
-      ],
-    },
-    {
-      title: 'Positions',
-      rows: [
-        [
-          {
-            label: 'Primary',
-            value: player.primaryPosition
-              ? `${player.primaryPosition} · ${POSITION_OPTIONS.find(({ code }) => code === player.primaryPosition)?.label}`
-              : '—',
-          },
-        ],
-        [
-          { label: 'Player positions', value: player.preferredPositions.join(', ') || '—' },
-          { label: 'Coach positions', value: player.coachPositions.join(', ') || '—' },
-        ],
-      ],
-    },
-  ];
 
   return (
     <View
@@ -688,13 +742,18 @@ function PlayerCard({
         wide && styles.playerCardWide,
         compact ? { paddingHorizontal: 11 * interfaceScale } : null,
         contentCardPalette(colors),
+        selected ? styles.playerCardSelected : null,
+        selected ? { borderColor: colors.primary, backgroundColor: colors.secondary } : null,
       ]}
       testID={`player-card-container-${player.id}`}
     >
       <View style={styles.playerTopRow}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`Edit ${getDisplayName(player)}`}
+          accessibilityLabel={selectable
+            ? `${selected ? 'Selected' : 'Show details for'} ${getDisplayName(player)}`
+            : `Edit ${getDisplayName(player)}`}
+          accessibilityState={selectable ? { selected } : undefined}
           onPress={onPress}
           style={({ pressed }) => [styles.playerSummary, { opacity: pressed ? 0.78 : 1 }]}
           testID={`player-card-${player.id}`}
@@ -736,7 +795,7 @@ function PlayerCard({
             </View>
           ) : null}
         </Pressable>
-        {onShowStats ? (
+        {onShowStats && !selectable ? (
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={`Show stats for ${getDisplayName(player)}`}
@@ -748,7 +807,7 @@ function PlayerCard({
             <Feather name="bar-chart-2" size={15} color={colors.mutedForeground} />
           </Pressable>
         ) : null}
-        {!showRatingRow ? (
+        {!showRatingRow && !selectable ? (
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={`${expanded ? 'Hide' : 'Show'} more information for ${getDisplayName(player)}`}
@@ -826,58 +885,15 @@ function PlayerCard({
       ) : null}
 
       {expanded ? (
-        <>
-          <View style={[styles.playerDivider, { borderTopColor: colors.border }]} />
-          <View style={[playerDetailsStyle, insetSurfacePalette(colors)]}>
-            {detailGroups.map((group, groupIndex) => (
-              <View
-                key={group.title}
-                style={[
-                  playerDetailGroupStyle,
-                  groupIndex > 0 && {
-                    borderTopColor: colors.border,
-                    borderTopWidth: 1,
-                    marginTop: 5,
-                    paddingTop: 8,
-                  },
-                ]}
-              >
-                <Text style={[styles.detailGroupTitle, { color: colors.foreground }]}>{group.title}</Text>
-                {group.rows.map((row, rowIndex) => (
-                  <View key={`${group.title}-${rowIndex}`} style={playerDetailRowStyle}>
-                    {row.map(({ label, value }) => (
-                      <View key={label} style={styles.detailCell}>
-                        <Text style={[styles.detailLabel, { color: colors.mutedForeground }]}>{label}</Text>
-                        <Text numberOfLines={2} style={[styles.detailValue, { color: colors.foreground }]}>{value}</Text>
-                      </View>
-                    ))}
-                  </View>
-                ))}
-              </View>
-            ))}
-          </View>
-          <View style={styles.playerActions}>
-            <Pressable
-              accessibilityRole="button"
-              onPress={onPress}
-              style={[playerActionStyle, { backgroundColor: colors.primary, borderColor: colors.primary }]}
-              testID={`edit-player-${player.id}`}
-            >
-              <Feather name="edit-2" size={13} color={colors.primaryForeground} />
-              <Text style={[styles.playerActionText, { color: colors.primaryForeground }]}>Edit player</Text>
-            </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={`Copy or move ${getDisplayName(player)} to another team`}
-              onPress={onTransfer}
-              style={[playerActionStyle, { backgroundColor: colors.background, borderColor: colors.primarySoft }]}
-              testID={`transfer-player-${player.id}`}
-            >
-              <Feather name="repeat" size={14} color={colors.foreground} />
-              <Text style={[styles.playerActionText, { color: colors.foreground }]}>Copy or move</Text>
-            </Pressable>
-          </View>
-        </>
+        <RosterPlayerDetails
+          player={player}
+          display={display}
+          includeRatings={includeRatings}
+          compact
+          onEdit={onPress}
+          onTransfer={onTransfer}
+          onShowStats={onShowStats}
+        />
       ) : null}
     </View>
   );
@@ -934,6 +950,17 @@ const styles = StyleSheet.create({
   storageWarningText: { flex: 1, fontSize: 11, lineHeight: 16 },
   loading: { alignItems: 'center', justifyContent: 'center', gap: 10, padding: 50 },
   loadingText: { fontSize: 12 },
+  wideRosterModeBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
+  wideRosterModeLabel: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },
+  wideRosterModeChoices: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  wideRosterModeButton: { minHeight: 38, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, borderWidth: 1, borderRadius: 10, paddingHorizontal: 11 },
+  wideRosterModeButtonText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold },
+  rosterWorkspace: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
+  playerPickerPanel: { width: '39%', minWidth: 0, gap: 8, borderWidth: 1, borderRadius: 14, padding: 10 },
+  playerPickerHeading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 2 },
+  playerPickerTitle: { fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.bold },
+  playerPickerCount: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },
+  playerPickerList: { gap: 6 },
   playerList: { gap: 7 },
   playerListWide: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'flex-start' },
   playerCard: {
@@ -943,6 +970,7 @@ const styles = StyleSheet.create({
     paddingVertical: 5,
     gap: 4,
   },
+  playerCardSelected: { borderWidth: 1.5 },
   playerCardWide: { width: '48.8%' },
   playerTopRow: { flexDirection: 'row', alignItems: 'center' },
   playerSummary: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 8 },
@@ -973,27 +1001,6 @@ const styles = StyleSheet.create({
   compactRatingValue: { fontSize: 11, lineHeight: 13, fontWeight: '800' },
   expandButton: { width: 28, height: 30, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
   positionSummary: { fontSize: 10, lineHeight: 13 },
-  playerDivider: { borderTopWidth: 1, marginVertical: 2 },
-  playerDetails: { gap: 0, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 10 },
-  playerDetailGroup: { gap: 0, paddingVertical: 3 },
-  detailGroupTitle: { fontSize: 11, lineHeight: 14, fontWeight: '800', marginBottom: 1 },
-  playerDetailRow: { flexDirection: 'row', gap: 8, marginVertical: 1 },
-  detailCell: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'baseline', gap: 4 },
-  detailLabel: { flexShrink: 0, fontSize: 10, lineHeight: 13 },
-  detailValue: { flex: 1, minWidth: 0, fontSize: 10, lineHeight: 13, fontWeight: '600' },
-  playerActions: { flexDirection: 'row', gap: 7 },
-  playerAction: {
-    flex: 1,
-    minHeight: 36,
-    borderWidth: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    paddingHorizontal: 8,
-    borderRadius: 9,
-  },
-  playerActionText: { fontSize: 10, fontWeight: '700' },
   noResults: {
     minHeight: 120,
     borderRadius: 16,

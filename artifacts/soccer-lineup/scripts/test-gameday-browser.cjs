@@ -510,6 +510,62 @@ async function runBrowserTest(origin) {
         'Roster no longer has a separate team-wide Position Fit panel',
       );
 
+      const wideRosterFixture = {
+        ...testData,
+        players: [
+          player('roster-wide-ace', 'Ace'),
+          player('roster-wide-bella', 'Bella'),
+          player('roster-wide-cam', 'Cam'),
+          player('roster-wide-drew', 'Drew'),
+        ],
+      };
+      const wideRosterFixtureScript = await cdp('Page.addScriptToEvaluateOnNewDocument', {
+        source: `localStorage.setItem('soccer-lineup.local-data.v1', ${JSON.stringify(JSON.stringify(wideRosterFixture))});`,
+      });
+      await cdp('Emulation.setDeviceMetricsOverride', {
+        width: 1024, height: 768, deviceScaleFactor: 1, mobile: false,
+      });
+      await cdp('Page.navigate', { url: `${origin}/roster` });
+      await waitFor('wide Roster opens in selected-player details mode',
+        `!!document.querySelector('[data-testid="roster-details-layout"]') && !!document.querySelector('[data-testid="roster-player-details-roster-wide-ace"]')`);
+      await cdp('Page.removeScriptToEvaluateOnNewDocument', {
+        identifier: wideRosterFixtureScript.identifier,
+      });
+      assert.equal(
+        await evaluate(`document.querySelector('[data-testid="roster-player-picker-list"]')?.firstElementChild?.getAttribute('data-testid')`),
+        'player-card-container-roster-wide-ace',
+        'wide Roster selects the first sorted player by default',
+      );
+      await clickTestId('player-card-roster-wide-bella');
+      await waitFor('selecting a roster row updates player details without opening the editor',
+        `!!document.querySelector('[data-testid="roster-player-details-roster-wide-bella"]') && !document.querySelector('[data-testid="editor-section-basic"]')`);
+      await clickTestId('roster-wide-layout-grid');
+      await waitFor('two-column roster mode opens',
+        `!!document.querySelector('[data-testid="roster-two-column-list"]')`);
+      const wideRosterGridMetrics = await evaluate(`(() => {
+        const cards = [...document.querySelectorAll('[data-testid="roster-two-column-list"] [data-testid^="player-card-container-"]')];
+        const first = cards[0]?.getBoundingClientRect();
+        const second = cards[1]?.getBoundingClientRect();
+        const third = cards[2]?.getBoundingClientRect();
+        return first && second && third ? {
+          firstWidth: first.width,
+          firstTop: first.top,
+          secondTop: second.top,
+          thirdTop: third.top,
+          count: cards.length,
+        } : null;
+      })()`);
+      assert.ok(wideRosterGridMetrics && wideRosterGridMetrics.firstWidth > 300,
+        `two-column roster cards use available width (${JSON.stringify(wideRosterGridMetrics)})`);
+      assert.ok(Math.abs(wideRosterGridMetrics.firstTop - wideRosterGridMetrics.secondTop) < 1 &&
+        wideRosterGridMetrics.thirdTop > wideRosterGridMetrics.firstTop,
+      `two-column roster cards wrap in pairs (${JSON.stringify(wideRosterGridMetrics)})`);
+      await waitFor('two-column roster mode is saved to device preferences',
+        `JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1') || '{}').rosterDisplay?.wideViewMode === 'grid'`);
+      await clickTestId('roster-wide-layout-details');
+      await waitFor('wide Roster returns to details for the same selected player',
+        `!!document.querySelector('[data-testid="roster-player-details-roster-wide-bella"]') && !!document.querySelector('[data-testid="roster-details-layout"]')`);
+
       const positionFitFixture = {
         ...testData,
         players: [
@@ -2238,16 +2294,10 @@ async function runBrowserTest(origin) {
   `Wide Data section keeps its label beside visible actions (${JSON.stringify(wideDataSectionLayout)})`);
 
   await cdp('Page.navigate', { url: `${origin}/roster` });
-  await waitFor('wide Roster cards', `!!document.querySelector('[data-testid^="player-card-container-"]')`);
-  const rosterWideColumns = await evaluate(`(() => {
-    const cards = [...document.querySelectorAll('[data-testid^="player-card-container-"]')]
-      .filter((element) => element.getBoundingClientRect().width > 0)
-      .slice(0, 4)
-      .map((element) => element.getBoundingClientRect());
-    return [...new Set(cards.map((rect) => Math.round(rect.left)))].length;
-  })()`);
-  assert.ok(rosterWideColumns >= 2,
-    'wide Roster uses more than one player-card column');
+  await waitFor('wide Roster defaults to selected-player details',
+    `!!document.querySelector('[data-testid="roster-details-layout"]') && !!document.querySelector('[data-testid^="roster-player-details-"]')`);
+  assert.ok(await evaluate(`document.querySelector('[data-testid="roster-details-layout"]') !== null`),
+    'wide Roster uses its details layout by default');
 
   await cdp('Page.navigate', { url: `${origin}/stats` });
   await waitFor('wide Stats controls', `!!document.querySelector('[data-testid="stats-menu-report"]')`);

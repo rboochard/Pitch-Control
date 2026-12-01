@@ -10,6 +10,7 @@ export const ROSTER_RATING_GROUPS: readonly RatingCategory[] = [
 ];
 
 export interface RosterDisplay {
+  wideViewMode: 'details' | 'grid';
   number: boolean;
   overall: boolean;
   groupRatings: boolean;
@@ -22,6 +23,7 @@ export interface RosterDisplay {
 }
 
 export const DEFAULT_ROSTER_DISPLAY: RosterDisplay = {
+  wideViewMode: 'details',
   number: true,
   overall: true,
   groupRatings: true,
@@ -80,6 +82,9 @@ export function normalizeRosterDisplay(value: unknown): RosterDisplay {
       : 'number';
 
   return {
+    wideViewMode: record.wideViewMode === 'grid' || record.wideViewMode === 'details'
+      ? record.wideViewMode
+      : DEFAULT_ROSTER_DISPLAY.wideViewMode,
     number: typeof record.number === 'boolean' ? record.number : DEFAULT_ROSTER_DISPLAY.number,
     overall: mainLabel === 'overall' ? true : overall,
     groupRatings,
