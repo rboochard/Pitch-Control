@@ -18,6 +18,8 @@ import { PlayerEditor } from '@/components/PlayerEditor';
 import { RosterPlayerDetails } from '@/components/RosterPlayerDetails';
 import { SCREEN_STACK_GAP, ScreenContextRow, ScreenHeader, ScreenHeaderActionButton, ScreenHeaderContextGroup, screenHeaderTopPadding } from '@/components/ScreenHeader';
 import { TopMenuButton, TopMenuRow } from '@/components/TopMenuRow';
+import { ProgressiveControlPane } from '@/components/ProgressiveControlPane';
+import { ProgressiveMenuRail } from '@/components/ProgressiveMenuRail';
 import { TeamContextSwitcher } from '@/components/TeamContextSwitcher';
 import { PlayerTransferModal } from '@/components/PlayerTransferModal';
 import { RosterDisplayControls } from '@/components/RosterDisplayControls';
@@ -82,7 +84,7 @@ export default function RosterScreen() {
   const includeRatings = activeTeam?.includeRatings ?? true;
   const [search, setSearch] = useState('');
   const [activeTool, setActiveTool] = useState<'search' | 'sort' | 'display' | null>(null);
-  const [rosterToolsExpanded, setRosterToolsExpanded] = useState(false);
+  const [lastSelectedTool, setLastSelectedTool] = useState<'search' | 'sort' | 'display' | null>(null);
   const [openSortSections, setOpenSortSections] = useState<
     Set<'mode' | 'nameField' | 'ratingGroup' | 'metric' | 'order'>
   >(() => new Set());
@@ -279,11 +281,8 @@ export default function RosterScreen() {
     );
   };
 
-  const renderRosterToolButtons = (sidebar = false) => (
-    <TopMenuRow
-      testID={sidebar ? 'roster-sidebar-controls' : 'roster-controls'}
-      style={sidebar ? styles.rosterSidebarToolButtons : undefined}
-    >
+  const renderRosterToolButtons = () => (
+    <TopMenuRow testID="roster-controls">
       {([
         { id: 'search', label: 'Search', icon: APP_ICON_REGISTRY.rosterPage.search },
         { id: 'sort', label: 'Sort', icon: APP_ICON_REGISTRY.rosterPage.sort },
@@ -305,7 +304,6 @@ export default function RosterScreen() {
             palette={palette}
             accessibilityLabel={`${tool.label}${summary}`}
             titleGroupTestID={`roster-${tool.id}-toggle-title-group`}
-            style={sidebar ? styles.rosterSidebarToolButton : undefined}
             onPress={() => {
               setActiveTool((current) => current === tool.id ? null : tool.id);
               if (tool.id === 'sort') setOpenSortSections(new Set());
@@ -445,51 +443,51 @@ export default function RosterScreen() {
   );
 
   const renderWideRosterToolsPane = () => (
-    <View
-      style={[
-        styles.rosterToolsPane,
-        {
-          width: rosterToolsExpanded ? 238 : 62,
-          backgroundColor: colors.card,
-          borderColor: colors.border,
-        },
-      ]}
+    <ProgressiveControlPane
+      expanded={activeTool !== null}
+      style={styles.rosterToolsPane}
       testID="roster-tools-pane"
     >
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={`${rosterToolsExpanded ? 'Collapse' : 'Expand'} roster tools`}
-        accessibilityState={{ expanded: rosterToolsExpanded }}
-        aria-expanded={rosterToolsExpanded}
-        aria-controls="roster-sidebar-controls"
-        onPress={() => setRosterToolsExpanded((expanded) => !expanded)}
-        style={[
-          styles.rosterToolsPaneToggle,
-          !rosterToolsExpanded ? styles.rosterToolsPaneToggleCollapsed : null,
-          { backgroundColor: colors.secondary, borderColor: colors.border },
+      <ProgressiveMenuRail
+        items={[
+          {
+            id: 'search',
+            label: 'Search',
+            icon: APP_ICON_REGISTRY.rosterPage.search,
+            testID: 'roster-search-toggle',
+            accessibilityLabel: `Search${search ? `, ${search} active` : ''}`,
+          },
+          {
+            id: 'sort',
+            label: 'Sort',
+            icon: APP_ICON_REGISTRY.rosterPage.sort,
+            testID: 'roster-sort-toggle',
+            accessibilityLabel: `Sort, ${sortSummary}`,
+          },
+          {
+            id: 'display',
+            label: 'Display',
+            icon: APP_ICON_REGISTRY.rosterPage.display,
+            testID: 'roster-display-toggle',
+          },
         ]}
-        testID="roster-tools-pane-toggle"
-      >
-        <Feather name="sliders" size={16} color={colors.foreground} />
-        {rosterToolsExpanded ? (
-          <>
-            <Text style={[styles.rosterToolsPaneTitle, { color: colors.foreground }]}>Roster tools</Text>
-            <Feather name="chevron-left" size={15} color={colors.mutedForeground} />
-          </>
-        ) : (
-          <>
-            <Text style={[styles.rosterToolsCollapsedLabel, { color: colors.foreground }]}>Tools</Text>
-            <Feather name="chevron-down" size={12} color={colors.mutedForeground} />
-          </>
-        )}
-      </Pressable>
-      {rosterToolsExpanded ? (
-        <View style={styles.rosterToolsPaneBody}>
-          {renderRosterToolButtons(true)}
-          {renderActiveRosterTool()}
-        </View>
-      ) : null}
-    </View>
+        activeId={activeTool}
+        selectedId={lastSelectedTool}
+        onSelect={(id) => {
+          if (!id) {
+            setActiveTool(null);
+            return;
+          }
+          const nextTool = id as NonNullable<typeof activeTool>;
+          setActiveTool(nextTool);
+          setLastSelectedTool(nextTool);
+          if (nextTool === 'sort') setOpenSortSections(new Set());
+        }}
+        panel={activeTool ? renderActiveRosterTool() : null}
+        testID="roster-sidebar-controls"
+        panelTestID="roster-tools-pane-options"
+      />
+    </ProgressiveControlPane>
   );
 
   return (
@@ -987,14 +985,7 @@ const styles = StyleSheet.create({
   storageWarningText: { flex: 1, fontSize: 11, lineHeight: 16 },
   loading: { alignItems: 'center', justifyContent: 'center', gap: 10, padding: 50 },
   loadingText: { fontSize: 12 },
-  rosterToolsPane: { flexShrink: 0, alignSelf: 'flex-start', gap: 8, borderWidth: 1, borderRadius: 14, padding: 5 },
-  rosterToolsPaneToggle: { minHeight: 38, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, borderWidth: 1, borderRadius: 10, paddingHorizontal: 8 },
-  rosterToolsPaneToggleCollapsed: { minHeight: 58, flexDirection: 'column', gap: 2, paddingHorizontal: 4, paddingVertical: 5 },
-  rosterToolsPaneTitle: { flex: 1, fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold },
-  rosterToolsCollapsedLabel: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.semibold },
-  rosterToolsPaneBody: { width: '100%', minWidth: 0, gap: 8 },
-  rosterSidebarToolButtons: { flexDirection: 'column', alignItems: 'stretch', gap: 6 },
-  rosterSidebarToolButton: { width: '100%', flex: 0, minHeight: 40 },
+  rosterToolsPane: { minWidth: 0, maxWidth: 420, flexShrink: 0 },
   rosterWorkspace: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
   rosterGridWorkspace: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
   rosterGridList: { flex: 1, minWidth: 0 },

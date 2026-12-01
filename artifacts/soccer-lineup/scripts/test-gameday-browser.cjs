@@ -544,17 +544,30 @@ async function runBrowserTest(origin) {
         true,
         'wide roster toolbar is removed from the page top',
       );
-      await clickTestId('roster-tools-pane-toggle');
-      await waitFor('wide roster controls open in the expandable left pane',
-        `document.querySelector('[data-testid="roster-tools-pane-toggle"]')?.getAttribute('aria-expanded') === 'true' && !!document.querySelector('[data-testid="roster-sidebar-controls"]')`);
       assert.equal(
-        await evaluate(`['search', 'sort', 'display'].every((tool) => !!document.querySelector('[data-testid="roster-' + tool + '-toggle"]'))`),
+        await evaluate(`(() => {
+          const controls = ['search', 'sort', 'display'].map((tool) =>
+            document.querySelector('[data-testid="roster-' + tool + '-toggle"]'));
+          return controls.every((control) => !!control) &&
+            controls.every((control) => !/Search|Sort|Display/.test(control.textContent || ''));
+        })()`),
         true,
-        'Search, Sort and Display are grouped in the left pane',
+        'wide roster shows icon-only Search, Sort and Display controls in the left rail',
       );
       await clickTestId('roster-display-toggle');
-      await waitFor('wide display options open inside the roster tools pane',
-        `!!document.querySelector('[data-testid="roster-display-options"]') && !!document.querySelector('[data-testid="roster-display-section-wideViewMode"]')`);
+      await waitFor('wide Display opens from its icon in the left rail',
+        `document.querySelector('[data-testid="roster-display-toggle"]')?.getAttribute('aria-expanded') === 'true' &&
+          !!document.querySelector('[data-testid="roster-display-toggle-title"]') &&
+          !!document.querySelector('[data-testid="roster-tools-pane-options"]') &&
+          !!document.querySelector('[data-testid="roster-display-options"]') &&
+          !!document.querySelector('[data-testid="roster-display-section-wideViewMode"]')`);
+      await clickTestId('roster-display-toggle');
+      await waitFor('selected roster icon collapses its options while staying marked',
+        `document.querySelector('[data-testid="roster-display-toggle"]')?.getAttribute('aria-expanded') === 'false' &&
+          !!document.querySelector('[data-testid="roster-display-toggle-selection-mark"]')`);
+      await clickTestId('roster-display-toggle');
+      await waitFor('wide Display options reopen from the same icon',
+        `!!document.querySelector('[data-testid="roster-display-options"]')`);
       await clickTestId('roster-display-section-wideViewMode');
       await waitFor('wide view choices appear inside Display options',
         `!!document.querySelector('[data-testid="roster-wide-view-options"]')`);
