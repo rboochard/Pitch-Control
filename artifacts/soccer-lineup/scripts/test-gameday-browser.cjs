@@ -565,6 +565,21 @@ async function runBrowserTest(origin) {
         true,
         'wide player Overall badge stays inside its profile header',
       );
+      assert.equal(
+        await evaluate(`(() => {
+          const section = document.querySelector('[data-testid="roster-details-ratings-section-roster-wide-ace"]')?.getBoundingClientRect();
+          const grid = document.querySelector('[data-testid="roster-detail-ratings-roster-wide-ace"]')?.getBoundingClientRect();
+          const cells = [...document.querySelectorAll('[data-testid^="roster-detail-rating-roster-wide-ace-"]')];
+          return !!section && !!grid && cells.length === 6 &&
+            grid.left >= section.left && grid.right <= section.right &&
+            cells.every((cell) => {
+              const rect = cell.getBoundingClientRect();
+              return rect.left >= grid.left && rect.right <= grid.right;
+            });
+        })()`),
+        true,
+        'wide player category ratings stay inside their section',
+      );
       await clickTestId('player-card-roster-wide-bella');
       await waitFor('selecting a roster row updates player details without opening the editor',
         `!!document.querySelector('[data-testid="roster-player-details-roster-wide-bella"]') && !document.querySelector('[data-testid="editor-section-basic"]')`);

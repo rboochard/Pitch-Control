@@ -53,7 +53,7 @@ Primary-position box mode applies to every roster row, showing — for unassigne
 
 **How to apply:** Choosing primary-position box mode also enables primary-position visibility. Subsequent explicit visibility changes remain respected. Do not automatically assign primary roles from ratings or other position lists.
 
-On wide split rosters, give the player picker enough width to show compact row details clearly while preserving a useful player-details pane. When the tools pane expands, redistribute the remaining width and wrap details below rather than squeezing the card. Avoid duplicating selected-player details in the picker. Keep expanded player sections subtly distinct without high-contrast fills.
+On wide split rosters, give the player picker enough width to show compact row details clearly while preserving a useful player-details pane. When the tools pane expands, redistribute the remaining width and wrap details below rather than squeezing the card. Avoid duplicating selected-player details in the picker. Keep expanded player sections subtly distinct without high-contrast fills, and keep every rating tile inside its section even in narrow cards.
 
 **Why:** The user said expanded sections initially blended together and the left roster pane needed more room, then found the stronger section contrast excessive and the selected-player details duplicated and too narrow when tools expanded.
 
