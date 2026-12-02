@@ -55,6 +55,7 @@ export const modules: ModuleMap = {
   "./components/mockups/practice-breadcrumb-exploration/PracticeStep.tsx": () => import("../components/mockups/practice-breadcrumb-exploration/PracticeStep.tsx"),
   "./components/mockups/shared-context-breadcrumbs/Breadcrumb.tsx": () => import("../components/mockups/shared-context-breadcrumbs/Breadcrumb.tsx"),
   "./components/mockups/shared-context-breadcrumbs/Current.tsx": () => import("../components/mockups/shared-context-breadcrumbs/Current.tsx"),
+  "./components/mockups/team-match-icon-choices/TeamMatchIconChoices.tsx": () => import("../components/mockups/team-match-icon-choices/TeamMatchIconChoices.tsx"),
   "./components/mockups/team-overview/CompactFixtureRow.tsx": () => import("../components/mockups/team-overview/CompactFixtureRow.tsx"),
   "./components/mockups/team-overview/Current.tsx": () => import("../components/mockups/team-overview/Current.tsx"),
   "./components/mockups/team-overview/FixtureFocus.tsx": () => import("../components/mockups/team-overview/FixtureFocus.tsx"),
@@ -63,7 +64,6 @@ export const modules: ModuleMap = {
   "./components/mockups/team-overview/RosterFocus.tsx": () => import("../components/mockups/team-overview/RosterFocus.tsx"),
   "./components/mockups/team-overview/RosterSeasonHybrid.tsx": () => import("../components/mockups/team-overview/RosterSeasonHybrid.tsx"),
   "./components/mockups/team-overview/SeasonSnapshot.tsx": () => import("../components/mockups/team-overview/SeasonSnapshot.tsx"),
-  "./components/mockups/team-match-icon-choices/TeamMatchIconChoices.tsx": () => import("../components/mockups/team-match-icon-choices/TeamMatchIconChoices.tsx"),
   "./components/mockups/wear-layout-editor/WearLayoutEditor.tsx": () => import("../components/mockups/wear-layout-editor/WearLayoutEditor.tsx"),
   "./components/mockups/wear-round-edge-face/RoundEdgeFace.tsx": () => import("../components/mockups/wear-round-edge-face/RoundEdgeFace.tsx")
 };

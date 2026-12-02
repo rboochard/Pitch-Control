@@ -517,6 +517,8 @@ async function runBrowserTest(origin) {
           player('roster-wide-bella', 'Bella'),
           player('roster-wide-cam', 'Cam'),
           player('roster-wide-drew', 'Drew'),
+          ...Array.from({ length: 12 }, (_, index) =>
+            player(`roster-wide-reserve-${index + 1}`, `Reserve ${index + 1}`)),
         ],
       };
       const wideRosterFixtureScript = await cdp('Page.addScriptToEvaluateOnNewDocument', {
@@ -554,9 +556,64 @@ async function runBrowserTest(origin) {
         true,
         'wide selected-player mode keeps full details in one place',
       );
+      assert.equal(
+        await evaluate(`(() => {
+          const header = document.querySelector('[data-testid="roster-profile-header-roster-wide-ace"]')?.getBoundingClientRect();
+          const overall = document.querySelector('[data-testid="roster-details-overall-roster-wide-ace"]')?.getBoundingClientRect();
+          return !!header && !!overall && overall.left >= header.left && overall.right <= header.right;
+        })()`),
+        true,
+        'wide player Overall badge stays inside its profile header',
+      );
       await clickTestId('player-card-roster-wide-bella');
       await waitFor('selecting a roster row updates player details without opening the editor',
         `!!document.querySelector('[data-testid="roster-player-details-roster-wide-bella"]') && !document.querySelector('[data-testid="editor-section-basic"]')`);
+      await clickTestId('player-card-roster-wide-reserve-12');
+      await waitFor('selecting a player lower in the list updates the selected-player panel',
+        `!!document.querySelector('[data-testid="roster-player-details-roster-wide-reserve-12"]')`);
+      const stickyRosterDetailsMetrics = await evaluate(`(() => {
+        const details = document.querySelector('[data-testid="roster-player-details-roster-wide-reserve-12"]');
+        if (!details) return null;
+        let scrollContainer = details.parentElement;
+        while (scrollContainer) {
+          const style = getComputedStyle(scrollContainer);
+          if (scrollContainer.scrollHeight > scrollContainer.clientHeight + 1 &&
+              ['auto', 'scroll'].includes(style.overflowY)) break;
+          scrollContainer = scrollContainer.parentElement;
+        }
+        const rect = details.getBoundingClientRect();
+        return {
+          position: getComputedStyle(details).position,
+          top: rect.top,
+          scrollTop: scrollContainer?.scrollTop ?? window.scrollY,
+          header: document.querySelector('[data-testid="roster-profile-header-roster-wide-reserve-12"]')?.getBoundingClientRect().toJSON(),
+          overall: document.querySelector('[data-testid="roster-details-overall-roster-wide-reserve-12"]')?.getBoundingClientRect().toJSON(),
+        };
+      })()`);
+      assert.ok(stickyRosterDetailsMetrics &&
+        stickyRosterDetailsMetrics.position === 'sticky' &&
+        stickyRosterDetailsMetrics.scrollTop > 0 &&
+        stickyRosterDetailsMetrics.top >= 15 &&
+        stickyRosterDetailsMetrics.top <= 17 &&
+        stickyRosterDetailsMetrics.overall.left >= stickyRosterDetailsMetrics.header.left &&
+        stickyRosterDetailsMetrics.overall.right <= stickyRosterDetailsMetrics.header.right,
+      `selected-player details stay pinned and keep Overall contained after scrolling (${JSON.stringify(stickyRosterDetailsMetrics)})`);
+      await evaluate(`(() => {
+        let node = document.querySelector('[data-testid="roster-details-layout"]');
+        while (node) {
+          const style = getComputedStyle(node);
+          if (node.scrollHeight > node.clientHeight + 1 && ['auto', 'scroll'].includes(style.overflowY)) {
+            node.scrollTop = 0;
+            break;
+          }
+          node = node.parentElement;
+        }
+        window.scrollTo(0, 0);
+        return true;
+      })()`);
+      await clickTestId('player-card-roster-wide-bella');
+      await waitFor('wide Roster returns to the selected test player',
+        `!!document.querySelector('[data-testid="roster-player-details-roster-wide-bella"]')`);
       assert.equal(
         await evaluate(`!document.querySelector('[data-testid="roster-controls"]')`),
         true,

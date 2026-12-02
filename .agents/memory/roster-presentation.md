@@ -57,4 +57,4 @@ On wide split rosters, give the player picker enough width to show compact row d
 
 **Why:** The user said expanded sections initially blended together and the left roster pane needed more room, then found the stronger section contrast excessive and the selected-player details duplicated and too narrow when tools expanded.
 
-**How to apply:** Widen the picker rather than reducing text size or hiding information. Use a restrained secondary surface for expanded section groups and a clear inset surface for their values.
+**How to apply:** Widen the picker rather than reducing text size or hiding information. Use a restrained secondary surface for expanded section groups and a clear inset surface for their values. Keep the Overall badge inside the selected-player header, and pin the wide details panel during roster scrolling so selecting a lower player does not hide it above the viewport.

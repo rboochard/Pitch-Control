@@ -1,6 +1,6 @@
 import { Feather } from '@expo/vector-icons';
 import React from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 import { AppPressable as Pressable, AppText as Text } from '@/components/AppControls';
 import { ROSTER_RATING_GROUPS, rosterPlayerName, type RosterDisplay } from '@/data/rosterDisplay';
 import {
@@ -95,7 +95,10 @@ export function RosterPlayerDetails({
       testID={`roster-player-details-${player.id}`}
     >
       {!compact ? (
-        <View style={[styles.profileHeader, { backgroundColor: colors.secondary, borderColor: colors.border }]}>
+        <View
+          style={[styles.profileHeader, { backgroundColor: colors.secondary, borderColor: colors.border }]}
+          testID={`roster-profile-header-${player.id}`}
+        >
           <View style={[styles.jerseyBadge, { backgroundColor: colors.primarySoft }]}>
             <Text style={[styles.jerseyNumber, { color: colors.primary }]}>
               {player.jerseyNumber ? `#${player.jerseyNumber}` : '—'}
@@ -103,14 +106,17 @@ export function RosterPlayerDetails({
             <Text style={[styles.jerseyLabel, { color: colors.mutedForeground }]}>PLAYER</Text>
           </View>
           <View style={styles.nameBlock}>
-            <Text style={[styles.playerName, { color: colors.foreground }]}>{displayName}</Text>
+            <Text numberOfLines={1} ellipsizeMode="tail" style={[styles.playerName, { color: colors.foreground }]}>{displayName}</Text>
             {fullName && fullName !== displayName ? (
-              <Text style={[styles.fullName, { color: colors.mutedForeground }]}>{fullName}</Text>
+              <Text numberOfLines={1} ellipsizeMode="tail" style={[styles.fullName, { color: colors.mutedForeground }]}>{fullName}</Text>
             ) : null}
-            <Text style={[styles.primaryPosition, { color: colors.primary }]}>{primaryPosition}</Text>
+            <Text numberOfLines={1} ellipsizeMode="tail" style={[styles.primaryPosition, { color: colors.primary }]}>{primaryPosition}</Text>
           </View>
           {includeRatings && display.overall ? (
-            <View style={[styles.overallBadge, { backgroundColor: colors.background, borderColor: colors.border }]}>
+            <View
+              style={[styles.overallBadge, { backgroundColor: colors.background, borderColor: colors.border }]}
+              testID={`roster-details-overall-${player.id}`}
+            >
               <Text style={[styles.overallLabel, { color: colors.mutedForeground }]}>OVERALL</Text>
               <Text style={[styles.overallValue, { color: colors.primary }]}>{overall ?? '—'}</Text>
             </View>
@@ -206,17 +212,20 @@ export function RosterPlayerDetails({
 
 const styles = StyleSheet.create({
   details: { flex: 1, borderWidth: 1, borderRadius: 16, padding: 14, gap: 14, minWidth: 0 },
-  detailsWide: { minWidth: 280 },
+  detailsWide: {
+    minWidth: 280,
+    ...(Platform.OS === 'web' ? { position: 'sticky' as 'relative', top: 16, alignSelf: 'flex-start', zIndex: 1 } : {}),
+  },
   detailsCompact: { padding: 10, borderRadius: 12, gap: 10 },
-  profileHeader: { flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 1, borderRadius: 13, padding: 12 },
-  jerseyBadge: { width: 66, minHeight: 64, borderRadius: 12, alignItems: 'center', justifyContent: 'center', gap: 2 },
+  profileHeader: { width: '100%', minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1, borderRadius: 13, padding: 10, overflow: 'hidden' },
+  jerseyBadge: { width: 60, minHeight: 60, flexShrink: 0, borderRadius: 12, alignItems: 'center', justifyContent: 'center', gap: 2 },
   jerseyNumber: { fontSize: 22, lineHeight: 25, fontWeight: TEXT_WEIGHT.heavy },
   jerseyLabel: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold, letterSpacing: 0.5 },
   nameBlock: { flex: 1, minWidth: 0, gap: 3 },
   playerName: { fontSize: TEXT_ROLE_SIZE.sectionHeading, lineHeight: TEXT_ROLE_SIZE.sectionHeading + 3, fontWeight: TEXT_WEIGHT.heavy },
   fullName: { fontSize: TEXT_SIZE.small, lineHeight: TEXT_SIZE.body },
   primaryPosition: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold },
-  overallBadge: { minWidth: 68, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderRadius: 11, paddingHorizontal: 8, paddingVertical: 5 },
+  overallBadge: { width: 68, minWidth: 68, flexShrink: 0, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderRadius: 11, paddingHorizontal: 4, paddingVertical: 5 },
   overallLabel: { fontSize: 9, fontWeight: TEXT_WEIGHT.bold, letterSpacing: 0.4 },
   overallValue: { fontSize: 21, lineHeight: 25, fontWeight: TEXT_WEIGHT.heavy },
   section: { gap: 7, borderWidth: 1, borderRadius: 12, padding: 8 },
