@@ -142,6 +142,7 @@ export function RosterPlayerDetails({
               <View
                 key={group}
                 style={[styles.ratingCell, { backgroundColor: colors.background, borderColor: colors.border }]}
+                testID={`roster-detail-rating-${player.id}-${group}`}
               >
                 <Text style={[styles.ratingLabel, { color: colors.mutedForeground }]}>{GROUP_LABELS[group]}</Text>
                 <View style={[styles.ratingValueBox, { backgroundColor }]}>
@@ -228,12 +229,12 @@ const styles = StyleSheet.create({
   overallBadge: { width: 68, minWidth: 68, flexShrink: 0, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderRadius: 11, paddingHorizontal: 4, paddingVertical: 5 },
   overallLabel: { fontSize: 9, fontWeight: TEXT_WEIGHT.bold, letterSpacing: 0.4 },
   overallValue: { fontSize: 21, lineHeight: 25, fontWeight: TEXT_WEIGHT.heavy },
-  section: { gap: 7, borderWidth: 1, borderRadius: 12, padding: 8 },
+  section: { width: '100%', minWidth: 0, gap: 7, borderWidth: 1, borderRadius: 12, padding: 8 },
   sectionTitle: { fontSize: TEXT_SIZE.subsection, fontWeight: TEXT_WEIGHT.bold },
-  ratingGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 7 },
-  ratingCell: { flexGrow: 1, flexBasis: '15%', minWidth: 60, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 5, borderWidth: 1, borderRadius: 10, paddingHorizontal: 8, paddingVertical: 7 },
+  ratingGrid: { width: '100%', minWidth: 0, flexDirection: 'row', flexWrap: 'wrap', gap: 7 },
+  ratingCell: { flexGrow: 1, flexBasis: '15%', minWidth: 70, maxWidth: '100%', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 4, borderWidth: 1, borderRadius: 10, paddingHorizontal: 6, paddingVertical: 7 },
   ratingLabel: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
-  ratingValueBox: { minWidth: 29, height: 25, borderRadius: 7, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 },
+  ratingValueBox: { minWidth: 27, height: 25, borderRadius: 7, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 3 },
   ratingValue: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.heavy },
   factGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 7 },
   fact: { flexGrow: 1, flexBasis: '31%', minWidth: 118, borderWidth: 1, borderRadius: 10, paddingHorizontal: 9, paddingVertical: 8, gap: 4 },

@@ -1,0 +1,25 @@
+:root {
+  --pc-background: #111b15;
+  --pc-foreground: #f0f4ed;
+  --pc-card: #1b2a20;
+  --pc-primary: #81c997;
+  --pc-primary-foreground: #102117;
+  --pc-primary-soft: #314f3a;
+  --pc-secondary: #26372b;
+  --pc-muted: #26332a;
+  --pc-muted-foreground: #a2b1a5;
+  --pc-border: #394b3d;
+  --pc-font: Roboto, Arial, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+  margin: 0;
+  background: var(--pc-background);
+}
