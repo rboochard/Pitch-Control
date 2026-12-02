@@ -585,9 +585,21 @@ export default function RosterScreen() {
         ) : filteredPlayers.length ? (
           <>
             {detailsLayout && selectedPlayer ? (
-              <View style={styles.rosterWorkspace} testID="roster-details-layout">
+              <View
+                style={[
+                  styles.rosterWorkspace,
+                  activeTool ? styles.rosterWorkspaceToolExpanded : null,
+                ]}
+                testID="roster-details-layout"
+              >
                 {renderWideRosterToolsPane()}
-                <View style={[styles.playerPickerPanel, { backgroundColor: colors.card, borderColor: colors.border }]}>
+                <View
+                  style={[
+                    styles.playerPickerPanel,
+                    activeTool ? styles.playerPickerPanelToolExpanded : null,
+                    { backgroundColor: colors.card, borderColor: colors.border },
+                  ]}
+                >
                   <View style={styles.playerPickerHeading}>
                     <Text style={[styles.playerPickerTitle, { color: colors.foreground }]}>Players</Text>
                     <Text style={[styles.playerPickerCount, { color: colors.mutedForeground }]}>
@@ -602,6 +614,7 @@ export default function RosterScreen() {
                   player={selectedPlayer}
                   display={rosterDisplay}
                   includeRatings={includeRatings}
+                  wide
                   onEdit={() => {
                     setEditingPlayer(selectedPlayer);
                     setEditorOpen(true);
@@ -842,7 +855,7 @@ function PlayerCard({
             <Feather name="bar-chart-2" size={15} color={colors.mutedForeground} />
           </Pressable>
         ) : null}
-        {!showRatingRow && !selectable ? (
+        {!selectable && !showRatingRow ? (
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={`${expanded ? 'Hide' : 'Show'} more information for ${getDisplayName(player)}`}
@@ -897,19 +910,21 @@ function PlayerCard({
             );
           })}
           </View>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={`${expanded ? 'Hide' : 'Show'} more information for ${getDisplayName(player)}`}
-            accessibilityState={{ expanded }}
-            onPress={() => setExpanded((current) => !current)}
-            style={({ pressed }) => [
-              styles.expandButton,
-              { backgroundColor: colors.secondary, opacity: pressed ? 0.72 : 1 },
-            ]}
-            testID={`expand-player-${player.id}`}
-          >
-            <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={16} color={colors.foreground} />
-          </Pressable>
+          {!selectable ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`${expanded ? 'Hide' : 'Show'} more information for ${getDisplayName(player)}`}
+              accessibilityState={{ expanded }}
+              onPress={() => setExpanded((current) => !current)}
+              style={({ pressed }) => [
+                styles.expandButton,
+                { backgroundColor: colors.secondary, opacity: pressed ? 0.72 : 1 },
+              ]}
+              testID={`expand-player-${player.id}`}
+            >
+              <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={16} color={colors.foreground} />
+            </Pressable>
+          ) : null}
         </View>
       ) : null}
 
@@ -919,7 +934,7 @@ function PlayerCard({
         </Text>
       ) : null}
 
-      {expanded ? (
+      {expanded && !selectable ? (
         <RosterPlayerDetails
           player={player}
           display={display}
@@ -986,10 +1001,12 @@ const styles = StyleSheet.create({
   loading: { alignItems: 'center', justifyContent: 'center', gap: 10, padding: 50 },
   loadingText: { fontSize: 12 },
   rosterToolsPane: { minWidth: 0, maxWidth: 420, flexShrink: 0 },
-  rosterWorkspace: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
+  rosterWorkspace: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start', gap: 12 },
+  rosterWorkspaceToolExpanded: { columnGap: 12, rowGap: 12 },
   rosterGridWorkspace: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
   rosterGridList: { flex: 1, minWidth: 0 },
   playerPickerPanel: { width: '42%', minWidth: 0, gap: 8, borderWidth: 1, borderRadius: 14, padding: 10 },
+  playerPickerPanelToolExpanded: { width: '33%' },
   playerPickerHeading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 2 },
   playerPickerTitle: { fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.bold },
   playerPickerCount: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },

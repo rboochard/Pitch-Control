@@ -28,6 +28,7 @@ interface RosterPlayerDetailsProps {
   display: RosterDisplay;
   includeRatings: boolean;
   compact?: boolean;
+  wide?: boolean;
   onEdit: () => void;
   onTransfer: () => void;
   onShowStats?: () => void;
@@ -38,6 +39,7 @@ export function RosterPlayerDetails({
   display,
   includeRatings,
   compact = false,
+  wide = false,
   onEdit,
   onTransfer,
   onShowStats,
@@ -73,11 +75,11 @@ export function RosterPlayerDetails({
 
   const section = (title: string, children: React.ReactNode, testID: string) => (
     <View
-      style={[styles.section, { backgroundColor: colors.primarySoft, borderColor: colors.border }]}
+      style={[styles.section, { backgroundColor: colors.secondary, borderColor: colors.border }]}
       key={testID}
       testID={testID}
     >
-      <Text style={[styles.sectionTitle, { color: colors.primary }]}>{title}</Text>
+      <Text style={[styles.sectionTitle, { color: colors.foreground }]}>{title}</Text>
       {children}
     </View>
   );
@@ -87,6 +89,7 @@ export function RosterPlayerDetails({
       style={[
         styles.details,
         compact ? styles.detailsCompact : null,
+        wide ? styles.detailsWide : null,
         { backgroundColor: colors.card, borderColor: colors.border },
       ]}
       testID={`roster-player-details-${player.id}`}
@@ -203,6 +206,7 @@ export function RosterPlayerDetails({
 
 const styles = StyleSheet.create({
   details: { flex: 1, borderWidth: 1, borderRadius: 16, padding: 14, gap: 14, minWidth: 0 },
+  detailsWide: { minWidth: 280 },
   detailsCompact: { padding: 10, borderRadius: 12, gap: 10 },
   profileHeader: { flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 1, borderRadius: 13, padding: 12 },
   jerseyBadge: { width: 66, minHeight: 64, borderRadius: 12, alignItems: 'center', justifyContent: 'center', gap: 2 },

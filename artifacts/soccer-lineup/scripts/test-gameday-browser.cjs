@@ -548,6 +548,12 @@ async function runBrowserTest(origin) {
         'player-card-container-roster-wide-ace',
         'wide Roster selects the first sorted player by default',
       );
+      assert.equal(
+        await evaluate(`!document.querySelector('[data-testid="roster-player-picker-list"] [data-testid^="roster-details-"]') &&
+          !document.querySelector('[data-testid="roster-player-picker-list"] [data-testid^="expand-player-"]')`),
+        true,
+        'wide selected-player mode keeps full details in one place',
+      );
       await clickTestId('player-card-roster-wide-bella');
       await waitFor('selecting a roster row updates player details without opening the editor',
         `!!document.querySelector('[data-testid="roster-player-details-roster-wide-bella"]') && !document.querySelector('[data-testid="editor-section-basic"]')`);
@@ -566,6 +572,46 @@ async function runBrowserTest(origin) {
         true,
         'wide roster shows icon-only Search, Sort and Display controls in the left rail',
       );
+      await clickTestId('roster-sort-toggle');
+      await waitFor('wide Sort opens without squeezing the selected-player card',
+        `document.querySelector('[data-testid="roster-sort-toggle"]')?.getAttribute('aria-expanded') === 'true'`);
+      const sortedRosterSplitMetrics = await evaluate(`(() => {
+        const tools = document.querySelector('[data-testid="roster-tools-pane"]')?.getBoundingClientRect();
+        const picker = document.querySelector('[data-testid="roster-player-picker-list"]')?.parentElement?.getBoundingClientRect();
+        const details = document.querySelector('[data-testid="roster-player-details-roster-wide-bella"]')?.getBoundingClientRect();
+        const workspace = document.querySelector('[data-testid="roster-details-layout"]')?.getBoundingClientRect();
+        return tools && picker && details && workspace
+          ? {
+              toolsRight: tools.right,
+              pickerLeft: picker.left,
+              pickerRight: picker.right,
+              pickerTop: picker.top,
+              pickerBottom: picker.bottom,
+              pickerWidth: picker.width,
+              detailsLeft: details.left,
+              detailsTop: details.top,
+              detailsRight: details.right,
+              detailsWidth: details.width,
+              workspaceRight: workspace.right,
+            }
+          : null;
+      })()`);
+      assert.ok(sortedRosterSplitMetrics &&
+        sortedRosterSplitMetrics.pickerWidth >= 300 &&
+        sortedRosterSplitMetrics.detailsWidth >= 280 &&
+        sortedRosterSplitMetrics.pickerLeft >= sortedRosterSplitMetrics.toolsRight - 1 &&
+        sortedRosterSplitMetrics.detailsRight <= sortedRosterSplitMetrics.workspaceRight + 1 &&
+        (sortedRosterSplitMetrics.detailsLeft >= sortedRosterSplitMetrics.pickerRight - 1 ||
+          sortedRosterSplitMetrics.detailsTop >= sortedRosterSplitMetrics.pickerBottom - 1),
+      `expanded controls preserve useful picker and details widths (${JSON.stringify(sortedRosterSplitMetrics)})`);
+      assert.equal(
+        await evaluate(`!document.querySelector('[data-testid="roster-player-picker-list"] [data-testid^="roster-details-"]')`),
+        true,
+        'expanded controls do not duplicate the selected-player details',
+      );
+      await clickTestId('roster-sort-toggle');
+      await waitFor('wide Sort collapses back to the player view',
+        `document.querySelector('[data-testid="roster-sort-toggle"]')?.getAttribute('aria-expanded') === 'false'`);
       await clickTestId('roster-display-toggle');
       await waitFor('wide Display opens from its icon in the left rail',
         `document.querySelector('[data-testid="roster-display-toggle"]')?.getAttribute('aria-expanded') === 'true' &&
@@ -602,7 +648,7 @@ async function runBrowserTest(origin) {
       assert.ok(expandedRosterSurfaceColors &&
         expandedRosterSurfaceColors.section !== expandedRosterSurfaceColors.detailPanel &&
         expandedRosterSurfaceColors.section !== expandedRosterSurfaceColors.fact,
-      `expanded player sections have distinct surfaces (${JSON.stringify(expandedRosterSurfaceColors)})`);
+      `expanded player sections use restrained, distinct surfaces (${JSON.stringify(expandedRosterSurfaceColors)})`);
       assert.equal(
         await evaluate(`!!document.querySelector('[data-testid="roster-detail-stats-roster-wide-ace"]')`),
         false,
