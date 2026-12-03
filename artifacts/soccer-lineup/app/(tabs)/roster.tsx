@@ -11,7 +11,14 @@ import {
   View,
   useWindowDimensions,
 } from 'react-native';
-import { cancelAnimation, interpolate, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import Animated, {
+  cancelAnimation,
+  interpolate,
+  LinearTransition,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from 'react-native-reanimated';
 import { AppPressable as Pressable, AppText as Text, AppTextInput as TextInput } from '@/components/AppControls';
 import { RosterPlayerIdentity } from '@/components/RosterPlayerIdentity';
 import { EmptyStateCard } from '@/components/EmptyStateCard';
@@ -101,6 +108,7 @@ export default function RosterScreen() {
   const [selectedPlayerId, setSelectedPlayerId] = useState<string | null>(null);
   const [reduceMotion, setReduceMotion] = useState(false);
   const selectionProgress = useSharedValue(1);
+  const pickerWidthProgress = useSharedValue(0);
   const hasObservedInitialSelection = useRef(false);
   const effectiveSortMode = includeRatings ? sortMode : 'name';
   const [transferringPlayer, setTransferringPlayer] = useState<Player | null>(null);
@@ -170,6 +178,18 @@ export default function RosterScreen() {
       translateX: interpolate(selectionProgress.value, [0, 1], [24, 0]),
     }],
   }));
+  const pickerWidthStyle = useAnimatedStyle(() => ({
+    width: `${interpolate(pickerWidthProgress.value, [0, 1], [42, 33])}%`,
+  }));
+  useEffect(() => {
+    cancelAnimation(pickerWidthProgress);
+    if (reduceMotion) {
+      pickerWidthProgress.value = activeTool ? 1 : 0;
+      return;
+    }
+    pickerWidthProgress.value = withTiming(activeTool ? 1 : 0, { duration: 250 });
+    return () => cancelAnimation(pickerWidthProgress);
+  }, [activeTool, pickerWidthProgress, reduceMotion]);
   useEffect(() => {
     cancelAnimation(selectionProgress);
     if (!selectedPlayer || !hasObservedInitialSelection.current || reduceMotion) {
@@ -638,12 +658,13 @@ export default function RosterScreen() {
                 testID="roster-details-layout"
               >
                 {renderWideRosterToolsPane()}
-                <View
+                <Animated.View
                   style={[
                     styles.playerPickerPanel,
-                    activeTool ? styles.playerPickerPanelToolExpanded : null,
+                    pickerWidthStyle,
                     { backgroundColor: colors.card, borderColor: colors.border },
                   ]}
+                  layout={Platform.OS === 'web' || reduceMotion ? undefined : LinearTransition.duration(250)}
                 >
                   <View style={styles.playerPickerHeading}>
                     <Text style={[styles.playerPickerTitle, { color: colors.foreground }]}>Players</Text>
@@ -657,12 +678,13 @@ export default function RosterScreen() {
                   >
                     {filteredPlayers.map((player) => renderPlayerCard(player, true, false))}
                   </View>
-                </View>
+                </Animated.View>
                 <RosterPlayerDetails
                   player={selectedPlayer}
                   display={rosterDisplay}
                   includeRatings={includeRatings}
                   wide
+                  animateLayout={!reduceMotion}
                   revealStyle={detailsSlideStyle}
                   onEdit={() => {
                     setEditingPlayer(selectedPlayer);
@@ -1062,7 +1084,6 @@ const styles = StyleSheet.create({
   rosterGridWorkspace: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
   rosterGridList: { flex: 1, minWidth: 0 },
   playerPickerPanel: { width: '42%', minWidth: 0, gap: 8, borderWidth: 1, borderRadius: 14, padding: 10 },
-  playerPickerPanelToolExpanded: { width: '33%' },
   playerPickerHeading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 2 },
   playerPickerTitle: { fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.bold },
   playerPickerCount: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },

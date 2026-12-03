@@ -337,6 +337,29 @@ async function assertInsetDividers(testIds, description, widthMode = 'inset') {
   `${description} uses ${widthMode === 'full' ? 'full-width' : 'short inset'} thin dividers (${JSON.stringify(metrics)})`);
 }
 
+async function captureRosterReflowSamples() {
+  return evaluate(`new Promise((resolve) => {
+    const samples = [];
+    const startedAt = performance.now();
+    const sample = (now) => {
+      const picker = document.querySelector('[data-testid="roster-player-picker-list"]')?.parentElement;
+      const details = document.querySelector('[data-testid^="roster-player-details-"]:not([data-testid*="-content-"])');
+      if (picker && details) {
+        const pickerRect = picker.getBoundingClientRect();
+        const detailsRect = details.getBoundingClientRect();
+        samples.push({
+          pickerWidth: pickerRect.width,
+          detailsLeft: detailsRect.left,
+          detailsTop: detailsRect.top,
+        });
+      }
+      if (now - startedAt < 340) requestAnimationFrame(sample);
+      else resolve(samples);
+    };
+    requestAnimationFrame(sample);
+  })`);
+}
+
 async function clickAccessibleLabel(label) {
   const clicked = await evaluate(`(() => {
     const target = [...document.querySelectorAll('[aria-label]')]
@@ -698,7 +721,17 @@ async function runBrowserTest(origin) {
         true,
         'wide roster shows icon-only Search, Sort and Display controls in the left rail',
       );
+      const closedRosterGeometry = await evaluate(`(() => {
+        const picker = document.querySelector('[data-testid="roster-player-picker-list"]')?.parentElement?.getBoundingClientRect();
+        const details = document.querySelector('[data-testid^="roster-player-details-"]:not([data-testid*="-content-"])')?.getBoundingClientRect();
+        return picker && details ? {
+          pickerWidth: picker.width,
+          detailsLeft: details.left,
+          detailsTop: details.top,
+        } : null;
+      })()`);
       await clickTestId('roster-sort-toggle');
+      const openingRosterSamples = await captureRosterReflowSamples();
       await waitFor('wide Sort opens without squeezing the selected-player card',
         `document.querySelector('[data-testid="roster-sort-toggle"]')?.getAttribute('aria-expanded') === 'true'`);
       const sortedRosterSplitMetrics = await evaluate(`(() => {
@@ -730,6 +763,16 @@ async function runBrowserTest(origin) {
         (sortedRosterSplitMetrics.detailsLeft >= sortedRosterSplitMetrics.pickerRight - 1 ||
           sortedRosterSplitMetrics.detailsTop >= sortedRosterSplitMetrics.pickerBottom - 1),
       `expanded controls preserve useful picker and details widths (${JSON.stringify(sortedRosterSplitMetrics)})`);
+      assert.ok(closedRosterGeometry && openingRosterSamples.some(({ pickerWidth }) =>
+        pickerWidth < closedRosterGeometry.pickerWidth - 2 &&
+        pickerWidth > sortedRosterSplitMetrics.pickerWidth + 2) &&
+        new Set(openingRosterSamples.map(({ detailsLeft, detailsTop }) =>
+          `${Math.round(detailsLeft)}:${Math.round(detailsTop)}`)).size > 2,
+      `opening the left menu glides the picker width and selected details through intermediate layouts (${JSON.stringify({
+        start: closedRosterGeometry,
+        end: sortedRosterSplitMetrics,
+        samples: openingRosterSamples.slice(0, 4),
+      })})`);
       assert.equal(
         await evaluate(`!document.querySelector('[data-testid="roster-player-picker-list"] [data-testid^="roster-details-"]')`),
         true,
@@ -744,8 +787,28 @@ async function runBrowserTest(origin) {
         `!!document.querySelector('[data-testid="roster-player-details-roster-wide-bella"]') &&
           document.querySelector('[data-testid="roster-sort-toggle"]')?.getAttribute('aria-expanded') === 'true'`);
       await clickTestId('roster-sort-toggle');
+      const closingRosterSamples = await captureRosterReflowSamples();
       await waitFor('wide Sort collapses back to the player view',
         `document.querySelector('[data-testid="roster-sort-toggle"]')?.getAttribute('aria-expanded') === 'false'`);
+      const reopenedRosterGeometry = await evaluate(`(() => {
+        const picker = document.querySelector('[data-testid="roster-player-picker-list"]')?.parentElement?.getBoundingClientRect();
+        const details = document.querySelector('[data-testid^="roster-player-details-"]:not([data-testid*="-content-"])')?.getBoundingClientRect();
+        return picker && details ? {
+          pickerWidth: picker.width,
+          detailsLeft: details.left,
+          detailsTop: details.top,
+        } : null;
+      })()`);
+      assert.ok(reopenedRosterGeometry && closingRosterSamples.some(({ pickerWidth }) =>
+        pickerWidth > sortedRosterSplitMetrics.pickerWidth + 2 &&
+        pickerWidth < reopenedRosterGeometry.pickerWidth - 2) &&
+        new Set(closingRosterSamples.map(({ detailsLeft, detailsTop }) =>
+          `${Math.round(detailsLeft)}:${Math.round(detailsTop)}`)).size > 2,
+      `closing the left menu glides the picker width and selected details back into place (${JSON.stringify({
+        start: sortedRosterSplitMetrics,
+        end: reopenedRosterGeometry,
+        samples: closingRosterSamples.slice(0, 4),
+      })})`);
       await clickTestId('roster-display-toggle');
       await waitFor('wide Display opens from its icon in the left rail',
         `document.querySelector('[data-testid="roster-display-toggle"]')?.getAttribute('aria-expanded') === 'true' &&

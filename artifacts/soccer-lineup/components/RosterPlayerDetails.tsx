@@ -1,7 +1,7 @@
 import { Feather } from '@expo/vector-icons';
 import React from 'react';
 import { Platform, StyleSheet, View, type LayoutChangeEvent, type ViewStyle } from 'react-native';
-import Animated, { type AnimatedStyle } from 'react-native-reanimated';
+import Animated, { LinearTransition, type AnimatedStyle } from 'react-native-reanimated';
 import { AppPressable as Pressable, AppText as Text } from '@/components/AppControls';
 import { ROSTER_RATING_GROUPS, rosterPlayerName, type RosterDisplay } from '@/data/rosterDisplay';
 import {
@@ -35,6 +35,7 @@ interface RosterPlayerDetailsProps {
   onShowStats?: () => void;
   onLayout?: (event: LayoutChangeEvent) => void;
   revealStyle?: AnimatedStyle<ViewStyle>;
+  animateLayout?: boolean;
 }
 
 export function RosterPlayerDetails({
@@ -48,6 +49,7 @@ export function RosterPlayerDetails({
   onShowStats,
   onLayout,
   revealStyle,
+  animateLayout = false,
 }: RosterPlayerDetailsProps) {
   const colors = useColors();
   const overall = getOverallRating(player);
@@ -90,7 +92,7 @@ export function RosterPlayerDetails({
   );
 
   return (
-    <View
+    <Animated.View
       style={[
         styles.details,
         compact ? styles.detailsCompact : null,
@@ -98,6 +100,7 @@ export function RosterPlayerDetails({
         { backgroundColor: colors.card, borderColor: colors.border },
       ]}
       onLayout={onLayout}
+      layout={animateLayout && Platform.OS !== 'web' ? LinearTransition.duration(250) : undefined}
       testID={`roster-player-details-${player.id}`}
     >
       <View style={styles.detailsContentClip}>
@@ -220,7 +223,7 @@ export function RosterPlayerDetails({
       </View>
         </Animated.View>
       </View>
-    </View>
+    </Animated.View>
   );
 }
 
