@@ -110,6 +110,8 @@ export default function RosterScreen() {
   const [displayedDetailsPlayer, setDisplayedDetailsPlayer] = useState<Player | null>(null);
   const [reduceMotion, setReduceMotion] = useState(false);
   const selectionTranslateX = useSharedValue(0);
+  const selectionScaleX = useSharedValue(1);
+  const selectionOpacity = useSharedValue(1);
   const pickerWidthProgress = useSharedValue(0);
   const displayedDetailsPlayerRef = useRef<Player | null>(null);
   const pendingDetailsAnimationRef = useRef(false);
@@ -180,53 +182,85 @@ export default function RosterScreen() {
   const showIncomingDetails = useCallback((player: Player) => {
     displayedDetailsPlayerRef.current = player;
     pendingDetailsAnimationRef.current = true;
-    selectionTranslateX.value = 96;
+    selectionTranslateX.value = 36;
+    selectionScaleX.value = 0.06;
+    selectionOpacity.value = 0.45;
     setDisplayedDetailsPlayer(player);
-  }, [selectionTranslateX]);
+  }, [selectionOpacity, selectionScaleX, selectionTranslateX]);
   useEffect(() => {
     if (!selectedPlayer) {
       cancelAnimation(selectionTranslateX);
+      cancelAnimation(selectionScaleX);
+      cancelAnimation(selectionOpacity);
       displayedDetailsPlayerRef.current = null;
       pendingDetailsAnimationRef.current = false;
       setDisplayedDetailsPlayer(null);
       selectionTranslateX.value = 0;
+      selectionScaleX.value = 1;
+      selectionOpacity.value = 1;
       return;
     }
 
     const currentPlayer = displayedDetailsPlayerRef.current;
     if (!currentPlayer || currentPlayer.id === selectedPlayer.id || reduceMotion) {
       cancelAnimation(selectionTranslateX);
+      cancelAnimation(selectionScaleX);
+      cancelAnimation(selectionOpacity);
       displayedDetailsPlayerRef.current = selectedPlayer;
       pendingDetailsAnimationRef.current = false;
       setDisplayedDetailsPlayer(selectedPlayer);
       selectionTranslateX.value = 0;
+      selectionScaleX.value = 1;
+      selectionOpacity.value = 1;
       return;
     }
 
     cancelAnimation(selectionTranslateX);
-    selectionTranslateX.value = withTiming(-96, {
-      duration: 160,
+    cancelAnimation(selectionScaleX);
+    cancelAnimation(selectionOpacity);
+    selectionScaleX.value = withTiming(0.06, {
+      duration: 190,
       easing: Easing.in(Easing.cubic),
     }, (finished) => {
       if (finished) runOnJS(showIncomingDetails)(selectedPlayer);
     });
-    return () => cancelAnimation(selectionTranslateX);
-  }, [selectedPlayer, reduceMotion, selectionTranslateX, showIncomingDetails]);
+    selectionOpacity.value = withTiming(0.45, {
+      duration: 190,
+      easing: Easing.in(Easing.cubic),
+    });
+    return () => {
+      cancelAnimation(selectionTranslateX);
+      cancelAnimation(selectionScaleX);
+      cancelAnimation(selectionOpacity);
+    };
+  }, [selectedPlayer, reduceMotion, selectionOpacity, selectionScaleX, selectionTranslateX, showIncomingDetails]);
   useEffect(() => {
     if (!pendingDetailsAnimationRef.current || !displayedDetailsPlayer) return;
     pendingDetailsAnimationRef.current = false;
     selectionTranslateX.value = withTiming(0, {
-      duration: 220,
+      duration: 280,
       easing: Easing.out(Easing.cubic),
     });
-  }, [displayedDetailsPlayer, selectionTranslateX]);
+    selectionScaleX.value = withTiming(1, {
+      duration: 280,
+      easing: Easing.out(Easing.cubic),
+    });
+    selectionOpacity.value = withTiming(1, {
+      duration: 240,
+      easing: Easing.out(Easing.cubic),
+    });
+  }, [displayedDetailsPlayer, selectionOpacity, selectionScaleX, selectionTranslateX]);
   const detailsPlayer = displayedDetailsPlayer ?? selectedPlayer;
   const detailsPlayerSeasonId = detailsPlayer
     ? getPlayerStatsSeasonId(detailsPlayer, activeTeamId, savedTeams, seasons)
     : null;
   const detailsSlideStyle = useAnimatedStyle(() => ({
+    transformOrigin: 'left center',
+    opacity: selectionOpacity.value,
     transform: [{
       translateX: selectionTranslateX.value,
+    }, {
+      scaleX: selectionScaleX.value,
     }],
   }));
   const pickerWidthStyle = useAnimatedStyle(() => ({

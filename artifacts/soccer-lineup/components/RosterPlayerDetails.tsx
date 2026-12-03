@@ -99,13 +99,14 @@ export function RosterPlayerDetails({
         wide ? styles.detailsWide : null,
         { backgroundColor: colors.card, borderColor: colors.border },
         reflowStyle,
+        revealStyle,
       ]}
       onLayout={onLayout}
       testID={`roster-player-details-${player.id}`}
     >
       <View style={styles.detailsContentClip}>
         <Animated.View
-          style={[styles.detailsContent, compact ? styles.detailsContentCompact : null, revealStyle]}
+          style={[styles.detailsContent, compact ? styles.detailsContentCompact : null]}
           testID={`roster-player-details-content-${player.id}`}
         >
       {!compact ? (

@@ -638,19 +638,21 @@ async function runBrowserTest(origin) {
         'wide player category ratings stay inside their section on one row',
       );
       await clickTestId('player-card-roster-wide-bella');
-      await waitFor('previous selected-player details slide out to the left',
+      await waitFor('previous selected-player card compresses toward its left edge',
         `(() => {
-          const details = document.querySelector('[data-testid="roster-player-details-content-roster-wide-ace"]');
-          return !!details && new DOMMatrix(getComputedStyle(details).transform).m41 < -20;
+          const details = document.querySelector('[data-testid="roster-player-details-roster-wide-ace"]');
+          if (!details) return false;
+          const transform = new DOMMatrix(getComputedStyle(details).transform);
+          return transform.a < 0.7 && transform.a > 0 && Number.parseFloat(getComputedStyle(details).opacity) < 0.95;
         })()`);
       await waitFor('selecting a roster row updates player details without opening the editor',
         `!!document.querySelector('[data-testid="roster-player-details-roster-wide-bella"]') && !document.querySelector('[data-testid="editor-section-basic"]')`);
-      await waitFor('new selected-player details slide in from the right',
+      await waitFor('new selected-player card expands out from the left edge',
         `(() => {
-          const details = document.querySelector('[data-testid="roster-player-details-content-roster-wide-bella"]');
+          const details = document.querySelector('[data-testid="roster-player-details-roster-wide-bella"]');
           if (!details) return false;
           const transform = new DOMMatrix(getComputedStyle(details).transform);
-          return transform.m41 > 30;
+          return transform.a > 0 && transform.a < 0.7 && transform.m41 > 10;
         })()`);
       assert.equal(
         await evaluate(`!document.querySelector('[data-testid="roster-rating-summary-roster-wide-bella"]') &&
@@ -660,15 +662,15 @@ async function runBrowserTest(origin) {
       );
       assert.equal(
         await evaluate(`(() => {
-          const details = document.querySelector('[data-testid="roster-player-details-content-roster-wide-bella"]');
+          const details = document.querySelector('[data-testid="roster-player-details-roster-wide-bella"]');
           const transform = details ? new DOMMatrix(getComputedStyle(details).transform) : null;
           const opacity = Number.parseFloat(getComputedStyle(details).opacity);
           return !document.querySelector('[data-testid="roster-selection-connector"]') &&
-            !!transform && transform.m41 > 30 && opacity >= 0.99 &&
+            !!transform && transform.a > 0 && transform.a < 0.7 && transform.m41 > 10 &&
             !document.querySelector('[data-testid="roster-rating-summary-roster-wide-bella"]');
         })()`),
         true,
-        'selected-player details slide out, then slide in with the outer panel fixed',
+        'selected-player card compresses, then expands from the left without shifting its layout slot',
       );
       await clickTestId('player-card-roster-wide-reserve-12');
       await waitFor('selecting a player lower in the list updates the selected-player panel',
@@ -716,6 +718,11 @@ async function runBrowserTest(origin) {
       await clickTestId('player-card-roster-wide-bella');
       await waitFor('wide Roster returns to the selected test player',
         `!!document.querySelector('[data-testid="roster-player-details-roster-wide-bella"]')`);
+      await waitFor('selected-player card finishes expanding before layout checks',
+        `(() => {
+          const details = document.querySelector('[data-testid="roster-player-details-roster-wide-bella"]');
+          return !!details && new DOMMatrix(getComputedStyle(details).transform).a > 0.98;
+        })()`);
       assert.equal(
         await evaluate(`!document.querySelector('[data-testid="roster-controls"]')`),
         true,
