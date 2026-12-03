@@ -573,17 +573,10 @@ async function runBrowserTest(origin) {
         'selected wide roster player uses a prominent primary edge and tinted surface',
       );
       assert.equal(
-        await evaluate(`(() => {
-          const connector = document.querySelector('[data-testid="roster-selection-connector"]');
-          const selected = document.querySelector('[data-testid="player-card-container-roster-wide-ace"]')?.getBoundingClientRect();
-          const details = document.querySelector('[data-testid="roster-player-details-roster-wide-ace"]')?.getBoundingClientRect();
-          const rect = connector?.getBoundingClientRect();
-          return !!rect && !!selected && !!details && rect.width > 0 && rect.height > 0 &&
-            Math.abs((rect.top + rect.height / 2) - (selected.top + selected.height / 2)) < 2 &&
-            rect.right <= details.left + 1;
-        })()`),
+        await evaluate(`!document.querySelector('[data-testid="roster-selection-connector"]') &&
+          !document.querySelector('[data-testid="roster-selection-expansion"]')`),
         true,
-        'selection connector aligns the compact row with the selected profile pane',
+        'initial roster selection has no connector or selection animation',
       );
       assert.equal(
         await evaluate(`!document.querySelector('[data-testid="roster-player-picker-list"] [data-testid^="roster-details-"]') &&
@@ -619,6 +612,8 @@ async function runBrowserTest(origin) {
       await clickTestId('player-card-roster-wide-bella');
       await waitFor('selecting a roster row updates player details without opening the editor',
         `!!document.querySelector('[data-testid="roster-player-details-roster-wide-bella"]') && !document.querySelector('[data-testid="editor-section-basic"]')`);
+      await waitFor('intentional player selection starts a profile expansion reveal',
+        `!!document.querySelector('[data-testid="roster-selection-expansion"]')`);
       assert.equal(
         await evaluate(`!document.querySelector('[data-testid="roster-rating-summary-roster-wide-bella"]') &&
           !!document.querySelector('[data-testid="roster-rating-summary-roster-wide-ace"]')`),
@@ -627,14 +622,16 @@ async function runBrowserTest(origin) {
       );
       assert.equal(
         await evaluate(`(() => {
-          const connector = document.querySelector('[data-testid="roster-selection-connector"]')?.getBoundingClientRect();
-          const selected = document.querySelector('[data-testid="player-card-container-roster-wide-bella"]')?.getBoundingClientRect();
-          return !!connector && !!selected &&
-            Math.abs((connector.top + connector.height / 2) - (selected.top + selected.height / 2)) < 2 &&
+          const expansion = document.querySelector('[data-testid="roster-selection-expansion"]');
+          const rect = expansion?.getBoundingClientRect();
+          const details = document.querySelector('[data-testid="roster-player-details-roster-wide-bella"]');
+          const opacity = Number.parseFloat(getComputedStyle(details).opacity);
+          return !document.querySelector('[data-testid="roster-selection-connector"]') &&
+            !!rect && rect.width > 0 && rect.height > 0 && opacity >= 0.18 && opacity <= 1 &&
             !document.querySelector('[data-testid="roster-rating-summary-roster-wide-bella"]');
         })()`),
         true,
-        'selection connector follows the selected row while its summary stays compact',
+        'selection expands from the chosen compact row into the fading profile pane without a connector',
       );
       await clickTestId('player-card-roster-wide-reserve-12');
       await waitFor('selecting a player lower in the list updates the selected-player panel',
