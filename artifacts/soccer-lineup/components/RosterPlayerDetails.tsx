@@ -34,7 +34,7 @@ interface RosterPlayerDetailsProps {
   onTransfer: () => void;
   onShowStats?: () => void;
   onLayout?: (event: LayoutChangeEvent) => void;
-  revealStyle?: AnimatedStyle<ViewStyle>;
+  transitionStyle?: AnimatedStyle<ViewStyle>;
   reflowStyle?: AnimatedStyle<ViewStyle>;
 }
 
@@ -48,7 +48,7 @@ export function RosterPlayerDetails({
   onTransfer,
   onShowStats,
   onLayout,
-  revealStyle,
+  transitionStyle,
   reflowStyle,
 }: RosterPlayerDetailsProps) {
   const colors = useColors();
@@ -99,7 +99,7 @@ export function RosterPlayerDetails({
         wide ? styles.detailsWide : null,
         { backgroundColor: colors.card, borderColor: colors.border },
         reflowStyle,
-        revealStyle,
+        transitionStyle,
       ]}
       onLayout={onLayout}
       testID={`roster-player-details-${player.id}`}

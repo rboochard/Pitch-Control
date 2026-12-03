@@ -254,7 +254,7 @@ export default function RosterScreen() {
   const detailsPlayerSeasonId = detailsPlayer
     ? getPlayerStatsSeasonId(detailsPlayer, activeTeamId, savedTeams, seasons)
     : null;
-  const detailsSlideStyle = useAnimatedStyle(() => ({
+  const detailsTransitionStyle = useAnimatedStyle(() => ({
     transformOrigin: 'left center',
     opacity: selectionOpacity.value,
     transform: [{
@@ -771,7 +771,7 @@ export default function RosterScreen() {
                   includeRatings={includeRatings}
                   wide
                   reflowStyle={detailsWidthStyle}
-                  revealStyle={detailsSlideStyle}
+                  transitionStyle={detailsTransitionStyle}
                   onEdit={() => {
                     if (!detailsPlayer) return;
                     setEditingPlayer(detailsPlayer);
