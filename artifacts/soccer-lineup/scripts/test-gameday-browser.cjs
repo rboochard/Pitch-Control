@@ -347,16 +347,11 @@ async function captureRosterReflowSamples() {
       if (picker && details) {
         const pickerRect = picker.getBoundingClientRect();
         const detailsRect = details.getBoundingClientRect();
-        const transformX = (element) => {
-          const transform = getComputedStyle(element).transform;
-          return transform === 'none' ? 0 : new DOMMatrix(transform).m41;
-        };
         samples.push({
           pickerWidth: pickerRect.width,
+          detailsWidth: detailsRect.width,
           detailsLeft: detailsRect.left,
           detailsTop: detailsRect.top,
-          outerPickerTranslateX: transformX(picker),
-          outerDetailsTranslateX: transformX(details),
         });
       }
       if (now - startedAt < 340) requestAnimationFrame(sample);
@@ -567,7 +562,13 @@ async function runBrowserTest(origin) {
         const picker = document.querySelector('[data-testid="roster-player-picker-list"]')?.parentElement?.getBoundingClientRect();
         const details = document.querySelector('[data-testid="roster-player-details-roster-wide-ace"]')?.getBoundingClientRect();
         return workspace && picker && details
-          ? { workspaceWidth: workspace.width, pickerWidth: picker.width, detailsWidth: details.width }
+          ? {
+              workspaceWidth: workspace.width,
+              pickerWidth: picker.width,
+              detailsWidth: details.width,
+              detailsCssWidth: getComputedStyle(document.querySelector('[data-testid="roster-player-details-roster-wide-ace"]')).width,
+              detailsInlineWidth: document.querySelector('[data-testid="roster-player-details-roster-wide-ace"]').style.width,
+            }
           : null;
       })()`);
       assert.ok(wideRosterSplitMetrics &&
@@ -732,6 +733,7 @@ async function runBrowserTest(origin) {
         const details = document.querySelector('[data-testid^="roster-player-details-"]:not([data-testid*="-content-"])')?.getBoundingClientRect();
         return picker && details ? {
           pickerWidth: picker.width,
+          detailsWidth: details.width,
           detailsLeft: details.left,
           detailsTop: details.top,
         } : null;
@@ -769,14 +771,14 @@ async function runBrowserTest(origin) {
         (sortedRosterSplitMetrics.detailsLeft >= sortedRosterSplitMetrics.pickerRight - 1 ||
           sortedRosterSplitMetrics.detailsTop >= sortedRosterSplitMetrics.pickerBottom - 1),
       `expanded controls preserve useful picker and details widths (${JSON.stringify(sortedRosterSplitMetrics)})`);
-      assert.ok(closedRosterGeometry && openingRosterSamples.some(({ pickerWidth }) =>
+      assert.ok(closedRosterGeometry && openingRosterSamples.some(({ pickerWidth, detailsWidth, detailsLeft }) =>
         pickerWidth < closedRosterGeometry.pickerWidth - 2 &&
-        pickerWidth > sortedRosterSplitMetrics.pickerWidth + 2) &&
-        openingRosterSamples.some(({ outerPickerTranslateX, outerDetailsTranslateX }) =>
-          outerPickerTranslateX >= 18 && outerDetailsTranslateX >= 18) &&
-        new Set(openingRosterSamples.map(({ detailsLeft, detailsTop }) =>
-          `${Math.round(detailsLeft)}:${Math.round(detailsTop)}`)).size > 2,
-      `opening the left menu translates both outer roster cards while they reflow (${JSON.stringify({
+        pickerWidth > sortedRosterSplitMetrics.pickerWidth + 2 &&
+        detailsWidth < closedRosterGeometry.detailsWidth - 20 &&
+        detailsWidth > sortedRosterSplitMetrics.detailsWidth + 20 &&
+        detailsLeft > closedRosterGeometry.detailsLeft + 2 &&
+        detailsLeft < sortedRosterSplitMetrics.detailsLeft - 2),
+      `opening the left menu pushes and resizes both outer roster cards (${JSON.stringify({
         start: closedRosterGeometry,
         end: sortedRosterSplitMetrics,
         samples: openingRosterSamples.slice(0, 4),
@@ -803,18 +805,19 @@ async function runBrowserTest(origin) {
         const details = document.querySelector('[data-testid^="roster-player-details-"]:not([data-testid*="-content-"])')?.getBoundingClientRect();
         return picker && details ? {
           pickerWidth: picker.width,
+          detailsWidth: details.width,
           detailsLeft: details.left,
           detailsTop: details.top,
         } : null;
       })()`);
-      assert.ok(reopenedRosterGeometry && closingRosterSamples.some(({ pickerWidth }) =>
+      assert.ok(reopenedRosterGeometry && closingRosterSamples.some(({ pickerWidth, detailsWidth, detailsLeft }) =>
         pickerWidth > sortedRosterSplitMetrics.pickerWidth + 2 &&
-        pickerWidth < reopenedRosterGeometry.pickerWidth - 2) &&
-        closingRosterSamples.some(({ outerPickerTranslateX, outerDetailsTranslateX }) =>
-          outerPickerTranslateX <= -18 && outerDetailsTranslateX <= -18) &&
-        new Set(closingRosterSamples.map(({ detailsLeft, detailsTop }) =>
-          `${Math.round(detailsLeft)}:${Math.round(detailsTop)}`)).size > 2,
-      `closing the left menu translates both outer roster cards back while they reflow (${JSON.stringify({
+        pickerWidth < reopenedRosterGeometry.pickerWidth - 2 &&
+        detailsWidth > sortedRosterSplitMetrics.detailsWidth + 20 &&
+        detailsWidth < reopenedRosterGeometry.detailsWidth - 20 &&
+        detailsLeft < sortedRosterSplitMetrics.detailsLeft - 2 &&
+        detailsLeft > reopenedRosterGeometry.detailsLeft + 2),
+      `closing the left menu restores both outer roster cards (${JSON.stringify({
         start: sortedRosterSplitMetrics,
         end: reopenedRosterGeometry,
         samples: closingRosterSamples.slice(0, 4),
