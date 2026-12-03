@@ -586,10 +586,11 @@ async function runBrowserTest(origin) {
             cells.every((cell) => {
               const rect = cell.getBoundingClientRect();
               return rect.left >= grid.left && rect.right <= grid.right;
-            });
+            }) &&
+            cells.every((cell) => Math.abs(cell.getBoundingClientRect().top - cells[0].getBoundingClientRect().top) < 1);
         })()`),
         true,
-        'wide player category ratings stay inside their section',
+        'wide player category ratings stay inside their section on one row',
       );
       await clickTestId('player-card-roster-wide-bella');
       await waitFor('selecting a roster row updates player details without opening the editor',
