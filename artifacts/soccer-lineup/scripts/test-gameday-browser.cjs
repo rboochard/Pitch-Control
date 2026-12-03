@@ -576,7 +576,7 @@ async function runBrowserTest(origin) {
         await evaluate(`!document.querySelector('[data-testid="roster-selection-connector"]') &&
           !document.querySelector('[data-testid="roster-selection-expansion"]')`),
         true,
-        'initial roster selection has no connector or selection animation',
+        'initial roster selection has no connector or selection transition',
       );
       assert.equal(
         await evaluate(`!document.querySelector('[data-testid="roster-player-picker-list"] [data-testid^="roster-details-"]') &&
@@ -612,8 +612,13 @@ async function runBrowserTest(origin) {
       await clickTestId('player-card-roster-wide-bella');
       await waitFor('selecting a roster row updates player details without opening the editor',
         `!!document.querySelector('[data-testid="roster-player-details-roster-wide-bella"]') && !document.querySelector('[data-testid="editor-section-basic"]')`);
-      await waitFor('intentional player selection starts a profile expansion reveal',
-        `!!document.querySelector('[data-testid="roster-selection-expansion"]')`);
+      await waitFor('selected-player details slide in horizontally',
+        `(() => {
+          const details = document.querySelector('[data-testid="roster-player-details-content-roster-wide-bella"]');
+          if (!details) return false;
+          const transform = new DOMMatrix(getComputedStyle(details).transform);
+          return transform.m41 > 0.5 && Number.parseFloat(getComputedStyle(details).opacity) < 1;
+        })()`);
       assert.equal(
         await evaluate(`!document.querySelector('[data-testid="roster-rating-summary-roster-wide-bella"]') &&
           !!document.querySelector('[data-testid="roster-rating-summary-roster-wide-ace"]')`),
@@ -622,16 +627,15 @@ async function runBrowserTest(origin) {
       );
       assert.equal(
         await evaluate(`(() => {
-          const expansion = document.querySelector('[data-testid="roster-selection-expansion"]');
-          const rect = expansion?.getBoundingClientRect();
-          const details = document.querySelector('[data-testid="roster-player-details-roster-wide-bella"]');
+          const details = document.querySelector('[data-testid="roster-player-details-content-roster-wide-bella"]');
+          const transform = details ? new DOMMatrix(getComputedStyle(details).transform) : null;
           const opacity = Number.parseFloat(getComputedStyle(details).opacity);
           return !document.querySelector('[data-testid="roster-selection-connector"]') &&
-            !!rect && rect.width > 0 && rect.height > 0 && opacity >= 0.18 && opacity <= 1 &&
+            !!transform && transform.m41 > 0 && opacity >= 0.72 && opacity < 1 &&
             !document.querySelector('[data-testid="roster-rating-summary-roster-wide-bella"]');
         })()`),
         true,
-        'selection expands from the chosen compact row into the fading profile pane without a connector',
+        'selected-player details use a short horizontal slide and keep the picker compact',
       );
       await clickTestId('player-card-roster-wide-reserve-12');
       await waitFor('selecting a player lower in the list updates the selected-player panel',
@@ -731,6 +735,14 @@ async function runBrowserTest(origin) {
         true,
         'expanded controls do not duplicate the selected-player details',
       );
+      await clickTestId('player-card-roster-wide-reserve-12');
+      await waitFor('selecting a player with the left menu open keeps both panels working',
+        `!!document.querySelector('[data-testid="roster-player-details-roster-wide-reserve-12"]') &&
+          document.querySelector('[data-testid="roster-sort-toggle"]')?.getAttribute('aria-expanded') === 'true'`);
+      await clickTestId('player-card-roster-wide-bella');
+      await waitFor('selected-player details keep working after the left menu closes',
+        `!!document.querySelector('[data-testid="roster-player-details-roster-wide-bella"]') &&
+          document.querySelector('[data-testid="roster-sort-toggle"]')?.getAttribute('aria-expanded') === 'true'`);
       await clickTestId('roster-sort-toggle');
       await waitFor('wide Sort collapses back to the player view',
         `document.querySelector('[data-testid="roster-sort-toggle"]')?.getAttribute('aria-expanded') === 'false'`);

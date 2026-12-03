@@ -10,9 +10,8 @@ import {
   StyleSheet,
   View,
   useWindowDimensions,
-  type LayoutChangeEvent,
 } from 'react-native';
-import Animated, { cancelAnimation, interpolate, runOnJS, useAnimatedStyle, useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
+import { cancelAnimation, interpolate, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { AppPressable as Pressable, AppText as Text, AppTextInput as TextInput } from '@/components/AppControls';
 import { RosterPlayerIdentity } from '@/components/RosterPlayerIdentity';
 import { EmptyStateCard } from '@/components/EmptyStateCard';
@@ -100,22 +99,9 @@ export default function RosterScreen() {
   const [editorOpen, setEditorOpen] = useState(false);
   const [editingPlayer, setEditingPlayer] = useState<Player | null>(null);
   const [selectedPlayerId, setSelectedPlayerId] = useState<string | null>(null);
-  const [pickerFrame, setPickerFrame] = useState<{ x: number; y: number; width: number }>({ x: 0, y: 0, width: 0 });
-  const [rowFrames, setRowFrames] = useState<Record<string, { x: number; y: number; width: number; height: number }>>({});
-  const [pickerListFrame, setPickerListFrame] = useState({ x: 0, y: 0 });
-  const [detailsFrame, setDetailsFrame] = useState<{ x: number; y: number; width: number; height: number }>({ x: 0, y: 0, width: 0, height: 0 });
-  const [selectionRequest, setSelectionRequest] = useState<{
-    id: string;
-    from: { left: number; top: number; width: number; height: number };
-  } | null>(null);
-  const [selectionReveal, setSelectionReveal] = useState<{
-    id: string;
-    from: { left: number; top: number; width: number; height: number };
-    to: { left: number; top: number; width: number; height: number };
-  } | null>(null);
   const [reduceMotion, setReduceMotion] = useState(false);
   const selectionProgress = useSharedValue(1);
-  const workspaceWidth = useRef(0);
+  const hasObservedInitialSelection = useRef(false);
   const effectiveSortMode = includeRatings ? sortMode : 'name';
   const [transferringPlayer, setTransferringPlayer] = useState<Player | null>(null);
   const [transferNotice, setTransferNotice] = useState<{
@@ -178,47 +164,23 @@ export default function RosterScreen() {
   const selectedPlayerSeasonId = selectedPlayer
     ? getPlayerStatsSeasonId(selectedPlayer, activeTeamId, savedTeams, seasons)
     : null;
-  const detailsRevealStyle = useAnimatedStyle(() => ({
-    opacity: selectionReveal
-      ? interpolate(selectionProgress.value, [0, 1], [0.18, 1])
-      : 1,
-  }), [selectionReveal]);
+  const detailsSlideStyle = useAnimatedStyle(() => ({
+    opacity: interpolate(selectionProgress.value, [0, 1], [0.72, 1]),
+    transform: [{
+      translateX: interpolate(selectionProgress.value, [0, 1], [24, 0]),
+    }],
+  }));
   useEffect(() => {
     cancelAnimation(selectionProgress);
-    if (!selectionReveal || reduceMotion) {
+    if (!selectedPlayer || !hasObservedInitialSelection.current || reduceMotion) {
+      hasObservedInitialSelection.current = !!selectedPlayer;
       selectionProgress.value = 1;
-      if (selectionReveal) setSelectionReveal(null);
       return;
     }
     selectionProgress.value = 0;
-    selectionProgress.value = withTiming(1, { duration: 280 }, (finished) => {
-      if (finished) runOnJS(setSelectionReveal)(null);
-    });
+    selectionProgress.value = withTiming(1, { duration: 240 });
     return () => cancelAnimation(selectionProgress);
-  }, [selectionReveal, reduceMotion, selectionProgress]);
-  useEffect(() => {
-    if (!selectionRequest || selectionRequest.id !== selectedPlayer?.id) return;
-    const sideBySide = pickerFrame.width > 0 &&
-      detailsFrame.width > 0 &&
-      detailsFrame.height > 0 &&
-      Math.abs(detailsFrame.y - pickerFrame.y) < 1 &&
-      detailsFrame.x >= pickerFrame.x + pickerFrame.width - 1;
-    if (sideBySide && !reduceMotion) {
-      setSelectionReveal({
-        id: selectionRequest.id,
-        from: selectionRequest.from,
-        to: {
-          left: detailsFrame.x,
-          top: detailsFrame.y,
-          width: detailsFrame.width,
-          height: detailsFrame.height,
-        },
-      });
-    } else {
-      setSelectionReveal(null);
-    }
-    setSelectionRequest(null);
-  }, [selectionRequest, selectedPlayer?.id, pickerFrame, detailsFrame, reduceMotion]);
+  }, [selectedPlayer?.id, reduceMotion, selectionProgress]);
 
   const sortChoice = (
     label: string,
@@ -327,7 +289,6 @@ export default function RosterScreen() {
     player: Player,
     selectable = false,
     grid = false,
-    onSelectedRowLayout?: (event: LayoutChangeEvent) => void,
   ) => {
     const seasonId = getPlayerStatsSeasonId(player, activeTeamId, savedTeams, seasons);
     return (
@@ -342,25 +303,6 @@ export default function RosterScreen() {
         selected={selectable && selectedPlayer?.id === player.id}
         onPress={() => {
           if (selectable) {
-            if (selectedPlayer?.id !== player.id) {
-              const row = rowFrames[player.id];
-              const sideBySide = pickerFrame.width > 0 &&
-                Math.abs(detailsFrame.y - pickerFrame.y) < 1 &&
-                detailsFrame.x >= pickerFrame.x + pickerFrame.width - 1;
-              setSelectionReveal(null);
-              if (row && sideBySide && !reduceMotion) selectionProgress.value = 0;
-              setSelectionRequest(row && sideBySide && !reduceMotion
-                ? {
-                    id: player.id,
-                    from: {
-                      left: pickerFrame.x + pickerListFrame.x + row.x,
-                      top: pickerFrame.y + pickerListFrame.y + row.y,
-                      width: row.width,
-                      height: row.height,
-                    },
-                  }
-                : null);
-            }
             setSelectedPlayerId(player.id);
             return;
           }
@@ -368,7 +310,6 @@ export default function RosterScreen() {
           setEditorOpen(true);
         }}
         onTransfer={() => setTransferringPlayer(player)}
-        onSelectedRowLayout={onSelectedRowLayout}
         onShowStats={seasonId
           ? () => router.push({
               pathname: '/team/stats',
@@ -694,14 +635,6 @@ export default function RosterScreen() {
                   styles.rosterWorkspace,
                   activeTool ? styles.rosterWorkspaceToolExpanded : null,
                 ]}
-                onLayout={(event) => {
-                  const nextWidth = event.nativeEvent.layout.width;
-                  if (workspaceWidth.current > 0 && Math.abs(nextWidth - workspaceWidth.current) > 1) {
-                    setSelectionReveal(null);
-                    setSelectionRequest(null);
-                  }
-                  workspaceWidth.current = nextWidth;
-                }}
                 testID="roster-details-layout"
               >
                 {renderWideRosterToolsPane()}
@@ -711,10 +644,6 @@ export default function RosterScreen() {
                     activeTool ? styles.playerPickerPanelToolExpanded : null,
                     { backgroundColor: colors.card, borderColor: colors.border },
                   ]}
-                    onLayout={(event) => {
-                      const { x, y, width } = event.nativeEvent.layout;
-                      setPickerFrame({ x, y, width });
-                    }}
                 >
                   <View style={styles.playerPickerHeading}>
                     <Text style={[styles.playerPickerTitle, { color: colors.foreground }]}>Players</Text>
@@ -725,21 +654,8 @@ export default function RosterScreen() {
                   <View
                     style={styles.playerPickerList}
                     testID="roster-player-picker-list"
-                    onLayout={(event) => setPickerListFrame({
-                      x: event.nativeEvent.layout.x,
-                      y: event.nativeEvent.layout.y,
-                    })}
                   >
-                    {filteredPlayers.map((player) => renderPlayerCard(player, true, false, (event) =>
-                      setRowFrames((current) => ({
-                        ...current,
-                        [player.id]: {
-                          x: event.nativeEvent.layout.x,
-                          y: event.nativeEvent.layout.y,
-                          width: event.nativeEvent.layout.width,
-                          height: event.nativeEvent.layout.height,
-                        },
-                      }))))}
+                    {filteredPlayers.map((player) => renderPlayerCard(player, true, false))}
                   </View>
                 </View>
                 <RosterPlayerDetails
@@ -747,13 +663,7 @@ export default function RosterScreen() {
                   display={rosterDisplay}
                   includeRatings={includeRatings}
                   wide
-                  revealStyle={detailsRevealStyle}
-                  onLayout={(event) => setDetailsFrame({
-                    x: event.nativeEvent.layout.x,
-                    y: event.nativeEvent.layout.y,
-                    width: event.nativeEvent.layout.width,
-                    height: event.nativeEvent.layout.height,
-                  })}
+                  revealStyle={detailsSlideStyle}
                   onEdit={() => {
                     setEditingPlayer(selectedPlayer);
                     setEditorOpen(true);
@@ -774,13 +684,6 @@ export default function RosterScreen() {
                       }
                     : undefined}
                 />
-                {selectionReveal?.id === selectedPlayer.id ? (
-                  <RosterSelectionExpansion
-                    from={selectionReveal.from}
-                    to={selectionReveal.to}
-                    progress={selectionProgress}
-                  />
-                ) : null}
               </View>
             ) : wideWorkspace ? (
               <View style={styles.rosterGridWorkspace}>
@@ -889,7 +792,6 @@ function PlayerCard({
   onPress,
   onTransfer,
   onShowStats,
-  onSelectedRowLayout,
 }: {
   player: Player;
   display: RosterDisplay;
@@ -901,7 +803,6 @@ function PlayerCard({
   onPress: () => void;
   onTransfer: () => void;
   onShowStats?: () => void;
-  onSelectedRowLayout?: (event: LayoutChangeEvent) => void;
 }) {
   const colors = useColors();
   const compactCardStyle = useCompactCardStyle();
@@ -948,7 +849,6 @@ function PlayerCard({
           backgroundColor: colors.primarySoft,
         } : null,
       ]}
-      onLayout={onSelectedRowLayout}
       testID={`player-card-container-${player.id}`}
     >
       <View style={styles.playerTopRow}>
@@ -1217,46 +1117,4 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   noResultsText: { fontSize: 12 },
-  selectionExpansionSurface: {
-    position: 'absolute',
-    zIndex: 4,
-    pointerEvents: 'none',
-    borderWidth: 1.5,
-  },
 });
-
-function RosterSelectionExpansion({
-  from,
-  to,
-  progress,
-}: {
-  from: { left: number; top: number; width: number; height: number };
-  to: { left: number; top: number; width: number; height: number };
-  progress: SharedValue<number>;
-}) {
-  const colors = useColors();
-  const expansionStyle = useAnimatedStyle(() => {
-    const amount = progress.value;
-    return {
-      left: interpolate(amount, [0, 1], [from.left, to.left]),
-      top: interpolate(amount, [0, 1], [from.top, to.top]),
-      width: interpolate(amount, [0, 1], [from.width, to.width]),
-      height: interpolate(amount, [0, 1], [from.height, to.height]),
-      borderRadius: interpolate(amount, [0, 1], [12, 16]),
-      opacity: 1 - amount,
-    };
-  }, [from, to]);
-
-  return (
-    <Animated.View
-      accessible={false}
-      pointerEvents="none"
-      style={[
-        styles.selectionExpansionSurface,
-        { backgroundColor: colors.primarySoft, borderColor: colors.primary },
-        expansionStyle,
-      ]}
-      testID="roster-selection-expansion"
-    />
-  );
-}

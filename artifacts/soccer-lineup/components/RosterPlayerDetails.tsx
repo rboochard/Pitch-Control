@@ -90,17 +90,21 @@ export function RosterPlayerDetails({
   );
 
   return (
-    <Animated.View
+    <View
       style={[
         styles.details,
         compact ? styles.detailsCompact : null,
         wide ? styles.detailsWide : null,
         { backgroundColor: colors.card, borderColor: colors.border },
-        revealStyle,
       ]}
       onLayout={onLayout}
       testID={`roster-player-details-${player.id}`}
     >
+      <View style={styles.detailsContentClip}>
+        <Animated.View
+          style={[styles.detailsContent, compact ? styles.detailsContentCompact : null, revealStyle]}
+          testID={`roster-player-details-content-${player.id}`}
+        >
       {!compact ? (
         <View
           style={[styles.profileHeader, { backgroundColor: colors.card, borderColor: colors.border }]}
@@ -214,17 +218,22 @@ export function RosterPlayerDetails({
           </Pressable>
         ) : null}
       </View>
-    </Animated.View>
+        </Animated.View>
+      </View>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  details: { flex: 1, borderWidth: 1, borderRadius: 16, padding: 14, gap: 14, minWidth: 0 },
+  details: { flex: 1, borderWidth: 1, borderRadius: 16, padding: 14, minWidth: 0 },
+  detailsContentClip: { minWidth: 0, alignSelf: 'stretch', overflow: 'hidden' },
+  detailsContent: { minWidth: 0, gap: 14 },
   detailsWide: {
     minWidth: 280,
     ...(Platform.OS === 'web' ? { position: 'sticky' as 'relative', top: 16, alignSelf: 'flex-start', zIndex: 1 } : {}),
   },
-  detailsCompact: { padding: 10, borderRadius: 12, gap: 10 },
+  detailsCompact: { padding: 10, borderRadius: 12 },
+  detailsContentCompact: { gap: 10 },
   profileHeader: { width: '100%', minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1, borderRadius: 13, padding: 10, overflow: 'hidden' },
   jerseyBadge: { width: 60, minHeight: 60, flexShrink: 0, borderRadius: 12, alignItems: 'center', justifyContent: 'center', gap: 2 },
   jerseyNumber: { fontSize: 22, lineHeight: 25, fontWeight: TEXT_WEIGHT.heavy },
