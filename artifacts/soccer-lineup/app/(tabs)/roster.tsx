@@ -189,10 +189,13 @@ export default function RosterScreen() {
     const progress = pickerWidthProgress.value;
     const paneWidth = interpolate(progress, [0, 1], [44, expandedToolPaneWidth]);
     const pickerWidth = availableWorkspaceWidth * interpolate(progress, [0, 1], [0.42, 0.33]);
-    const detailsWidth = availableWorkspaceWidth - paneWidth - pickerWidth - 24;
+    const detailsWidth = availableWorkspaceWidth - paneWidth - pickerWidth - 26;
+    const needsOwnRow = detailsWidth < 280;
     return {
-      flex: 0,
-      width: detailsWidth >= 280 ? detailsWidth : '100%',
+      flexGrow: 0,
+      flexShrink: 0,
+      flexBasis: needsOwnRow ? '100%' : detailsWidth,
+      width: needsOwnRow ? '100%' : detailsWidth,
     };
   }, [availableWorkspaceWidth, expandedToolPaneWidth]);
   useEffect(() => {
@@ -524,6 +527,7 @@ export default function RosterScreen() {
   const renderWideRosterToolsPane = () => (
     <ProgressiveControlPane
       expanded={activeTool !== null}
+        expansionProgress={pickerWidthProgress}
       style={styles.rosterToolsPane}
       testID="roster-tools-pane"
     >

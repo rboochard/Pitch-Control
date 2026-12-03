@@ -566,8 +566,6 @@ async function runBrowserTest(origin) {
               workspaceWidth: workspace.width,
               pickerWidth: picker.width,
               detailsWidth: details.width,
-              detailsCssWidth: getComputedStyle(document.querySelector('[data-testid="roster-player-details-roster-wide-ace"]')).width,
-              detailsInlineWidth: document.querySelector('[data-testid="roster-player-details-roster-wide-ace"]').style.width,
             }
           : null;
       })()`);
