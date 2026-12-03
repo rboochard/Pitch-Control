@@ -4,12 +4,15 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import {
   ActivityIndicator,
+  AccessibilityInfo,
   Platform,
   ScrollView,
   StyleSheet,
   View,
   useWindowDimensions,
+  type LayoutChangeEvent,
 } from 'react-native';
+import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { AppPressable as Pressable, AppText as Text, AppTextInput as TextInput } from '@/components/AppControls';
 import { RosterPlayerIdentity } from '@/components/RosterPlayerIdentity';
 import { EmptyStateCard } from '@/components/EmptyStateCard';
@@ -97,6 +100,10 @@ export default function RosterScreen() {
   const [editorOpen, setEditorOpen] = useState(false);
   const [editingPlayer, setEditingPlayer] = useState<Player | null>(null);
   const [selectedPlayerId, setSelectedPlayerId] = useState<string | null>(null);
+  const [pickerFrame, setPickerFrame] = useState<{ x: number; y: number; width: number }>({ x: 0, y: 0, width: 0 });
+  const [pickerListTop, setPickerListTop] = useState(0);
+  const [rowFrames, setRowFrames] = useState<Record<string, { y: number; height: number }>>({});
+  const [detailsFrame, setDetailsFrame] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
   const effectiveSortMode = includeRatings ? sortMode : 'name';
   const [transferringPlayer, setTransferringPlayer] = useState<Player | null>(null);
   const [transferNotice, setTransferNotice] = useState<{
@@ -139,6 +146,17 @@ export default function RosterScreen() {
   const selectedPlayer = filteredPlayers.find((player) => player.id === selectedPlayerId) ?? filteredPlayers[0] ?? null;
   const selectedPlayerSeasonId = selectedPlayer
     ? getPlayerStatsSeasonId(selectedPlayer, activeTeamId, savedTeams, seasons)
+    : null;
+  const selectedRowFrame = selectedPlayer ? rowFrames[selectedPlayer.id] : undefined;
+  const selectionConnector = pickerFrame.width > 0 &&
+    selectedRowFrame?.height &&
+    detailsFrame.x > 0 &&
+    Math.abs(detailsFrame.y - pickerFrame.y) < 1
+    ? {
+        left: pickerFrame.x + pickerFrame.width - 10,
+        top: pickerFrame.y + pickerListTop + selectedRowFrame.y + selectedRowFrame.height / 2,
+        width: Math.max(0, detailsFrame.x - (pickerFrame.x + pickerFrame.width - 10)),
+      }
     : null;
 
   const sortChoice = (
@@ -244,7 +262,12 @@ export default function RosterScreen() {
   const detailsLayout = wideWorkspace && rosterDisplay.wideViewMode === 'details';
   const gridLayout = wideWorkspace && rosterDisplay.wideViewMode === 'grid';
   const responsiveGrid = gridLayout || (!wideWorkspace && rosterColumnCount > 1);
-  const renderPlayerCard = (player: Player, selectable = false, grid = false) => {
+  const renderPlayerCard = (
+    player: Player,
+    selectable = false,
+    grid = false,
+    onSelectedRowLayout?: (event: LayoutChangeEvent) => void,
+  ) => {
     const seasonId = getPlayerStatsSeasonId(player, activeTeamId, savedTeams, seasons);
     return (
       <PlayerCard
@@ -265,6 +288,7 @@ export default function RosterScreen() {
           setEditorOpen(true);
         }}
         onTransfer={() => setTransferringPlayer(player)}
+        onSelectedRowLayout={onSelectedRowLayout}
         onShowStats={seasonId
           ? () => router.push({
               pathname: '/team/stats',
@@ -599,6 +623,10 @@ export default function RosterScreen() {
                     activeTool ? styles.playerPickerPanelToolExpanded : null,
                     { backgroundColor: colors.card, borderColor: colors.border },
                   ]}
+                    onLayout={(event) => {
+                      const { x, y, width } = event.nativeEvent.layout;
+                      setPickerFrame({ x, y, width });
+                    }}
                 >
                   <View style={styles.playerPickerHeading}>
                     <Text style={[styles.playerPickerTitle, { color: colors.foreground }]}>Players</Text>
@@ -606,8 +634,19 @@ export default function RosterScreen() {
                       {filteredPlayers.length}
                     </Text>
                   </View>
-                  <View style={styles.playerPickerList} testID="roster-player-picker-list">
-                    {filteredPlayers.map((player) => renderPlayerCard(player, true))}
+                  <View
+                    style={styles.playerPickerList}
+                    testID="roster-player-picker-list"
+                    onLayout={(event) => setPickerListTop(event.nativeEvent.layout.y)}
+                  >
+                    {filteredPlayers.map((player) => renderPlayerCard(player, true, false, (event) =>
+                      setRowFrames((current) => ({
+                        ...current,
+                        [player.id]: {
+                          y: event.nativeEvent.layout.y,
+                          height: event.nativeEvent.layout.height,
+                        },
+                      }))))}
                   </View>
                 </View>
                 <RosterPlayerDetails
@@ -615,6 +654,10 @@ export default function RosterScreen() {
                   display={rosterDisplay}
                   includeRatings={includeRatings}
                   wide
+                  onLayout={(event) => setDetailsFrame({
+                    x: event.nativeEvent.layout.x,
+                    y: event.nativeEvent.layout.y,
+                  })}
                   onEdit={() => {
                     setEditingPlayer(selectedPlayer);
                     setEditorOpen(true);
@@ -635,6 +678,9 @@ export default function RosterScreen() {
                       }
                     : undefined}
                 />
+                {selectionConnector && selectionConnector.width > 0
+                  ? <RosterSelectionConnector geometry={selectionConnector} selectionId={selectedPlayer.id} />
+                  : null}
               </View>
             ) : wideWorkspace ? (
               <View style={styles.rosterGridWorkspace}>
@@ -743,6 +789,7 @@ function PlayerCard({
   onPress,
   onTransfer,
   onShowStats,
+  onSelectedRowLayout,
 }: {
   player: Player;
   display: RosterDisplay;
@@ -754,6 +801,7 @@ function PlayerCard({
   onPress: () => void;
   onTransfer: () => void;
   onShowStats?: () => void;
+  onSelectedRowLayout?: (event: LayoutChangeEvent) => void;
 }) {
   const colors = useColors();
   const compactCardStyle = useCompactCardStyle();
@@ -794,8 +842,13 @@ function PlayerCard({
         compact ? { paddingHorizontal: 11 * interfaceScale } : null,
         contentCardPalette(colors),
         selected ? styles.playerCardSelected : null,
-        selected ? { borderColor: colors.border, borderLeftColor: colors.primary, backgroundColor: colors.card } : null,
+        selected ? {
+          borderColor: colors.primary,
+          borderLeftColor: colors.primary,
+          backgroundColor: colors.primarySoft,
+        } : null,
       ]}
+      onLayout={onSelectedRowLayout}
       testID={`player-card-container-${player.id}`}
     >
       <View style={styles.playerTopRow}>
@@ -1004,7 +1057,7 @@ const styles = StyleSheet.create({
   loading: { alignItems: 'center', justifyContent: 'center', gap: 10, padding: 50 },
   loadingText: { fontSize: 12 },
   rosterToolsPane: { minWidth: 0, maxWidth: 420, flexShrink: 0 },
-  rosterWorkspace: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start', gap: 12 },
+  rosterWorkspace: { position: 'relative', flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start', gap: 12 },
   rosterWorkspaceToolExpanded: { columnGap: 12, rowGap: 12 },
   rosterGridWorkspace: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
   rosterGridList: { flex: 1, minWidth: 0 },
@@ -1023,7 +1076,7 @@ const styles = StyleSheet.create({
     paddingVertical: 5,
     gap: 4,
   },
-  playerCardSelected: { borderLeftWidth: 3 },
+  playerCardSelected: { borderWidth: 1.5, borderLeftWidth: 4 },
   playerCardWide: { width: '48.8%' },
   playerTopRow: { flexDirection: 'row', alignItems: 'center' },
   playerSummary: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 8 },
@@ -1064,4 +1117,72 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   noResultsText: { fontSize: 12 },
+  selectionConnector: {
+    position: 'absolute',
+    height: 2,
+    borderRadius: 2,
+    zIndex: 3,
+    pointerEvents: 'none',
+  },
 });
+
+function RosterSelectionConnector({
+  geometry,
+  selectionId,
+}: {
+  geometry: { left: number; top: number; width: number };
+  selectionId: string;
+}) {
+  const [reduceMotion, setReduceMotion] = useState(false);
+  const colors = useColors();
+  const progress = useSharedValue(1);
+
+  useEffect(() => {
+    let mounted = true;
+    let subscription: ReturnType<typeof AccessibilityInfo.addEventListener> | undefined;
+    try {
+      AccessibilityInfo.isReduceMotionEnabled()
+        .then((enabled) => {
+          if (mounted) setReduceMotion(enabled);
+        })
+        .catch(() => undefined);
+      subscription = AccessibilityInfo.addEventListener('reduceMotionChanged', setReduceMotion);
+    } catch {
+      setReduceMotion(true);
+    }
+    return () => {
+      mounted = false;
+      subscription?.remove();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (reduceMotion) {
+      progress.value = 1;
+      return;
+    }
+    progress.value = 0;
+    progress.value = withTiming(1, { duration: 180 });
+  }, [selectionId, reduceMotion, progress]);
+
+  const connectorStyle = useAnimatedStyle(() => ({
+    opacity: reduceMotion ? 1 : progress.value,
+    width: geometry.width * (reduceMotion ? 1 : progress.value),
+  }), [geometry.width, reduceMotion]);
+
+  return (
+    <Animated.View
+      style={[
+        styles.selectionConnector,
+        {
+          left: geometry.left,
+          top: geometry.top - 1,
+          width: geometry.width,
+          backgroundColor: colors.primary,
+        },
+        connectorStyle,
+      ]}
+      testID="roster-selection-connector"
+    />
+  );
+}

@@ -1,6 +1,6 @@
 import { Feather } from '@expo/vector-icons';
 import React from 'react';
-import { Platform, StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import { AppPressable as Pressable, AppText as Text } from '@/components/AppControls';
 import { ROSTER_RATING_GROUPS, rosterPlayerName, type RosterDisplay } from '@/data/rosterDisplay';
 import {
@@ -32,6 +32,7 @@ interface RosterPlayerDetailsProps {
   onEdit: () => void;
   onTransfer: () => void;
   onShowStats?: () => void;
+  onLayout?: (event: LayoutChangeEvent) => void;
 }
 
 export function RosterPlayerDetails({
@@ -43,6 +44,7 @@ export function RosterPlayerDetails({
   onEdit,
   onTransfer,
   onShowStats,
+  onLayout,
 }: RosterPlayerDetailsProps) {
   const colors = useColors();
   const overall = getOverallRating(player);
@@ -92,6 +94,7 @@ export function RosterPlayerDetails({
         wide ? styles.detailsWide : null,
         { backgroundColor: colors.card, borderColor: colors.border },
       ]}
+      onLayout={onLayout}
       testID={`roster-player-details-${player.id}`}
     >
       {!compact ? (

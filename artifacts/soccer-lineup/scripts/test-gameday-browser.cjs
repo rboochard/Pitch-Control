@@ -561,13 +561,29 @@ async function runBrowserTest(origin) {
       assert.equal(
         await evaluate(`(() => {
           const card = document.querySelector('[data-testid="player-card-container-roster-wide-ace"]');
-          if (!card) return false;
+          const unselected = document.querySelector('[data-testid="player-card-container-roster-wide-bella"]');
+          if (!card || !unselected) return false;
           const style = getComputedStyle(card);
-          return style.borderLeftWidth === '3px' &&
-            style.borderLeftColor !== style.borderRightColor;
+          const unselectedStyle = getComputedStyle(unselected);
+          return style.borderLeftWidth === '4px' &&
+            style.borderColor !== unselectedStyle.borderColor &&
+            style.backgroundColor !== unselectedStyle.backgroundColor;
         })()`),
         true,
-        'selected wide roster player uses a slim primary-color edge accent',
+        'selected wide roster player uses a prominent primary edge and tinted surface',
+      );
+      assert.equal(
+        await evaluate(`(() => {
+          const connector = document.querySelector('[data-testid="roster-selection-connector"]');
+          const selected = document.querySelector('[data-testid="player-card-container-roster-wide-ace"]')?.getBoundingClientRect();
+          const details = document.querySelector('[data-testid="roster-player-details-roster-wide-ace"]')?.getBoundingClientRect();
+          const rect = connector?.getBoundingClientRect();
+          return !!rect && !!selected && !!details && rect.width > 0 && rect.height > 0 &&
+            Math.abs((rect.top + rect.height / 2) - (selected.top + selected.height / 2)) < 2 &&
+            rect.right <= details.left + 1;
+        })()`),
+        true,
+        'selection connector aligns the compact row with the selected profile pane',
       );
       assert.equal(
         await evaluate(`!document.querySelector('[data-testid="roster-player-picker-list"] [data-testid^="roster-details-"]') &&
@@ -608,6 +624,17 @@ async function runBrowserTest(origin) {
           !!document.querySelector('[data-testid="roster-rating-summary-roster-wide-ace"]')`),
         true,
         'the compact summary follows the selected player',
+      );
+      assert.equal(
+        await evaluate(`(() => {
+          const connector = document.querySelector('[data-testid="roster-selection-connector"]')?.getBoundingClientRect();
+          const selected = document.querySelector('[data-testid="player-card-container-roster-wide-bella"]')?.getBoundingClientRect();
+          return !!connector && !!selected &&
+            Math.abs((connector.top + connector.height / 2) - (selected.top + selected.height / 2)) < 2 &&
+            !document.querySelector('[data-testid="roster-rating-summary-roster-wide-bella"]');
+        })()`),
+        true,
+        'selection connector follows the selected row while its summary stays compact',
       );
       await clickTestId('player-card-roster-wide-reserve-12');
       await waitFor('selecting a player lower in the list updates the selected-player panel',
