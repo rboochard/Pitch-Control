@@ -75,7 +75,7 @@ export function RosterPlayerDetails({
 
   const section = (title: string, children: React.ReactNode, testID: string) => (
     <View
-      style={[styles.section, { backgroundColor: colors.secondary, borderColor: colors.border }]}
+      style={[styles.section, { backgroundColor: colors.muted, borderColor: colors.border }]}
       key={testID}
       testID={testID}
     >
@@ -96,7 +96,7 @@ export function RosterPlayerDetails({
     >
       {!compact ? (
         <View
-          style={[styles.profileHeader, { backgroundColor: colors.secondary, borderColor: colors.border }]}
+          style={[styles.profileHeader, { backgroundColor: colors.card, borderColor: colors.border }]}
           testID={`roster-profile-header-${player.id}`}
         >
           <View style={[styles.jerseyBadge, { backgroundColor: colors.primarySoft }]}>

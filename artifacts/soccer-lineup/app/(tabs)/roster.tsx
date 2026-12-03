@@ -791,7 +791,7 @@ function PlayerCard({
         compact ? { paddingHorizontal: 11 * interfaceScale } : null,
         contentCardPalette(colors),
         selected ? styles.playerCardSelected : null,
-        selected ? { borderColor: colors.primary, backgroundColor: colors.secondary } : null,
+        selected ? { borderColor: colors.border, borderLeftColor: colors.primary, backgroundColor: colors.card } : null,
       ]}
       testID={`player-card-container-${player.id}`}
     >
@@ -1020,7 +1020,7 @@ const styles = StyleSheet.create({
     paddingVertical: 5,
     gap: 4,
   },
-  playerCardSelected: { borderWidth: 1.5 },
+  playerCardSelected: { borderLeftWidth: 3 },
   playerCardWide: { width: '48.8%' },
   playerTopRow: { flexDirection: 'row', alignItems: 'center' },
   playerSummary: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 8 },

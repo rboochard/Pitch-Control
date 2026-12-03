@@ -551,6 +551,17 @@ async function runBrowserTest(origin) {
         'wide Roster selects the first sorted player by default',
       );
       assert.equal(
+        await evaluate(`(() => {
+          const card = document.querySelector('[data-testid="player-card-container-roster-wide-ace"]');
+          if (!card) return false;
+          const style = getComputedStyle(card);
+          return style.borderLeftWidth === '3px' &&
+            style.borderLeftColor !== style.borderRightColor;
+        })()`),
+        true,
+        'selected wide roster player uses a slim primary-color edge accent',
+      );
+      assert.equal(
         await evaluate(`!document.querySelector('[data-testid="roster-player-picker-list"] [data-testid^="roster-details-"]') &&
           !document.querySelector('[data-testid="roster-player-picker-list"] [data-testid^="expand-player-"]')`),
         true,
