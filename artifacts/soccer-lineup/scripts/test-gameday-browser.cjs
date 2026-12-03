@@ -638,14 +638,19 @@ async function runBrowserTest(origin) {
         'wide player category ratings stay inside their section on one row',
       );
       await clickTestId('player-card-roster-wide-bella');
+      await waitFor('previous selected-player details slide out to the left',
+        `(() => {
+          const details = document.querySelector('[data-testid="roster-player-details-content-roster-wide-ace"]');
+          return !!details && new DOMMatrix(getComputedStyle(details).transform).m41 < -20;
+        })()`);
       await waitFor('selecting a roster row updates player details without opening the editor',
         `!!document.querySelector('[data-testid="roster-player-details-roster-wide-bella"]') && !document.querySelector('[data-testid="editor-section-basic"]')`);
-      await waitFor('selected-player details slide in horizontally',
+      await waitFor('new selected-player details slide in from the right',
         `(() => {
           const details = document.querySelector('[data-testid="roster-player-details-content-roster-wide-bella"]');
           if (!details) return false;
           const transform = new DOMMatrix(getComputedStyle(details).transform);
-          return transform.m41 > 0.5 && Number.parseFloat(getComputedStyle(details).opacity) < 1;
+          return transform.m41 > 30;
         })()`);
       assert.equal(
         await evaluate(`!document.querySelector('[data-testid="roster-rating-summary-roster-wide-bella"]') &&
@@ -659,11 +664,11 @@ async function runBrowserTest(origin) {
           const transform = details ? new DOMMatrix(getComputedStyle(details).transform) : null;
           const opacity = Number.parseFloat(getComputedStyle(details).opacity);
           return !document.querySelector('[data-testid="roster-selection-connector"]') &&
-            !!transform && transform.m41 > 0 && opacity >= 0.72 && opacity < 1 &&
+            !!transform && transform.m41 > 30 && opacity >= 0.99 &&
             !document.querySelector('[data-testid="roster-rating-summary-roster-wide-bella"]');
         })()`),
         true,
-        'selected-player details use a short horizontal slide and keep the picker compact',
+        'selected-player details slide out, then slide in with the outer panel fixed',
       );
       await clickTestId('player-card-roster-wide-reserve-12');
       await waitFor('selecting a player lower in the list updates the selected-player panel',

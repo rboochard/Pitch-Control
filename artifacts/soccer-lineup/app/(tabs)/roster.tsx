@@ -1,6 +1,6 @@
 import { Feather } from '@expo/vector-icons';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import {
   ActivityIndicator,
@@ -13,7 +13,9 @@ import {
 } from 'react-native';
 import Animated, {
   cancelAnimation,
+  Easing,
   interpolate,
+  runOnJS,
   useAnimatedStyle,
   useSharedValue,
   withTiming,
@@ -105,10 +107,12 @@ export default function RosterScreen() {
   const [editorOpen, setEditorOpen] = useState(false);
   const [editingPlayer, setEditingPlayer] = useState<Player | null>(null);
   const [selectedPlayerId, setSelectedPlayerId] = useState<string | null>(null);
+  const [displayedDetailsPlayer, setDisplayedDetailsPlayer] = useState<Player | null>(null);
   const [reduceMotion, setReduceMotion] = useState(false);
-  const selectionProgress = useSharedValue(1);
+  const selectionTranslateX = useSharedValue(0);
   const pickerWidthProgress = useSharedValue(0);
-  const hasObservedInitialSelection = useRef(false);
+  const displayedDetailsPlayerRef = useRef<Player | null>(null);
+  const pendingDetailsAnimationRef = useRef(false);
   const availableWorkspaceWidth = Math.max(0, Math.min(viewportWidth, MAX_SCREEN_CONTENT_WIDTH) - 32);
   const expandedToolPaneWidth = Math.min(
     420,
@@ -173,13 +177,56 @@ export default function RosterScreen() {
     ? `${nameField === 'firstName' ? 'First name' : 'Last name'} · ${nameDirection === 'asc' ? 'A–Z' : 'Z–A'}`
     : `${CATEGORY_LABELS[sortCategory]} · ${selectedMetricLabel} · ${ratingDirection === 'desc' ? 'High to low' : 'Low to high'}`;
   const selectedPlayer = filteredPlayers.find((player) => player.id === selectedPlayerId) ?? filteredPlayers[0] ?? null;
-  const selectedPlayerSeasonId = selectedPlayer
-    ? getPlayerStatsSeasonId(selectedPlayer, activeTeamId, savedTeams, seasons)
+  const showIncomingDetails = useCallback((player: Player) => {
+    displayedDetailsPlayerRef.current = player;
+    pendingDetailsAnimationRef.current = true;
+    selectionTranslateX.value = 96;
+    setDisplayedDetailsPlayer(player);
+  }, [selectionTranslateX]);
+  useEffect(() => {
+    if (!selectedPlayer) {
+      cancelAnimation(selectionTranslateX);
+      displayedDetailsPlayerRef.current = null;
+      pendingDetailsAnimationRef.current = false;
+      setDisplayedDetailsPlayer(null);
+      selectionTranslateX.value = 0;
+      return;
+    }
+
+    const currentPlayer = displayedDetailsPlayerRef.current;
+    if (!currentPlayer || currentPlayer.id === selectedPlayer.id || reduceMotion) {
+      cancelAnimation(selectionTranslateX);
+      displayedDetailsPlayerRef.current = selectedPlayer;
+      pendingDetailsAnimationRef.current = false;
+      setDisplayedDetailsPlayer(selectedPlayer);
+      selectionTranslateX.value = 0;
+      return;
+    }
+
+    cancelAnimation(selectionTranslateX);
+    selectionTranslateX.value = withTiming(-96, {
+      duration: 160,
+      easing: Easing.in(Easing.cubic),
+    }, (finished) => {
+      if (finished) runOnJS(showIncomingDetails)(selectedPlayer);
+    });
+    return () => cancelAnimation(selectionTranslateX);
+  }, [selectedPlayer, reduceMotion, selectionTranslateX, showIncomingDetails]);
+  useEffect(() => {
+    if (!pendingDetailsAnimationRef.current || !displayedDetailsPlayer) return;
+    pendingDetailsAnimationRef.current = false;
+    selectionTranslateX.value = withTiming(0, {
+      duration: 220,
+      easing: Easing.out(Easing.cubic),
+    });
+  }, [displayedDetailsPlayer, selectionTranslateX]);
+  const detailsPlayer = displayedDetailsPlayer ?? selectedPlayer;
+  const detailsPlayerSeasonId = detailsPlayer
+    ? getPlayerStatsSeasonId(detailsPlayer, activeTeamId, savedTeams, seasons)
     : null;
   const detailsSlideStyle = useAnimatedStyle(() => ({
-    opacity: interpolate(selectionProgress.value, [0, 1], [0.72, 1]),
     transform: [{
-      translateX: interpolate(selectionProgress.value, [0, 1], [24, 0]),
+      translateX: selectionTranslateX.value,
     }],
   }));
   const pickerWidthStyle = useAnimatedStyle(() => ({
@@ -207,18 +254,6 @@ export default function RosterScreen() {
     pickerWidthProgress.value = withTiming(activeTool ? 1 : 0, { duration: 250 });
     return () => cancelAnimation(pickerWidthProgress);
   }, [activeTool, pickerWidthProgress, reduceMotion]);
-  useEffect(() => {
-    cancelAnimation(selectionProgress);
-    if (!selectedPlayer || !hasObservedInitialSelection.current || reduceMotion) {
-      hasObservedInitialSelection.current = !!selectedPlayer;
-      selectionProgress.value = 1;
-      return;
-    }
-    selectionProgress.value = 0;
-    selectionProgress.value = withTiming(1, { duration: 240 });
-    return () => cancelAnimation(selectionProgress);
-  }, [selectedPlayer?.id, reduceMotion, selectionProgress]);
-
   const sortChoice = (
     label: string,
     selected: boolean,
@@ -697,24 +732,27 @@ export default function RosterScreen() {
                   </View>
                 </Animated.View>
                 <RosterPlayerDetails
-                  player={selectedPlayer}
+                  player={detailsPlayer ?? selectedPlayer}
                   display={rosterDisplay}
                   includeRatings={includeRatings}
                   wide
                   reflowStyle={detailsWidthStyle}
                   revealStyle={detailsSlideStyle}
                   onEdit={() => {
-                    setEditingPlayer(selectedPlayer);
+                    if (!detailsPlayer) return;
+                    setEditingPlayer(detailsPlayer);
                     setEditorOpen(true);
                   }}
-                  onTransfer={() => setTransferringPlayer(selectedPlayer)}
-                  onShowStats={selectedPlayerSeasonId
+                  onTransfer={() => {
+                    if (detailsPlayer) setTransferringPlayer(detailsPlayer);
+                  }}
+                  onShowStats={detailsPlayerSeasonId
                     ? () => {
                         router.push({
                           pathname: '/team/stats',
                           params: {
-                            seasonId: selectedPlayerSeasonId,
-                            identityId: selectedPlayer.identityId || selectedPlayer.id,
+                            seasonId: detailsPlayerSeasonId,
+                            identityId: detailsPlayer?.identityId || detailsPlayer?.id,
                             scope: 'player',
                             subview: 'total',
                             rosterId: activeTeamId,
