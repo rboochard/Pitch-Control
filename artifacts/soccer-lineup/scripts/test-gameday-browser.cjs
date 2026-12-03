@@ -347,10 +347,16 @@ async function captureRosterReflowSamples() {
       if (picker && details) {
         const pickerRect = picker.getBoundingClientRect();
         const detailsRect = details.getBoundingClientRect();
+        const transformX = (element) => {
+          const transform = getComputedStyle(element).transform;
+          return transform === 'none' ? 0 : new DOMMatrix(transform).m41;
+        };
         samples.push({
           pickerWidth: pickerRect.width,
           detailsLeft: detailsRect.left,
           detailsTop: detailsRect.top,
+          outerPickerTranslateX: transformX(picker),
+          outerDetailsTranslateX: transformX(details),
         });
       }
       if (now - startedAt < 340) requestAnimationFrame(sample);
@@ -766,9 +772,11 @@ async function runBrowserTest(origin) {
       assert.ok(closedRosterGeometry && openingRosterSamples.some(({ pickerWidth }) =>
         pickerWidth < closedRosterGeometry.pickerWidth - 2 &&
         pickerWidth > sortedRosterSplitMetrics.pickerWidth + 2) &&
+        openingRosterSamples.some(({ outerPickerTranslateX, outerDetailsTranslateX }) =>
+          outerPickerTranslateX >= 18 && outerDetailsTranslateX >= 18) &&
         new Set(openingRosterSamples.map(({ detailsLeft, detailsTop }) =>
           `${Math.round(detailsLeft)}:${Math.round(detailsTop)}`)).size > 2,
-      `opening the left menu glides the picker width and selected details through intermediate layouts (${JSON.stringify({
+      `opening the left menu translates both outer roster cards while they reflow (${JSON.stringify({
         start: closedRosterGeometry,
         end: sortedRosterSplitMetrics,
         samples: openingRosterSamples.slice(0, 4),
@@ -802,9 +810,11 @@ async function runBrowserTest(origin) {
       assert.ok(reopenedRosterGeometry && closingRosterSamples.some(({ pickerWidth }) =>
         pickerWidth > sortedRosterSplitMetrics.pickerWidth + 2 &&
         pickerWidth < reopenedRosterGeometry.pickerWidth - 2) &&
+        closingRosterSamples.some(({ outerPickerTranslateX, outerDetailsTranslateX }) =>
+          outerPickerTranslateX <= -18 && outerDetailsTranslateX <= -18) &&
         new Set(closingRosterSamples.map(({ detailsLeft, detailsTop }) =>
           `${Math.round(detailsLeft)}:${Math.round(detailsTop)}`)).size > 2,
-      `closing the left menu glides the picker width and selected details back into place (${JSON.stringify({
+      `closing the left menu translates both outer roster cards back while they reflow (${JSON.stringify({
         start: sortedRosterSplitMetrics,
         end: reopenedRosterGeometry,
         samples: closingRosterSamples.slice(0, 4),

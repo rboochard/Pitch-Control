@@ -13,8 +13,8 @@ import {
 } from 'react-native';
 import Animated, {
   cancelAnimation,
+  Easing,
   interpolate,
-  LinearTransition,
   useAnimatedStyle,
   useSharedValue,
   withTiming,
@@ -109,6 +109,8 @@ export default function RosterScreen() {
   const [reduceMotion, setReduceMotion] = useState(false);
   const selectionProgress = useSharedValue(1);
   const pickerWidthProgress = useSharedValue(0);
+  const rosterCardTranslateX = useSharedValue(0);
+  const previousToolOpen = useRef<boolean | null>(null);
   const hasObservedInitialSelection = useRef(false);
   const effectiveSortMode = includeRatings ? sortMode : 'name';
   const [transferringPlayer, setTransferringPlayer] = useState<Player | null>(null);
@@ -181,15 +183,37 @@ export default function RosterScreen() {
   const pickerWidthStyle = useAnimatedStyle(() => ({
     width: `${interpolate(pickerWidthProgress.value, [0, 1], [42, 33])}%`,
   }));
+  const rosterCardReflowStyle = useAnimatedStyle(() => ({
+    transform: [{
+      translateX: rosterCardTranslateX.value,
+    }],
+  }));
   useEffect(() => {
+    const toolOpen = activeTool !== null;
+    const wasToolOpen = previousToolOpen.current;
+    previousToolOpen.current = toolOpen;
     cancelAnimation(pickerWidthProgress);
+    cancelAnimation(rosterCardTranslateX);
     if (reduceMotion) {
-      pickerWidthProgress.value = activeTool ? 1 : 0;
+      pickerWidthProgress.value = toolOpen ? 1 : 0;
+      rosterCardTranslateX.value = 0;
       return;
     }
-    pickerWidthProgress.value = withTiming(activeTool ? 1 : 0, { duration: 250 });
-    return () => cancelAnimation(pickerWidthProgress);
-  }, [activeTool, pickerWidthProgress, reduceMotion]);
+    pickerWidthProgress.value = withTiming(toolOpen ? 1 : 0, { duration: 250 });
+    if (wasToolOpen !== null && wasToolOpen !== toolOpen) {
+      rosterCardTranslateX.value = toolOpen ? 56 : -56;
+      rosterCardTranslateX.value = withTiming(0, {
+        duration: 320,
+        easing: Easing.out(Easing.cubic),
+      });
+    } else {
+      rosterCardTranslateX.value = 0;
+    }
+    return () => {
+      cancelAnimation(pickerWidthProgress);
+      cancelAnimation(rosterCardTranslateX);
+    };
+  }, [activeTool, pickerWidthProgress, reduceMotion, rosterCardTranslateX]);
   useEffect(() => {
     cancelAnimation(selectionProgress);
     if (!selectedPlayer || !hasObservedInitialSelection.current || reduceMotion) {
@@ -662,9 +686,9 @@ export default function RosterScreen() {
                   style={[
                     styles.playerPickerPanel,
                     pickerWidthStyle,
+                    rosterCardReflowStyle,
                     { backgroundColor: colors.card, borderColor: colors.border },
                   ]}
-                  layout={Platform.OS === 'web' || reduceMotion ? undefined : LinearTransition.duration(250)}
                 >
                   <View style={styles.playerPickerHeading}>
                     <Text style={[styles.playerPickerTitle, { color: colors.foreground }]}>Players</Text>
@@ -684,7 +708,7 @@ export default function RosterScreen() {
                   display={rosterDisplay}
                   includeRatings={includeRatings}
                   wide
-                  animateLayout={!reduceMotion}
+                  reflowStyle={rosterCardReflowStyle}
                   revealStyle={detailsSlideStyle}
                   onEdit={() => {
                     setEditingPlayer(selectedPlayer);
