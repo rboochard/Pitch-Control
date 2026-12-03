@@ -762,12 +762,15 @@ function PlayerCard({
   const overall = getOverallRating(player);
   const categoryRatings = getCategoryRatings(player.ratings);
   const visibleGroups = ROSTER_RATING_GROUPS.filter((group) => display.attributeGroups[group]);
-  const showRatingRow = includeRatings && display.groupRatings && visibleGroups.length > 0;
-  const identityDisplay = !includeRatings && display.mainLabel === 'overall'
+  const compactSelectedRow = selectable && selected;
+  const showRatingRow = includeRatings && display.groupRatings && visibleGroups.length > 0 && !compactSelectedRow;
+  const identityDisplay = compactSelectedRow && display.mainLabel === 'overall'
+    ? { ...display, mainLabel: 'number' as const }
+    : !includeRatings && display.mainLabel === 'overall'
     ? { ...display, mainLabel: 'number' as const }
     : display;
-  const showOverallAtRight = includeRatings && display.overall && display.mainLabel !== 'overall';
-  const showNumberAtRight = includeRatings && display.mainLabel === 'overall' && display.number && !!player.jerseyNumber;
+  const showOverallAtRight = includeRatings && display.overall && display.mainLabel !== 'overall' && !compactSelectedRow;
+  const showNumberAtRight = includeRatings && display.mainLabel === 'overall' && display.number && !!player.jerseyNumber && !compactSelectedRow;
   const shortCategory: Record<RatingCategory, string> = {
     physical: 'PHY',
     offense: 'OFF',
@@ -873,7 +876,7 @@ function PlayerCard({
       </View>
 
       {showRatingRow ? (
-        <View style={ratingSummaryRowStyle}>
+        <View style={ratingSummaryRowStyle} testID={`roster-rating-summary-${player.id}`}>
           <View style={ratingBadgesStyle}>
           {visibleGroups.map((category) => {
             const value = categoryRatings[category];
@@ -928,7 +931,7 @@ function PlayerCard({
         </View>
       ) : null}
 
-      {display.positions ? (
+      {display.positions && !compactSelectedRow ? (
         <Text numberOfLines={1} style={[styles.positionSummary, { color: colors.mutedForeground }]}>
           Positions · {player.preferredPositions.join(', ') || 'Not set'}
         </Text>

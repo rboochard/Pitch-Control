@@ -551,6 +551,14 @@ async function runBrowserTest(origin) {
         'wide Roster selects the first sorted player by default',
       );
       assert.equal(
+        await evaluate(`!document.querySelector('[data-testid="roster-rating-summary-roster-wide-ace"]') &&
+          !document.querySelector('[data-testid="roster-overall-rating-roster-wide-ace"]') &&
+          !!document.querySelector('[data-testid="roster-rating-summary-roster-wide-bella"]') &&
+          !!document.querySelector('[data-testid="roster-details-overall-roster-wide-ace"]')`),
+        true,
+        'wide roster keeps the selected row compact while other players remain scannable',
+      );
+      assert.equal(
         await evaluate(`(() => {
           const card = document.querySelector('[data-testid="player-card-container-roster-wide-ace"]');
           if (!card) return false;
@@ -595,6 +603,12 @@ async function runBrowserTest(origin) {
       await clickTestId('player-card-roster-wide-bella');
       await waitFor('selecting a roster row updates player details without opening the editor',
         `!!document.querySelector('[data-testid="roster-player-details-roster-wide-bella"]') && !document.querySelector('[data-testid="editor-section-basic"]')`);
+      assert.equal(
+        await evaluate(`!document.querySelector('[data-testid="roster-rating-summary-roster-wide-bella"]') &&
+          !!document.querySelector('[data-testid="roster-rating-summary-roster-wide-ace"]')`),
+        true,
+        'the compact summary follows the selected player',
+      );
       await clickTestId('player-card-roster-wide-reserve-12');
       await waitFor('selecting a player lower in the list updates the selected-player panel',
         `!!document.querySelector('[data-testid="roster-player-details-roster-wide-reserve-12"]')`);
