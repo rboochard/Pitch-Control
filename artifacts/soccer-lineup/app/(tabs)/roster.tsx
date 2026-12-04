@@ -221,10 +221,10 @@ export default function RosterScreen() {
       setIncomingDetailsPlayer(selectedPlayer);
       detailsRevealProgress.value = 0;
       detailsExitProgress.value = 0;
-      detailsRevealProgress.value = withTiming(1, { duration: 260 }, (finished) => {
+      detailsRevealProgress.value = withTiming(1, { duration: 400 }, (finished) => {
         if (finished) runOnJS(commitIncomingDetailsPlayer)(selectedPlayer.id);
       });
-      detailsExitProgress.value = withTiming(1, { duration: 260 });
+      detailsExitProgress.value = withTiming(1, { duration: 400 });
     }
     return () => {
       cancelAnimation(detailsRevealProgress);
