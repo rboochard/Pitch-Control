@@ -641,17 +641,20 @@ async function runBrowserTest(origin) {
         window.__rosterTransitionTrace = [];
         let frames = 0;
         const recordFrame = () => {
-          const content = document.querySelector('[data-testid="roster-details-content-transition"]');
+          const incoming = document.querySelector('[data-testid="roster-details-incoming"]');
           const pane = document.querySelector('[data-testid="roster-details-pane-viewport"]');
-          if (content && pane) {
-            const matrix = new DOMMatrix(getComputedStyle(content).transform);
+          const outgoing = document.querySelector('[data-testid="roster-details-outgoing"]');
+          if (incoming && outgoing && pane) {
+            const matrix = new DOMMatrix(getComputedStyle(incoming).transform);
             const paneRect = pane.getBoundingClientRect();
             window.__rosterTransitionTrace.push({
               translateX: matrix.m41,
-              opacity: Number.parseFloat(getComputedStyle(content).opacity),
+              opacity: Number.parseFloat(getComputedStyle(incoming).opacity),
               visibleProfileCount: pane.querySelectorAll('[data-testid^="roster-player-details-roster-wide-"]:not([data-testid*="-content-"])').length,
               overflowX: getComputedStyle(pane).overflowX,
-              paneLeft: paneRect.left,
+              paneWidth: paneRect.width,
+              incomingZIndex: Number.parseInt(getComputedStyle(incoming).zIndex, 10) || 0,
+              outgoingZIndex: Number.parseInt(getComputedStyle(outgoing).zIndex, 10) || 0,
             });
           }
           if (++frames < 100) requestAnimationFrame(recordFrame);
@@ -661,7 +664,7 @@ async function runBrowserTest(origin) {
       })()`);
       await clickTestId('player-card-roster-wide-bella');
       await waitFor('selecting a roster row updates player details without opening the editor',
-        `!!document.querySelector('[data-testid="roster-player-details-roster-wide-bella"]') &&
+        `!!document.querySelector('[data-testid="roster-details-incoming"] [data-testid="roster-player-details-roster-wide-bella"]') &&
           !document.querySelector('[data-testid="editor-section-basic"]')`);
       assert.equal(
         await evaluate(`!document.querySelector('[data-testid="roster-rating-summary-roster-wide-bella"]') &&
@@ -674,33 +677,34 @@ async function runBrowserTest(origin) {
           const pane = document.querySelector('[data-testid="roster-details-pane-viewport"]');
           const picker = document.querySelector('[data-testid="roster-player-picker-list"]')?.parentElement;
           const profiles = pane?.querySelectorAll('[data-testid^="roster-player-details-roster-wide-"]:not([data-testid*="-content-"])');
+          const incoming = document.querySelector('[data-testid="roster-details-incoming"]');
+          const outgoing = document.querySelector('[data-testid="roster-details-outgoing"]');
           return !!pane && !!picker &&
             getComputedStyle(pane).overflowX === 'hidden' &&
             pane.getBoundingClientRect().left >= picker.getBoundingClientRect().right - 1 &&
-            profiles?.length === 1 &&
-            !!pane.querySelector('[data-testid="roster-player-details-roster-wide-bella"]') &&
-            !pane.querySelector('[data-testid="roster-player-details-roster-wide-ace"]') &&
+            profiles?.length === 2 &&
+            !!incoming?.querySelector('[data-testid="roster-player-details-roster-wide-bella"]') &&
+            !!outgoing?.querySelector('[data-testid="roster-player-details-roster-wide-ace"]') &&
+            Number.parseInt(getComputedStyle(incoming).zIndex, 10) > Number.parseInt(getComputedStyle(outgoing).zIndex, 10) &&
             !document.querySelector('[data-testid="roster-selection-connector"]') &&
             !document.querySelector('[data-testid="roster-rating-summary-roster-wide-bella"]');
         })()`),
         true,
-        'only the new profile appears in the clipped details pane without covering the picker',
+        'the full new profile slides over the previous card inside the clipped right pane',
       );
-      await waitFor('selected-player fade and shift finishes',
-        `(() => {
-          const content = document.querySelector('[data-testid="roster-details-content-transition"]');
-          if (!content) return false;
-          const transform = new DOMMatrix(getComputedStyle(content).transform);
-          return Math.abs(transform.m41) < 1 && Number.parseFloat(getComputedStyle(content).opacity) > 0.99;
-        })()`);
+      await waitFor('selected-player card slide finishes',
+        `!document.querySelector('[data-testid="roster-details-incoming"]') &&
+          !!document.querySelector('[data-testid="roster-player-details-roster-wide-bella"]') &&
+          !document.querySelector('[data-testid="roster-player-details-roster-wide-ace"]')`);
       const transitionTrace = await evaluate(`window.__rosterTransitionTrace || []`);
       assert.ok(
-        transitionTrace.some(({ translateX, opacity, overflowX, visibleProfileCount }) =>
-          translateX > 18 && translateX < 32 && opacity < 1 &&
-          overflowX === 'hidden' && visibleProfileCount === 1) &&
-          transitionTrace.some(({ translateX, opacity }) =>
-            Math.abs(translateX) < 1 && opacity > 0.99),
-        `single profile uses a visible horizontal slide and fade without overlapping old text (${JSON.stringify(transitionTrace.slice(0, 60))})`,
+        transitionTrace.some(({ translateX, paneWidth, opacity, overflowX, visibleProfileCount }) =>
+          translateX > paneWidth * 0.7 && opacity < 0.1 &&
+          overflowX === 'hidden' && visibleProfileCount === 2) &&
+          transitionTrace.some(({ translateX, paneWidth, incomingZIndex, outgoingZIndex }) =>
+            translateX < paneWidth * 0.5 && incomingZIndex > outgoingZIndex) &&
+          transitionTrace.some(({ translateX }) => Math.abs(translateX) < 1),
+        `the complete incoming card enters from the right above the old card (${JSON.stringify(transitionTrace.slice(0, 60))})`,
       );
       const wideDetailsSpacing = await evaluate(`(() => {
         const card = document.querySelector('[data-testid="roster-player-details-roster-wide-bella"]');
@@ -722,13 +726,10 @@ async function runBrowserTest(origin) {
       }, 'wide player details use tighter spacing without changing typography');
       await clickTestId('player-card-roster-wide-reserve-12');
       await waitFor('selecting a player lower in the list updates the selected-player panel',
-        `!!document.querySelector('[data-testid="roster-player-details-roster-wide-reserve-12"]')`);
+        `!!document.querySelector('[data-testid="roster-details-incoming"] [data-testid="roster-player-details-roster-wide-reserve-12"]')`);
       await waitFor('lower selected-player fade and shift finishes',
-        `(() => {
-          const content = document.querySelector('[data-testid="roster-details-content-transition"]');
-          return !!content && Math.abs(new DOMMatrix(getComputedStyle(content).transform).m41) < 1 &&
-            Number.parseFloat(getComputedStyle(content).opacity) > 0.99;
-        })()`);
+        `!document.querySelector('[data-testid="roster-details-incoming"]') &&
+          !!document.querySelector('[data-testid="roster-player-details-roster-wide-reserve-12"]')`);
       const stickyRosterDetailsMetrics = await evaluate(`(() => {
         const details = document.querySelector('[data-testid="roster-player-details-roster-wide-reserve-12"]');
         const pane = document.querySelector('[data-testid="roster-details-pane-viewport"]');
@@ -772,13 +773,10 @@ async function runBrowserTest(origin) {
       })()`);
       await clickTestId('player-card-roster-wide-bella');
       await waitFor('wide Roster returns to the selected test player',
-        `!!document.querySelector('[data-testid="roster-player-details-roster-wide-bella"]')`);
+        `!!document.querySelector('[data-testid="roster-details-incoming"] [data-testid="roster-player-details-roster-wide-bella"]')`);
       await waitFor('selected-player transition finishes before layout checks',
-        `(() => {
-          const content = document.querySelector('[data-testid="roster-details-content-transition"]');
-          return !!content && Math.abs(new DOMMatrix(getComputedStyle(content).transform).m41) < 1 &&
-            Number.parseFloat(getComputedStyle(content).opacity) > 0.99;
-        })()`);
+        `!document.querySelector('[data-testid="roster-details-incoming"]') &&
+          !!document.querySelector('[data-testid="roster-player-details-roster-wide-bella"]')`);
       assert.equal(
         await evaluate(`!document.querySelector('[data-testid="roster-controls"]')`),
         true,

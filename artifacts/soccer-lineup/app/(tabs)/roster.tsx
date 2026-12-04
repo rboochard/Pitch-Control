@@ -13,8 +13,8 @@ import {
 } from 'react-native';
 import Animated, {
   cancelAnimation,
-  Easing,
   interpolate,
+  runOnJS,
   useAnimatedStyle,
   useSharedValue,
   withTiming,
@@ -107,11 +107,14 @@ export default function RosterScreen() {
   const [editingPlayer, setEditingPlayer] = useState<Player | null>(null);
   const [selectedPlayerId, setSelectedPlayerId] = useState<string | null>(null);
   const [displayedDetailsPlayer, setDisplayedDetailsPlayer] = useState<Player | null>(null);
+  const [incomingDetailsPlayer, setIncomingDetailsPlayer] = useState<Player | null>(null);
   const [reduceMotion, setReduceMotion] = useState(false);
   const detailsContentX = useSharedValue(0);
   const detailsContentOpacity = useSharedValue(1);
+  const detailsPaneWidth = useSharedValue(0);
   const pickerWidthProgress = useSharedValue(0);
   const displayedDetailsPlayerRef = useRef<Player | null>(null);
+  const incomingDetailsPlayerRef = useRef<Player | null>(null);
   const availableWorkspaceWidth = Math.max(0, Math.min(viewportWidth, MAX_SCREEN_CONTENT_WIDTH) - 32);
   const expandedToolPaneWidth = Math.min(
     420,
@@ -176,12 +179,22 @@ export default function RosterScreen() {
     ? `${nameField === 'firstName' ? 'First name' : 'Last name'} · ${nameDirection === 'asc' ? 'A–Z' : 'Z–A'}`
     : `${CATEGORY_LABELS[sortCategory]} · ${selectedMetricLabel} · ${ratingDirection === 'desc' ? 'High to low' : 'Low to high'}`;
   const selectedPlayer = filteredPlayers.find((player) => player.id === selectedPlayerId) ?? filteredPlayers[0] ?? null;
+  const commitIncomingDetailsPlayer = useCallback((playerId: string) => {
+    const player = incomingDetailsPlayerRef.current;
+    if (!player || player.id !== playerId) return;
+    displayedDetailsPlayerRef.current = player;
+    setDisplayedDetailsPlayer(player);
+    incomingDetailsPlayerRef.current = null;
+    setIncomingDetailsPlayer(null);
+  }, []);
   useLayoutEffect(() => {
     if (!selectedPlayer) {
       cancelAnimation(detailsContentX);
       cancelAnimation(detailsContentOpacity);
       displayedDetailsPlayerRef.current = null;
+      incomingDetailsPlayerRef.current = null;
       setDisplayedDetailsPlayer(null);
+      setIncomingDetailsPlayer(null);
       detailsContentX.value = 0;
       detailsContentOpacity.value = 1;
       return;
@@ -191,29 +204,29 @@ export default function RosterScreen() {
     const shouldAnimate = currentPlayer && currentPlayer.id !== selectedPlayer.id && !reduceMotion;
     cancelAnimation(detailsContentX);
     cancelAnimation(detailsContentOpacity);
-    displayedDetailsPlayerRef.current = selectedPlayer;
-    setDisplayedDetailsPlayer(selectedPlayer);
     if (!shouldAnimate) {
+      displayedDetailsPlayerRef.current = selectedPlayer;
+      incomingDetailsPlayerRef.current = null;
+      setDisplayedDetailsPlayer(selectedPlayer);
+      setIncomingDetailsPlayer(null);
       detailsContentX.value = 0;
       detailsContentOpacity.value = 1;
     } else {
-      detailsContentX.value = 28;
+      incomingDetailsPlayerRef.current = selectedPlayer;
+      setIncomingDetailsPlayer(selectedPlayer);
+      detailsContentX.value = Math.max(detailsPaneWidth.value, 280);
       detailsContentOpacity.value = 0;
-      detailsContentX.value = withTiming(0, {
-        duration: 240,
-        easing: Easing.inOut(Easing.quad),
+      detailsContentX.value = withTiming(0, { duration: 220 }, (finished) => {
+        if (finished) runOnJS(commitIncomingDetailsPlayer)(selectedPlayer.id);
       });
-      detailsContentOpacity.value = withTiming(1, {
-        duration: 240,
-        easing: Easing.inOut(Easing.quad),
-      });
+      detailsContentOpacity.value = withTiming(1, { duration: 220 });
     }
     return () => {
       cancelAnimation(detailsContentX);
       cancelAnimation(detailsContentOpacity);
     };
-  }, [selectedPlayer, reduceMotion, detailsContentX, detailsContentOpacity]);
-  const detailsContentTransitionStyle = useAnimatedStyle(() => ({
+  }, [selectedPlayer, reduceMotion, detailsContentX, detailsContentOpacity, detailsPaneWidth, commitIncomingDetailsPlayer]);
+  const incomingDetailsTransitionStyle = useAnimatedStyle(() => ({
     opacity: detailsContentOpacity.value,
     transform: [{ translateX: detailsContentX.value }],
   }));
@@ -756,16 +769,29 @@ export default function RosterScreen() {
                     Platform.OS === 'web' ? styles.detailsPaneSticky : null,
                     detailsWidthStyle,
                   ]}
+                  onLayout={(event) => {
+                    detailsPaneWidth.value = event.nativeEvent.layout.width;
+                  }}
                   testID="roster-details-pane-viewport"
                 >
-                  <Animated.View
-                    style={[styles.detailsPaneContent, detailsContentTransitionStyle]}
-                    testID="roster-details-content-transition"
-                  >
-                    {displayedDetailsPlayer || selectedPlayer
-                      ? renderDetailsCard(displayedDetailsPlayer ?? selectedPlayer!)
-                      : null}
-                  </Animated.View>
+                  {displayedDetailsPlayer || (!incomingDetailsPlayer && selectedPlayer) ? (
+                    <Animated.View
+                      pointerEvents={incomingDetailsPlayer ? 'none' : 'auto'}
+                      style={styles.detailsPaneContent}
+                      testID="roster-details-outgoing"
+                    >
+                      {renderDetailsCard(displayedDetailsPlayer ?? selectedPlayer!)}
+                    </Animated.View>
+                  ) : null}
+                  {incomingDetailsPlayer ? (
+                    <Animated.View
+                      pointerEvents="none"
+                      style={[styles.detailsPaneIncoming, incomingDetailsTransitionStyle]}
+                      testID="roster-details-incoming"
+                    >
+                      {renderDetailsCard(incomingDetailsPlayer)}
+                    </Animated.View>
+                  ) : null}
                 </Animated.View>
               </View>
             ) : wideWorkspace ? (
@@ -1147,9 +1173,10 @@ const styles = StyleSheet.create({
   rosterWorkspace: { position: 'relative', flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start', gap: 12 },
   rosterWorkspaceToolExpanded: { columnGap: 12, rowGap: 12 },
   rosterGridWorkspace: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
-  detailsPaneViewport: { minWidth: 280, alignSelf: 'flex-start', overflow: 'hidden', borderRadius: 16 },
+  detailsPaneViewport: { minWidth: 280, alignSelf: 'flex-start', overflow: 'hidden', borderRadius: 16, position: 'relative' },
   detailsPaneSticky: { position: 'sticky' as 'relative', top: 16 },
   detailsPaneContent: { width: '100%' },
+  detailsPaneIncoming: { position: 'absolute', top: 0, left: 0, right: 0, width: '100%', zIndex: 2 },
   rosterGridList: { flex: 1, minWidth: 0 },
   playerPickerPanel: { width: '42%', minWidth: 0, gap: 8, borderWidth: 1, borderRadius: 14, padding: 10 },
   playerPickerHeading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 2 },
