@@ -261,27 +261,29 @@ export default function RosterScreen() {
     const startTranslateY = canMorphFromRow
       ? sourceRect.y + sourceRect.height / 2 - (detailRect.y + detailRect.height / 2)
       : 0;
-    selectionScaleX.value = withTiming(startScaleX, {
-      duration: 250,
-      easing: Easing.in(Easing.cubic),
-    }, (finished) => {
-      if (finished) runOnJS(showIncomingDetails)(selectedPlayer);
-    });
     selectionScaleY.value = withTiming(startScaleY, {
       duration: 250,
       easing: Easing.in(Easing.cubic),
-    });
-    selectionTranslateX.value = withTiming(startTranslateX, {
-      duration: 250,
-      easing: Easing.inOut(Easing.cubic),
+    }, (finished) => {
+      if (!finished) return;
+      selectionScaleX.value = withTiming(startScaleX, {
+        duration: 240,
+        easing: Easing.inOut(Easing.cubic),
+      });
+      selectionTranslateX.value = withTiming(startTranslateX, {
+        duration: 240,
+        easing: Easing.inOut(Easing.cubic),
+      }, (horizontalFinished) => {
+        if (horizontalFinished) runOnJS(showIncomingDetails)(selectedPlayer);
+      });
+      selectionOpacity.value = withTiming(canMorphFromRow ? 0.55 : 0.45, {
+        duration: 220,
+        easing: Easing.in(Easing.cubic),
+      });
     });
     selectionTranslateY.value = withTiming(startTranslateY, {
       duration: 250,
       easing: Easing.inOut(Easing.cubic),
-    });
-    selectionOpacity.value = withTiming(canMorphFromRow ? 0.55 : 0.45, {
-      duration: 250,
-      easing: Easing.in(Easing.cubic),
     });
     return () => {
       cancelAnimation(selectionTranslateX);
@@ -294,25 +296,27 @@ export default function RosterScreen() {
   useEffect(() => {
     if (!pendingDetailsAnimationRef.current || !displayedDetailsPlayer) return;
     pendingDetailsAnimationRef.current = false;
-    selectionTranslateX.value = withTiming(0, {
-      duration: 330,
-      easing: Easing.out(Easing.cubic),
-    });
-    selectionTranslateY.value = withTiming(0, {
-      duration: 330,
-      easing: Easing.out(Easing.cubic),
-    });
     selectionScaleX.value = withTiming(1, {
-      duration: 330,
-      easing: Easing.out(Easing.cubic),
+      duration: 240,
+      easing: Easing.inOut(Easing.cubic),
+    }, (horizontalFinished) => {
+      if (!horizontalFinished) return;
+      selectionTranslateY.value = withTiming(0, {
+        duration: 300,
+        easing: Easing.out(Easing.cubic),
+      });
+      selectionScaleY.value = withTiming(1, {
+        duration: 300,
+        easing: Easing.out(Easing.cubic),
+      });
+      selectionOpacity.value = withTiming(1, {
+        duration: 260,
+        easing: Easing.out(Easing.cubic),
+      });
     });
-    selectionScaleY.value = withTiming(1, {
-      duration: 330,
-      easing: Easing.out(Easing.cubic),
-    });
-    selectionOpacity.value = withTiming(1, {
-      duration: 280,
-      easing: Easing.out(Easing.cubic),
+    selectionTranslateX.value = withTiming(0, {
+      duration: 240,
+      easing: Easing.inOut(Easing.cubic),
     });
   }, [displayedDetailsPlayer, selectionOpacity, selectionScaleX, selectionScaleY, selectionTranslateX, selectionTranslateY]);
   const detailsPlayer = displayedDetailsPlayer ?? selectedPlayer;

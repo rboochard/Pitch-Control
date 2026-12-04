@@ -637,19 +637,37 @@ async function runBrowserTest(origin) {
         true,
         'wide player category ratings stay inside their section on one row',
       );
+      await evaluate(`(() => {
+        window.__rosterTransitionTrace = [];
+        let frames = 0;
+        const recordFrame = () => {
+          const card = document.querySelector('[data-testid="roster-player-details-roster-wide-ace"]');
+          const button = document.querySelector('[data-testid="player-card-roster-wide-bella"]');
+          if (card) {
+            const matrix = new DOMMatrix(getComputedStyle(card).transform);
+            const cardRect = card.getBoundingClientRect();
+            const buttonRect = button?.getBoundingClientRect();
+            window.__rosterTransitionTrace.push({
+              translateX: matrix.m41,
+              scaleY: matrix.d,
+              cardCenterY: cardRect.top + cardRect.height / 2,
+              buttonCenterY: buttonRect ? buttonRect.top + buttonRect.height / 2 : null,
+            });
+          }
+          if (++frames < 100) requestAnimationFrame(recordFrame);
+        };
+        requestAnimationFrame(recordFrame);
+        return true;
+      })()`);
       await clickTestId('player-card-roster-wide-bella');
       await waitFor('selecting a roster row updates player details without opening the editor',
         `!!document.querySelector('[data-testid="roster-player-details-roster-wide-bella"]') && !document.querySelector('[data-testid="editor-section-basic"]')`);
-      await waitFor('new selected-player card starts at the tapped row',
+      await waitFor('incoming selected-player card begins vertically compressed',
         `(() => {
           const details = document.querySelector('[data-testid="roster-player-details-roster-wide-bella"]');
-          const button = document.querySelector('[data-testid="player-card-roster-wide-bella"]');
           if (!details || !button) return false;
-          const cardRect = details.getBoundingClientRect();
-          const buttonRect = button.getBoundingClientRect();
           const transform = new DOMMatrix(getComputedStyle(details).transform);
-          return transform.d > 0 && transform.d < 0.4 &&
-            Math.abs(cardRect.top + cardRect.height / 2 - (buttonRect.top + buttonRect.height / 2)) < 8;
+          return transform.d > 0 && transform.d < 0.4;
         })()`);
       assert.equal(
         await evaluate(`!document.querySelector('[data-testid="roster-rating-summary-roster-wide-bella"]') &&
@@ -670,6 +688,13 @@ async function runBrowserTest(origin) {
         true,
         'selected-player card compresses to the tapped row before expanding in place',
       );
+      const transitionTrace = await evaluate(`window.__rosterTransitionTrace || []`);
+      const verticalOnlyFrame = transitionTrace.findIndex(({ translateX, scaleY }) =>
+        Math.abs(translateX) < 2 && scaleY < 0.9);
+      const horizontalAfterVertical = transitionTrace.findIndex(({ translateX, scaleY }, index) =>
+        index > verticalOnlyFrame && Math.abs(translateX) > 10 && scaleY < 0.2);
+      assert.ok(verticalOnlyFrame >= 0 && horizontalAfterVertical > verticalOnlyFrame,
+        `player card completes vertical compression before horizontal movement (${JSON.stringify(transitionTrace.slice(0, 60))})`);
       await waitFor('selected-player card finishes expanding',
         `(() => {
           const details = document.querySelector('[data-testid="roster-player-details-roster-wide-bella"]');
