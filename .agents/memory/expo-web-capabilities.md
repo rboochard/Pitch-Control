@@ -9,6 +9,12 @@ Do not assume native Alert confirmations or Appearance overrides work in the Exp
 
 **How to apply:** Derive app colors directly from the persisted preference; guard native Appearance calls. Use an explicit browser confirmation or an in-app confirmation dialog for destructive web actions.
 
+Explicitly reset animated opacity and transforms when a transition container returns to its settled state; removing an animated style alone does not reliably clear it on web.
+
+**Why:** The roster replacement card inherited the outgoing card's invisible styling after an exit animation, so users saw a flash followed by an empty pane despite the new content being mounted.
+
+**How to apply:** Keep the animated style attached and restore its shared values at completion. Check computed opacity and transforms after completion, not just DOM presence.
+
 Keep attribute rows compact, with the full name alongside narrow controls and a bounded numeric input. Allow long names to wrap rather than truncate them.
 
 **Why:** The user repeatedly reported unreadable attribute names; the Chrome screenshot showed only their first letters. They then rejected the tall two-row layout and asked for shorter, skinnier buttons so names and controls share a row. A browser input's intrinsic width can consume a flex row even with a small minimum width.

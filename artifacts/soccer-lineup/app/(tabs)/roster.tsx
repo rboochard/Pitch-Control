@@ -183,11 +183,15 @@ export default function RosterScreen() {
   const commitIncomingDetailsPlayer = useCallback((playerId: string) => {
     const player = incomingDetailsPlayerRef.current;
     if (!player || player.id !== playerId) return;
+    // Reanimated web retains animated DOM styles when a style is removed.
+    // Explicitly restore the settled card before replacing its contents.
+    cancelAnimation(detailsExitProgress);
+    detailsExitProgress.value = 0;
     displayedDetailsPlayerRef.current = player;
     setDisplayedDetailsPlayer(player);
     incomingDetailsPlayerRef.current = null;
     setIncomingDetailsPlayer(null);
-  }, []);
+  }, [detailsExitProgress]);
   useLayoutEffect(() => {
     if (!selectedPlayer) {
       cancelAnimation(detailsRevealProgress);
@@ -788,7 +792,7 @@ export default function RosterScreen() {
                       pointerEvents={incomingDetailsPlayer ? 'none' : 'auto'}
                       style={[
                         styles.detailsPaneContent,
-                        incomingDetailsPlayer ? outgoingDetailsExitStyle : null,
+                        outgoingDetailsExitStyle,
                       ]}
                       testID="roster-details-outgoing"
                     >

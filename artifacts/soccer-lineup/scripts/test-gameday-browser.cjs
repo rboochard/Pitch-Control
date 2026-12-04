@@ -704,6 +704,15 @@ async function runBrowserTest(origin) {
           !!document.querySelector('[data-testid="roster-player-details-roster-wide-bella"]') &&
           !document.querySelector('[data-testid="roster-player-details-roster-wide-ace"]')`);
       const transitionTrace = await evaluate(`window.__rosterTransitionTrace || []`);
+      await waitFor('settled player details remain fully visible after the exit animation',
+        `(() => {
+          const settled = document.querySelector('[data-testid="roster-details-outgoing"]');
+          if (!settled || !settled.querySelector('[data-testid="roster-player-details-roster-wide-bella"]')) return false;
+          const style = getComputedStyle(settled);
+          const matrix = new DOMMatrix(style.transform);
+          return Number.parseFloat(style.opacity) > 0.99 &&
+            Math.abs(matrix.m41) < 0.1 && Math.abs(matrix.a - 1) < 0.001;
+        })()`);
       assert.ok(
         transitionTrace.some(({ revealWidth, paneWidth, incomingLeft, paneLeft, overflowX, visibleProfileCount }) =>
           revealWidth > 0 && revealWidth < paneWidth * 0.35 &&
