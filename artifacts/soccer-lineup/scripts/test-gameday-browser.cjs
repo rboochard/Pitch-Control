@@ -645,11 +645,18 @@ async function runBrowserTest(origin) {
           const pane = document.querySelector('[data-testid="roster-details-pane-viewport"]');
           const outgoing = document.querySelector('[data-testid="roster-details-outgoing"]');
           if (incoming && outgoing && pane) {
-            const matrix = new DOMMatrix(getComputedStyle(incoming).transform);
+            const incomingRect = incoming.getBoundingClientRect();
             const paneRect = pane.getBoundingClientRect();
+            const outgoingStyle = getComputedStyle(outgoing);
+            const outgoingMatrix = new DOMMatrix(outgoingStyle.transform);
             window.__rosterTransitionTrace.push({
-              translateX: matrix.m41,
+              revealWidth: incomingRect.width,
+              paneLeft: paneRect.left,
+              incomingLeft: incomingRect.left,
               opacity: Number.parseFloat(getComputedStyle(incoming).opacity),
+              outgoingOpacity: Number.parseFloat(outgoingStyle.opacity),
+              outgoingTranslateX: outgoingMatrix.m41,
+              outgoingScaleX: outgoingMatrix.a,
               visibleProfileCount: pane.querySelectorAll('[data-testid^="roster-player-details-roster-wide-"]:not([data-testid*="-content-"])').length,
               overflowX: getComputedStyle(pane).overflowX,
               paneWidth: paneRect.width,
@@ -690,7 +697,7 @@ async function runBrowserTest(origin) {
             !document.querySelector('[data-testid="roster-rating-summary-roster-wide-bella"]');
         })()`),
         true,
-        'the full new profile slides over the previous card inside the clipped right pane',
+        'the full new profile reveals from the pane leading edge while the previous card exits',
       );
       await waitFor('selected-player card slide finishes',
         `!document.querySelector('[data-testid="roster-details-incoming"]') &&
@@ -698,13 +705,16 @@ async function runBrowserTest(origin) {
           !document.querySelector('[data-testid="roster-player-details-roster-wide-ace"]')`);
       const transitionTrace = await evaluate(`window.__rosterTransitionTrace || []`);
       assert.ok(
-        transitionTrace.some(({ translateX, paneWidth, opacity, overflowX, visibleProfileCount }) =>
-          translateX > paneWidth * 0.7 && opacity < 0.1 &&
+        transitionTrace.some(({ revealWidth, paneWidth, incomingLeft, paneLeft, overflowX, visibleProfileCount }) =>
+          revealWidth > 0 && revealWidth < paneWidth * 0.35 &&
+          Math.abs(incomingLeft - paneLeft) < 1 &&
           overflowX === 'hidden' && visibleProfileCount === 2) &&
-          transitionTrace.some(({ translateX, paneWidth, incomingZIndex, outgoingZIndex }) =>
-            translateX < paneWidth * 0.5 && incomingZIndex > outgoingZIndex) &&
-          transitionTrace.some(({ translateX }) => translateX < 8),
-        `the complete incoming card enters from the right above the old card (${JSON.stringify(transitionTrace.slice(0, 60))})`,
+          transitionTrace.some(({ revealWidth, paneWidth, incomingLeft, paneLeft, incomingZIndex, outgoingZIndex }) =>
+            revealWidth > paneWidth * 0.55 &&
+            Math.abs(incomingLeft - paneLeft) < 1 && incomingZIndex > outgoingZIndex) &&
+          transitionTrace.some(({ outgoingOpacity, outgoingTranslateX, outgoingScaleX }) =>
+            outgoingOpacity < 0.9 && outgoingTranslateX < -1 && outgoingScaleX < 1),
+        `the incoming card expands left-to-right from the leading edge as the outgoing card fades and compresses (${JSON.stringify(transitionTrace.slice(0, 60))})`,
       );
       const wideDetailsSpacing = await evaluate(`(() => {
         const card = document.querySelector('[data-testid="roster-player-details-roster-wide-bella"]');

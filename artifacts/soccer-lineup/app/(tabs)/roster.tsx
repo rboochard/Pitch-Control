@@ -109,9 +109,10 @@ export default function RosterScreen() {
   const [displayedDetailsPlayer, setDisplayedDetailsPlayer] = useState<Player | null>(null);
   const [incomingDetailsPlayer, setIncomingDetailsPlayer] = useState<Player | null>(null);
   const [reduceMotion, setReduceMotion] = useState(false);
-  const detailsContentX = useSharedValue(0);
-  const detailsContentOpacity = useSharedValue(1);
+  const detailsRevealProgress = useSharedValue(1);
+  const detailsExitProgress = useSharedValue(0);
   const detailsPaneWidth = useSharedValue(0);
+  const [detailsPaneMeasuredWidth, setDetailsPaneMeasuredWidth] = useState(0);
   const pickerWidthProgress = useSharedValue(0);
   const displayedDetailsPlayerRef = useRef<Player | null>(null);
   const incomingDetailsPlayerRef = useRef<Player | null>(null);
@@ -189,46 +190,52 @@ export default function RosterScreen() {
   }, []);
   useLayoutEffect(() => {
     if (!selectedPlayer) {
-      cancelAnimation(detailsContentX);
-      cancelAnimation(detailsContentOpacity);
+      cancelAnimation(detailsRevealProgress);
+      cancelAnimation(detailsExitProgress);
       displayedDetailsPlayerRef.current = null;
       incomingDetailsPlayerRef.current = null;
       setDisplayedDetailsPlayer(null);
       setIncomingDetailsPlayer(null);
-      detailsContentX.value = 0;
-      detailsContentOpacity.value = 1;
+      detailsRevealProgress.value = 1;
+      detailsExitProgress.value = 0;
       return;
     }
 
     const currentPlayer = displayedDetailsPlayerRef.current;
     const shouldAnimate = currentPlayer && currentPlayer.id !== selectedPlayer.id && !reduceMotion;
-    cancelAnimation(detailsContentX);
-    cancelAnimation(detailsContentOpacity);
+    cancelAnimation(detailsRevealProgress);
+    cancelAnimation(detailsExitProgress);
     if (!shouldAnimate) {
       displayedDetailsPlayerRef.current = selectedPlayer;
       incomingDetailsPlayerRef.current = null;
       setDisplayedDetailsPlayer(selectedPlayer);
       setIncomingDetailsPlayer(null);
-      detailsContentX.value = 0;
-      detailsContentOpacity.value = 1;
+      detailsRevealProgress.value = 1;
+      detailsExitProgress.value = 0;
     } else {
       incomingDetailsPlayerRef.current = selectedPlayer;
       setIncomingDetailsPlayer(selectedPlayer);
-      detailsContentX.value = Math.max(detailsPaneWidth.value, 280);
-      detailsContentOpacity.value = 0;
-      detailsContentX.value = withTiming(0, { duration: 220 }, (finished) => {
+      detailsRevealProgress.value = 0;
+      detailsExitProgress.value = 0;
+      detailsRevealProgress.value = withTiming(1, { duration: 260 }, (finished) => {
         if (finished) runOnJS(commitIncomingDetailsPlayer)(selectedPlayer.id);
       });
-      detailsContentOpacity.value = withTiming(1, { duration: 220 });
+      detailsExitProgress.value = withTiming(1, { duration: 260 });
     }
     return () => {
-      cancelAnimation(detailsContentX);
-      cancelAnimation(detailsContentOpacity);
+      cancelAnimation(detailsRevealProgress);
+      cancelAnimation(detailsExitProgress);
     };
-  }, [selectedPlayer, reduceMotion, detailsContentX, detailsContentOpacity, detailsPaneWidth, commitIncomingDetailsPlayer]);
-  const incomingDetailsTransitionStyle = useAnimatedStyle(() => ({
-    opacity: detailsContentOpacity.value,
-    transform: [{ translateX: detailsContentX.value }],
+  }, [selectedPlayer, reduceMotion, detailsRevealProgress, detailsExitProgress, detailsPaneWidth, commitIncomingDetailsPlayer]);
+  const incomingDetailsRevealStyle = useAnimatedStyle(() => ({
+    width: interpolate(detailsRevealProgress.value, [0, 1], [0, Math.max(detailsPaneWidth.value, 280)]),
+  }));
+  const outgoingDetailsExitStyle = useAnimatedStyle(() => ({
+    opacity: interpolate(detailsExitProgress.value, [0, 1], [1, 0]),
+    transform: [
+      { translateX: interpolate(detailsExitProgress.value, [0, 1], [0, -18]) },
+      { scale: interpolate(detailsExitProgress.value, [0, 1], [1, 0.97]) },
+    ],
   }));
   const renderDetailsCard = (player: Player) => {
     const playerSeasonId = getPlayerStatsSeasonId(player, activeTeamId, savedTeams, seasons);
@@ -770,14 +777,19 @@ export default function RosterScreen() {
                     detailsWidthStyle,
                   ]}
                   onLayout={(event) => {
-                    detailsPaneWidth.value = event.nativeEvent.layout.width;
+                    const width = event.nativeEvent.layout.width;
+                    detailsPaneWidth.value = width;
+                    setDetailsPaneMeasuredWidth(width);
                   }}
                   testID="roster-details-pane-viewport"
                 >
                   {displayedDetailsPlayer || (!incomingDetailsPlayer && selectedPlayer) ? (
                     <Animated.View
                       pointerEvents={incomingDetailsPlayer ? 'none' : 'auto'}
-                      style={styles.detailsPaneContent}
+                      style={[
+                        styles.detailsPaneContent,
+                        incomingDetailsPlayer ? outgoingDetailsExitStyle : null,
+                      ]}
                       testID="roster-details-outgoing"
                     >
                       {renderDetailsCard(displayedDetailsPlayer ?? selectedPlayer!)}
@@ -786,10 +798,12 @@ export default function RosterScreen() {
                   {incomingDetailsPlayer ? (
                     <Animated.View
                       pointerEvents="none"
-                      style={[styles.detailsPaneIncoming, incomingDetailsTransitionStyle]}
+                      style={[styles.detailsPaneIncomingClip, incomingDetailsRevealStyle]}
                       testID="roster-details-incoming"
                     >
-                      {renderDetailsCard(incomingDetailsPlayer)}
+                      <View style={[styles.detailsPaneIncomingCard, { width: detailsPaneMeasuredWidth || 280 }]}>
+                        {renderDetailsCard(incomingDetailsPlayer)}
+                      </View>
                     </Animated.View>
                   ) : null}
                 </Animated.View>
@@ -1176,7 +1190,8 @@ const styles = StyleSheet.create({
   detailsPaneViewport: { minWidth: 280, alignSelf: 'flex-start', overflow: 'hidden', borderRadius: 16, position: 'relative' },
   detailsPaneSticky: { position: 'sticky' as 'relative', top: 16 },
   detailsPaneContent: { width: '100%' },
-  detailsPaneIncoming: { position: 'absolute', top: 0, left: 0, right: 0, width: '100%', zIndex: 2 },
+  detailsPaneIncomingClip: { position: 'absolute', top: 0, bottom: 0, left: 0, overflow: 'hidden', zIndex: 2 },
+  detailsPaneIncomingCard: { position: 'absolute', top: 0, left: 0, bottom: 0 },
   rosterGridList: { flex: 1, minWidth: 0 },
   playerPickerPanel: { width: '42%', minWidth: 0, gap: 8, borderWidth: 1, borderRadius: 14, padding: 10 },
   playerPickerHeading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 2 },
