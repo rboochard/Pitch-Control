@@ -696,11 +696,11 @@ async function runBrowserTest(origin) {
       const transitionTrace = await evaluate(`window.__rosterTransitionTrace || []`);
       assert.ok(
         transitionTrace.some(({ translateX, opacity, overflowX, visibleProfileCount }) =>
-          translateX > 2 && translateX < 8 && opacity < 1 &&
+          translateX > 18 && translateX < 32 && opacity < 1 &&
           overflowX === 'hidden' && visibleProfileCount === 1) &&
           transitionTrace.some(({ translateX, opacity }) =>
             Math.abs(translateX) < 1 && opacity > 0.99),
-        `single profile uses a short fade and small horizontal shift without overlapping old text (${JSON.stringify(transitionTrace.slice(0, 60))})`,
+        `single profile uses a visible horizontal slide and fade without overlapping old text (${JSON.stringify(transitionTrace.slice(0, 60))})`,
       );
       const wideDetailsSpacing = await evaluate(`(() => {
         const card = document.querySelector('[data-testid="roster-player-details-roster-wide-bella"]');

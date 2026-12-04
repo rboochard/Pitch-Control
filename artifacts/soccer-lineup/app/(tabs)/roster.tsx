@@ -197,14 +197,14 @@ export default function RosterScreen() {
       detailsContentX.value = 0;
       detailsContentOpacity.value = 1;
     } else {
-      detailsContentX.value = 5;
+      detailsContentX.value = 28;
       detailsContentOpacity.value = 0;
       detailsContentX.value = withTiming(0, {
-        duration: 180,
+        duration: 240,
         easing: Easing.inOut(Easing.quad),
       });
       detailsContentOpacity.value = withTiming(1, {
-        duration: 180,
+        duration: 240,
         easing: Easing.inOut(Easing.quad),
       });
     }
