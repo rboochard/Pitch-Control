@@ -16,7 +16,6 @@ import Animated, {
   Easing,
   interpolate,
   runOnJS,
-  useAnimatedRef,
   useAnimatedStyle,
   useSharedValue,
   withTiming,
@@ -64,22 +63,6 @@ import { getRosterColumnCount, getScreenContentBottomPadding, isWideWorkspace, M
 
 function getDisplayName(player: Player) {
   return rosterPlayerName(player);
-}
-
-type WindowRect = { x: number; y: number; width: number; height: number };
-type MeasurableNode = {
-  measureInWindow: (callback: (x: number, y: number, width: number, height: number) => void) => void;
-  getBoundingClientRect?: () => { left: number; top: number; width: number; height: number };
-};
-
-function measureWindowRect(node: MeasurableNode): Promise<WindowRect> {
-  if (Platform.OS === 'web' && node.getBoundingClientRect) {
-    const rect = node.getBoundingClientRect();
-    return Promise.resolve({ x: rect.left, y: rect.top, width: rect.width, height: rect.height });
-  }
-  return new Promise((resolve) => {
-    node.measureInWindow((x, y, width, height) => resolve({ x, y, width, height }));
-  });
 }
 
 export default function RosterScreen() {
@@ -137,7 +120,6 @@ export default function RosterScreen() {
   const pickerWidthProgress = useSharedValue(0);
   const displayedDetailsPlayerRef = useRef<Player | null>(null);
   const detailsTransitionRef = useRef<typeof detailsTransition>(null);
-  const detailsPaneRef = useAnimatedRef<View>();
   const selectionRequestIdRef = useRef(0);
   const availableWorkspaceWidth = Math.max(0, Math.min(viewportWidth, MAX_SCREEN_CONTENT_WIDTH) - 32);
   const expandedToolPaneWidth = Math.min(
@@ -250,15 +232,9 @@ export default function RosterScreen() {
     }
 
     const requestId = selectionRequestIdRef.current;
-    let cancelled = false;
-    const preparePushTransition = async () => {
-      const paneNode = detailsPaneRef.current as unknown as MeasurableNode | null;
-      const measuredPane = paneNode ? await measureWindowRect(paneNode) : null;
-      if (cancelled || requestId !== selectionRequestIdRef.current) return;
-
-      const paneWidth = measuredPane?.width || Math.max(280, availableWorkspaceWidth * 0.44);
-      const pushDistance = Math.max(72, paneWidth * 0.64);
-      const incomingStartX = -Math.max(48, paneWidth * 0.42);
+    const preparePushTransition = () => {
+      if (requestId !== selectionRequestIdRef.current) return;
+      const slideDistance = 5;
       const carryX = activeTransition ? incomingDetailsX.value : 0;
       const carryOpacity = activeTransition ? incomingDetailsOpacity.value : 1;
 
@@ -270,36 +246,35 @@ export default function RosterScreen() {
       setDetailsTransition(detailsTransitionRef.current);
       outgoingDetailsX.value = carryX;
       outgoingDetailsOpacity.value = carryOpacity;
-      incomingDetailsX.value = incomingStartX;
-      incomingDetailsOpacity.value = 0.42;
-      outgoingDetailsX.value = withTiming(pushDistance, {
-        duration: 300,
-        easing: Easing.inOut(Easing.cubic),
+      incomingDetailsX.value = slideDistance;
+      incomingDetailsOpacity.value = 0;
+      outgoingDetailsX.value = withTiming(-slideDistance, {
+        duration: 180,
+        easing: Easing.inOut(Easing.quad),
       });
-      outgoingDetailsOpacity.value = withTiming(0.18, {
-        duration: 300,
-        easing: Easing.in(Easing.cubic),
+      outgoingDetailsOpacity.value = withTiming(0, {
+        duration: 180,
+        easing: Easing.inOut(Easing.quad),
       });
       incomingDetailsX.value = withTiming(0, {
-        duration: 300,
-        easing: Easing.out(Easing.cubic),
+        duration: 180,
+        easing: Easing.inOut(Easing.quad),
       }, (finished) => {
         if (finished) runOnJS(completeDetailsTransition)(selectedPlayer);
       });
       incomingDetailsOpacity.value = withTiming(1, {
-        duration: 280,
-        easing: Easing.out(Easing.cubic),
+        duration: 180,
+        easing: Easing.inOut(Easing.quad),
       });
     };
-    void preparePushTransition();
+    preparePushTransition();
     return () => {
-      cancelled = true;
       cancelAnimation(outgoingDetailsX);
       cancelAnimation(incomingDetailsX);
       cancelAnimation(outgoingDetailsOpacity);
       cancelAnimation(incomingDetailsOpacity);
     };
-  }, [selectedPlayer, reduceMotion, detailsPaneRef, availableWorkspaceWidth, outgoingDetailsX, incomingDetailsX, outgoingDetailsOpacity, incomingDetailsOpacity, completeDetailsTransition]);
+  }, [selectedPlayer, reduceMotion, outgoingDetailsX, incomingDetailsX, outgoingDetailsOpacity, incomingDetailsOpacity, completeDetailsTransition]);
   const outgoingDetailsTransitionStyle = useAnimatedStyle(() => ({
     opacity: outgoingDetailsOpacity.value,
     transform: [{ translateX: outgoingDetailsX.value }],
@@ -843,7 +818,6 @@ export default function RosterScreen() {
                   </View>
                 </Animated.View>
                 <Animated.View
-                  ref={detailsPaneRef}
                   style={[
                     styles.detailsPaneViewport,
                     Platform.OS === 'web' ? styles.detailsPaneSticky : null,

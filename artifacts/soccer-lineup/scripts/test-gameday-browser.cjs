@@ -651,6 +651,8 @@ async function runBrowserTest(origin) {
             window.__rosterTransitionTrace.push({
               outgoingX: outgoingMatrix.m41,
               incomingX: incomingMatrix.m41,
+              outgoingOpacity: Number.parseFloat(getComputedStyle(outgoing).opacity),
+              incomingOpacity: Number.parseFloat(getComputedStyle(incoming).opacity),
               overflowX: getComputedStyle(pane).overflowX,
               paneLeft: paneRect.left,
             });
@@ -690,11 +692,31 @@ async function runBrowserTest(origin) {
           !!document.querySelector('[data-testid="roster-player-details-roster-wide-bella"]')`);
       const transitionTrace = await evaluate(`window.__rosterTransitionTrace || []`);
       assert.ok(
-        transitionTrace.some(({ outgoingX, overflowX }) => outgoingX > 10 && overflowX === 'hidden') &&
-          transitionTrace.some(({ incomingX }) => incomingX < -10) &&
+        transitionTrace.some(({ outgoingX, outgoingOpacity, overflowX }) =>
+          outgoingX < -2 && outgoingX > -8 && outgoingOpacity < 1 && overflowX === 'hidden') &&
+          transitionTrace.some(({ incomingX, incomingOpacity }) =>
+            incomingX > 2 && incomingX < 8 && incomingOpacity < 1) &&
           transitionTrace.some(({ incomingX }) => Math.abs(incomingX) < 2),
-        `old profile moves right as new profile enters from the left inside the clipped pane (${JSON.stringify(transitionTrace.slice(0, 60))})`,
+        `player profiles use a short fade and small horizontal shift inside the clipped pane (${JSON.stringify(transitionTrace.slice(0, 60))})`,
       );
+      const wideDetailsSpacing = await evaluate(`(() => {
+        const card = document.querySelector('[data-testid="roster-player-details-roster-wide-bella"]');
+        const content = document.querySelector('[data-testid="roster-player-details-content-roster-wide-bella"]');
+        const header = document.querySelector('[data-testid="roster-profile-header-roster-wide-bella"]');
+        const section = document.querySelector('[data-testid="roster-details-ratings-section-roster-wide-bella"]');
+        return card && content && header && section ? {
+          cardPadding: getComputedStyle(card).paddingTop,
+          contentGap: getComputedStyle(content).rowGap,
+          headerPadding: getComputedStyle(header).paddingTop,
+          sectionPadding: getComputedStyle(section).paddingTop,
+        } : null;
+      })()`);
+      assert.deepEqual(wideDetailsSpacing, {
+        cardPadding: '10px',
+        contentGap: '10px',
+        headerPadding: '8px',
+        sectionPadding: '6px',
+      }, 'wide player details use tighter spacing without changing typography');
       await clickTestId('player-card-roster-wide-reserve-12');
       await waitFor('selecting a player lower in the list updates the selected-player panel',
         `!!document.querySelector('[data-testid="roster-player-details-roster-wide-reserve-12"]')`);
