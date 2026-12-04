@@ -1,7 +1,7 @@
 import { Feather } from '@expo/vector-icons';
 import React from 'react';
-import { Platform, StyleSheet, View, type LayoutChangeEvent, type ViewStyle } from 'react-native';
-import Animated, { type AnimatedRef, type AnimatedStyle } from 'react-native-reanimated';
+import { StyleSheet, View } from 'react-native';
+import Animated from 'react-native-reanimated';
 import { AppPressable as Pressable, AppText as Text } from '@/components/AppControls';
 import { ROSTER_RATING_GROUPS, rosterPlayerName, type RosterDisplay } from '@/data/rosterDisplay';
 import {
@@ -33,10 +33,6 @@ interface RosterPlayerDetailsProps {
   onEdit: () => void;
   onTransfer: () => void;
   onShowStats?: () => void;
-  onLayout?: (event: LayoutChangeEvent) => void;
-  cardRef?: AnimatedRef<View>;
-  transitionStyle?: AnimatedStyle<ViewStyle>;
-  reflowStyle?: AnimatedStyle<ViewStyle>;
 }
 
 export function RosterPlayerDetails({
@@ -48,10 +44,6 @@ export function RosterPlayerDetails({
   onEdit,
   onTransfer,
   onShowStats,
-  onLayout,
-  cardRef,
-  transitionStyle,
-  reflowStyle,
 }: RosterPlayerDetailsProps) {
   const colors = useColors();
   const overall = getOverallRating(player);
@@ -100,11 +92,7 @@ export function RosterPlayerDetails({
         compact ? styles.detailsCompact : null,
         wide ? styles.detailsWide : null,
         { backgroundColor: colors.card, borderColor: colors.border },
-        reflowStyle,
-        transitionStyle,
       ]}
-      ref={cardRef}
-      onLayout={onLayout}
       testID={`roster-player-details-${player.id}`}
     >
       <View style={styles.detailsContentClip}>
@@ -235,10 +223,7 @@ const styles = StyleSheet.create({
   details: { flex: 1, borderWidth: 1, borderRadius: 16, padding: 14, minWidth: 0 },
   detailsContentClip: { minWidth: 0, alignSelf: 'stretch', overflow: 'hidden' },
   detailsContent: { minWidth: 0, gap: 14 },
-  detailsWide: {
-    minWidth: 280,
-    ...(Platform.OS === 'web' ? { position: 'sticky' as 'relative', top: 16, alignSelf: 'flex-start', zIndex: 1 } : {}),
-  },
+  detailsWide: { minWidth: 280 },
   detailsCompact: { padding: 10, borderRadius: 12 },
   detailsContentCompact: { gap: 10 },
   profileHeader: { width: '100%', minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1, borderRadius: 13, padding: 10, overflow: 'hidden' },

@@ -641,17 +641,18 @@ async function runBrowserTest(origin) {
         window.__rosterTransitionTrace = [];
         let frames = 0;
         const recordFrame = () => {
-          const card = document.querySelector('[data-testid="roster-player-details-roster-wide-ace"]');
-          const button = document.querySelector('[data-testid="player-card-roster-wide-bella"]');
-          if (card) {
-            const matrix = new DOMMatrix(getComputedStyle(card).transform);
-            const cardRect = card.getBoundingClientRect();
-            const buttonRect = button?.getBoundingClientRect();
+          const outgoing = document.querySelector('[data-testid="roster-details-outgoing"]');
+          const incoming = document.querySelector('[data-testid="roster-details-incoming"]');
+          const pane = document.querySelector('[data-testid="roster-details-pane-viewport"]');
+          if (outgoing && incoming && pane) {
+            const outgoingMatrix = new DOMMatrix(getComputedStyle(outgoing).transform);
+            const incomingMatrix = new DOMMatrix(getComputedStyle(incoming).transform);
+            const paneRect = pane.getBoundingClientRect();
             window.__rosterTransitionTrace.push({
-              translateX: matrix.m41,
-              scaleY: matrix.d,
-              cardCenterY: cardRect.top + cardRect.height / 2,
-              buttonCenterY: buttonRect ? buttonRect.top + buttonRect.height / 2 : null,
+              outgoingX: outgoingMatrix.m41,
+              incomingX: incomingMatrix.m41,
+              overflowX: getComputedStyle(pane).overflowX,
+              paneLeft: paneRect.left,
             });
           }
           if (++frames < 100) requestAnimationFrame(recordFrame);
@@ -661,14 +662,8 @@ async function runBrowserTest(origin) {
       })()`);
       await clickTestId('player-card-roster-wide-bella');
       await waitFor('selecting a roster row updates player details without opening the editor',
-        `!!document.querySelector('[data-testid="roster-player-details-roster-wide-bella"]') && !document.querySelector('[data-testid="editor-section-basic"]')`);
-      await waitFor('incoming selected-player card begins vertically compressed',
-        `(() => {
-          const details = document.querySelector('[data-testid="roster-player-details-roster-wide-bella"]');
-          if (!details) return false;
-          const transform = new DOMMatrix(getComputedStyle(details).transform);
-          return transform.d > 0 && transform.d < 0.4;
-        })()`);
+        `!!document.querySelector('[data-testid="roster-details-incoming"] [data-testid="roster-player-details-roster-wide-bella"]') &&
+          !document.querySelector('[data-testid="editor-section-basic"]')`);
       assert.equal(
         await evaluate(`!document.querySelector('[data-testid="roster-rating-summary-roster-wide-bella"]') &&
           !!document.querySelector('[data-testid="roster-rating-summary-roster-wide-ace"]')`),
@@ -677,60 +672,48 @@ async function runBrowserTest(origin) {
       );
       assert.equal(
         await evaluate(`(() => {
-          const details = document.querySelector('[data-testid="roster-player-details-roster-wide-bella"]');
-          const transform = details ? new DOMMatrix(getComputedStyle(details).transform) : null;
-          const opacity = Number.parseFloat(getComputedStyle(details).opacity);
-          return !document.querySelector('[data-testid="roster-selection-connector"]') &&
-            !!transform && transform.a > 0 && transform.d > 0 && transform.d < 0.4 &&
-            opacity > 0 && opacity < 1 &&
+          const pane = document.querySelector('[data-testid="roster-details-pane-viewport"]');
+          const picker = document.querySelector('[data-testid="roster-player-picker-list"]')?.parentElement;
+          return !!pane && !!picker &&
+            getComputedStyle(pane).overflowX === 'hidden' &&
+            pane.getBoundingClientRect().left >= picker.getBoundingClientRect().right - 1 &&
+            !!document.querySelector('[data-testid="roster-details-outgoing"]') &&
+            !!document.querySelector('[data-testid="roster-details-incoming"]') &&
+            !document.querySelector('[data-testid="roster-selection-connector"]') &&
             !document.querySelector('[data-testid="roster-rating-summary-roster-wide-bella"]');
         })()`),
         true,
-        'selected-player card compresses to the tapped row before expanding in place',
+        'player profiles blend inside a clipped details pane without covering the picker',
       );
+      await waitFor('selected-player push transition finishes',
+        `!document.querySelector('[data-testid="roster-details-incoming"]') &&
+          !!document.querySelector('[data-testid="roster-player-details-roster-wide-bella"]')`);
       const transitionTrace = await evaluate(`window.__rosterTransitionTrace || []`);
-      const verticalOnlyFrame = transitionTrace.findIndex(({ translateX, scaleY }) =>
-        Math.abs(translateX) < 2 && scaleY < 0.9);
-      const verticallyAlignedFrame = transitionTrace
-        .filter(({ translateX, scaleY, cardCenterY, buttonCenterY }) =>
-          Math.abs(translateX) < 2 && scaleY < 0.2 &&
-          buttonCenterY !== null && Math.abs(cardCenterY - buttonCenterY) < 8)
-        .length > 0;
-      const horizontalAfterVertical = transitionTrace.findIndex(({ translateX, scaleY }, index) =>
-        index > verticalOnlyFrame && Math.abs(translateX) > 10 && scaleY < 0.2);
-      assert.ok(verticalOnlyFrame >= 0 && verticallyAlignedFrame &&
-        horizontalAfterVertical > verticalOnlyFrame,
-      `player card compresses and aligns vertically before horizontal movement (${JSON.stringify(transitionTrace.slice(0, 60))})`);
-      await waitFor('selected-player card finishes expanding',
-        `(() => {
-          const details = document.querySelector('[data-testid="roster-player-details-roster-wide-bella"]');
-          if (!details) return false;
-          const transform = new DOMMatrix(getComputedStyle(details).transform);
-          return transform.a > 0.98 && transform.d > 0.98;
-        })()`);
+      assert.ok(
+        transitionTrace.some(({ outgoingX, overflowX }) => outgoingX > 10 && overflowX === 'hidden') &&
+          transitionTrace.some(({ incomingX }) => incomingX < -10) &&
+          transitionTrace.some(({ incomingX }) => Math.abs(incomingX) < 2),
+        `old profile moves right as new profile enters from the left inside the clipped pane (${JSON.stringify(transitionTrace.slice(0, 60))})`,
+      );
       await clickTestId('player-card-roster-wide-reserve-12');
       await waitFor('selecting a player lower in the list updates the selected-player panel',
         `!!document.querySelector('[data-testid="roster-player-details-roster-wide-reserve-12"]')`);
-      await waitFor('lower selected-player card finishes expanding',
-        `(() => {
-          const details = document.querySelector('[data-testid="roster-player-details-roster-wide-reserve-12"]');
-          if (!details) return false;
-          const transform = new DOMMatrix(getComputedStyle(details).transform);
-          return transform.a > 0.98 && transform.d > 0.98;
-        })()`);
+      await waitFor('lower selected-player push transition finishes',
+        `!document.querySelector('[data-testid="roster-details-incoming"]')`);
       const stickyRosterDetailsMetrics = await evaluate(`(() => {
         const details = document.querySelector('[data-testid="roster-player-details-roster-wide-reserve-12"]');
-        if (!details) return null;
-        let scrollContainer = details.parentElement;
+        const pane = document.querySelector('[data-testid="roster-details-pane-viewport"]');
+        if (!details || !pane) return null;
+        let scrollContainer = pane.parentElement;
         while (scrollContainer) {
           const style = getComputedStyle(scrollContainer);
           if (scrollContainer.scrollHeight > scrollContainer.clientHeight + 1 &&
               ['auto', 'scroll'].includes(style.overflowY)) break;
           scrollContainer = scrollContainer.parentElement;
         }
-        const rect = details.getBoundingClientRect();
+        const rect = pane.getBoundingClientRect();
         return {
-          position: getComputedStyle(details).position,
+          position: getComputedStyle(pane).position,
           top: rect.top,
           scrollTop: scrollContainer?.scrollTop ?? window.scrollY,
           header: document.querySelector('[data-testid="roster-profile-header-roster-wide-reserve-12"]')?.getBoundingClientRect().toJSON(),
@@ -761,11 +744,8 @@ async function runBrowserTest(origin) {
       await clickTestId('player-card-roster-wide-bella');
       await waitFor('wide Roster returns to the selected test player',
         `!!document.querySelector('[data-testid="roster-player-details-roster-wide-bella"]')`);
-      await waitFor('selected-player card finishes expanding before layout checks',
-        `(() => {
-          const details = document.querySelector('[data-testid="roster-player-details-roster-wide-bella"]');
-          return !!details && new DOMMatrix(getComputedStyle(details).transform).a > 0.98;
-        })()`);
+      await waitFor('selected-player transition finishes before layout checks',
+        `!document.querySelector('[data-testid="roster-details-incoming"]')`);
       assert.equal(
         await evaluate(`!document.querySelector('[data-testid="roster-controls"]')`),
         true,
