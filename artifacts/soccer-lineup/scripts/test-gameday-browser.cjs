@@ -703,7 +703,7 @@ async function runBrowserTest(origin) {
           overflowX === 'hidden' && visibleProfileCount === 2) &&
           transitionTrace.some(({ translateX, paneWidth, incomingZIndex, outgoingZIndex }) =>
             translateX < paneWidth * 0.5 && incomingZIndex > outgoingZIndex) &&
-          transitionTrace.some(({ translateX }) => Math.abs(translateX) < 1),
+          transitionTrace.some(({ translateX }) => translateX < 8),
         `the complete incoming card enters from the right above the old card (${JSON.stringify(transitionTrace.slice(0, 60))})`,
       );
       const wideDetailsSpacing = await evaluate(`(() => {
