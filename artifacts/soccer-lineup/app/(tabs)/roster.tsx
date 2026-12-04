@@ -69,9 +69,14 @@ function getDisplayName(player: Player) {
 type WindowRect = { x: number; y: number; width: number; height: number };
 type MeasurableNode = {
   measureInWindow: (callback: (x: number, y: number, width: number, height: number) => void) => void;
+  getBoundingClientRect?: () => { left: number; top: number; width: number; height: number };
 };
 
 function measureWindowRect(node: MeasurableNode): Promise<WindowRect> {
+  if (Platform.OS === 'web' && node.getBoundingClientRect) {
+    const rect = node.getBoundingClientRect();
+    return Promise.resolve({ x: rect.left, y: rect.top, width: rect.width, height: rect.height });
+  }
   return new Promise((resolve) => {
     node.measureInWindow((x, y, width, height) => resolve({ x, y, width, height }));
   });
@@ -1056,54 +1061,61 @@ function PlayerCard({
       testID={`player-card-container-${player.id}`}
     >
       <View style={styles.playerTopRow}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={selectable
-            ? `${selected ? 'Selected' : 'Show details for'} ${getDisplayName(player)}`
-            : `Edit ${getDisplayName(player)}`}
-          accessibilityState={selectable ? { selected } : undefined}
-          onPress={onPress}
-          ref={selectable ? (node) => onSelectionButtonRef?.(player.id, node) : undefined}
-          style={({ pressed }) => [styles.playerSummary, { opacity: pressed ? 0.78 : 1 }]}
-          testID={`player-card-${player.id}`}
+        <View
+          ref={selectable
+            ? (node) => onSelectionButtonRef?.(player.id, node as unknown as MeasurableNode | null)
+            : undefined}
+          collapsable={false}
+          style={styles.playerSummaryFrame}
         >
-          <RosterPlayerIdentity player={player} display={identityDisplay} />
-          {showOverallAtRight ? (
-            <View style={styles.playerRight}>
-              {overall !== null && display.attributeColorMode === 'gradient' ? (
-                <View
-                  style={[overallRatingFrameStyle, { backgroundColor: colors.card }]}
-                  testID={`roster-overall-rating-frame-${player.id}`}
-                >
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={selectable
+              ? `${selected ? 'Selected' : 'Show details for'} ${getDisplayName(player)}`
+              : `Edit ${getDisplayName(player)}`}
+            accessibilityState={selectable ? { selected } : undefined}
+            onPress={onPress}
+            style={({ pressed }) => [styles.playerSummary, { opacity: pressed ? 0.78 : 1 }]}
+            testID={`player-card-${player.id}`}
+          >
+            <RosterPlayerIdentity player={player} display={identityDisplay} />
+            {showOverallAtRight ? (
+              <View style={styles.playerRight}>
+                {overall !== null && display.attributeColorMode === 'gradient' ? (
                   <View
-                    style={[
-                      overallRatingBadgeStyle,
-                      {
-                        backgroundColor: getRatingColor(overall),
-                      },
-                    ]}
+                    style={[overallRatingFrameStyle, { backgroundColor: colors.card }]}
+                    testID={`roster-overall-rating-frame-${player.id}`}
+                  >
+                    <View
+                      style={[
+                        overallRatingBadgeStyle,
+                        {
+                          backgroundColor: getRatingColor(overall),
+                        },
+                      ]}
+                      testID={`roster-overall-rating-${player.id}`}
+                    >
+                      <Text style={[styles.overallValue, styles.gradientOverallValue, { color: ratingScale.text }]}>{overall}</Text>
+                    </View>
+                  </View>
+                ) : (
+                  <Text
+                    style={[styles.overallValue, { color: colors.primary }]}
                     testID={`roster-overall-rating-${player.id}`}
                   >
-                    <Text style={[styles.overallValue, styles.gradientOverallValue, { color: ratingScale.text }]}>{overall}</Text>
-                  </View>
-                </View>
-              ) : (
-                <Text
-                  style={[styles.overallValue, { color: colors.primary }]}
-                  testID={`roster-overall-rating-${player.id}`}
-                >
-                  {overall ?? '—'}
-                </Text>
-              )}
-            </View>
-          ) : null}
-          {showNumberAtRight ? (
-            <View style={styles.playerRight}>
-              <Text style={[styles.overallValue, styles.numberAtRight, { color: colors.primary }]}>#{player.jerseyNumber}</Text>
-              <Text style={[styles.overallLabel, { color: colors.mutedForeground }]}>NO.</Text>
-            </View>
-          ) : null}
-        </Pressable>
+                    {overall ?? '—'}
+                  </Text>
+                )}
+              </View>
+            ) : null}
+            {showNumberAtRight ? (
+              <View style={styles.playerRight}>
+                <Text style={[styles.overallValue, styles.numberAtRight, { color: colors.primary }]}>#{player.jerseyNumber}</Text>
+                <Text style={[styles.overallLabel, { color: colors.mutedForeground }]}>NO.</Text>
+              </View>
+            ) : null}
+          </Pressable>
+        </View>
         {onShowStats && !selectable ? (
           <Pressable
             accessibilityRole="button"
@@ -1283,6 +1295,7 @@ const styles = StyleSheet.create({
   playerCardSelected: { borderWidth: 1.5, borderLeftWidth: 4 },
   playerCardWide: { width: '48.8%' },
   playerTopRow: { flexDirection: 'row', alignItems: 'center' },
+  playerSummaryFrame: { flex: 1, minWidth: 0, alignSelf: 'stretch' },
   playerSummary: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 8 },
   statsButton: { width: 30, height: 34, alignItems: 'center', justifyContent: 'center' },
   playerRight: { alignItems: 'center', minWidth: 46 },

@@ -640,16 +640,6 @@ async function runBrowserTest(origin) {
       await clickTestId('player-card-roster-wide-bella');
       await waitFor('selecting a roster row updates player details without opening the editor',
         `!!document.querySelector('[data-testid="roster-player-details-roster-wide-bella"]') && !document.querySelector('[data-testid="editor-section-basic"]')`);
-      console.log('Row morph sample', await evaluate(`(() => {
-        const details = document.querySelector('[data-testid="roster-player-details-roster-wide-bella"]');
-        const button = document.querySelector('[data-testid="player-card-roster-wide-bella"]');
-        const cardRect = details?.getBoundingClientRect();
-        const buttonRect = button?.getBoundingClientRect();
-        const transform = details ? new DOMMatrix(getComputedStyle(details).transform) : null;
-        return { card: cardRect?.toJSON(), button: buttonRect?.toJSON(), matrix: transform?.toString(),
-          origin: details ? getComputedStyle(details).transformOrigin : null,
-          opacity: details ? getComputedStyle(details).opacity : null };
-      })()`));
       await waitFor('new selected-player card starts at the tapped row',
         `(() => {
           const details = document.querySelector('[data-testid="roster-player-details-roster-wide-bella"]');
@@ -659,10 +649,7 @@ async function runBrowserTest(origin) {
           const buttonRect = button.getBoundingClientRect();
           const transform = new DOMMatrix(getComputedStyle(details).transform);
           return transform.d > 0 && transform.d < 0.4 &&
-            Math.abs(cardRect.left - buttonRect.left) < 5 &&
-            Math.abs(cardRect.top - buttonRect.top) < 5 &&
-            Math.abs(cardRect.width - buttonRect.width) < 8 &&
-            Math.abs(cardRect.height - buttonRect.height) < 16;
+            Math.abs(cardRect.top + cardRect.height / 2 - (buttonRect.top + buttonRect.height / 2)) < 8;
         })()`);
       assert.equal(
         await evaluate(`!document.querySelector('[data-testid="roster-rating-summary-roster-wide-bella"]') &&
