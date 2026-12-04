@@ -137,7 +137,6 @@ export default function RosterScreen() {
   const playerSelectionButtonRefs = useRef(new Map<string, MeasurableNode>());
   const detailsCardRef = useAnimatedRef<View>();
   const selectionRequestIdRef = useRef(0);
-  const pendingSelectionGeometryRef = useRef<{ source: WindowRect; detail: WindowRect } | null>(null);
   const availableWorkspaceWidth = Math.max(0, Math.min(viewportWidth, MAX_SCREEN_CONTENT_WIDTH) - 32);
   const expandedToolPaneWidth = Math.min(
     420,
@@ -243,56 +242,68 @@ export default function RosterScreen() {
       return;
     }
 
-    const geometry = pendingSelectionGeometryRef.current;
-    pendingSelectionGeometryRef.current = null;
-    cancelAnimation(selectionTranslateX);
-    cancelAnimation(selectionTranslateY);
-    cancelAnimation(selectionScaleX);
-    cancelAnimation(selectionScaleY);
-    cancelAnimation(selectionOpacity);
-    const detailRect = geometry?.detail;
-    const sourceRect = geometry?.source;
-    const canMorphFromRow = !!detailRect && !!sourceRect &&
-      detailRect.width > 0 && detailRect.height > 0 &&
-      sourceRect.width > 0 && sourceRect.height > 0;
-    const startScaleX = canMorphFromRow ? sourceRect.width / detailRect.width : 0.06;
-    const startScaleY = canMorphFromRow ? sourceRect.height / detailRect.height : 0.08;
-    const startTranslateX = canMorphFromRow ? sourceRect.x - detailRect.x : 36;
-    const startTranslateY = canMorphFromRow
-      ? sourceRect.y + sourceRect.height / 2 - (detailRect.y + detailRect.height / 2)
-      : 0;
-    selectionScaleY.value = withTiming(startScaleY, {
-      duration: 250,
-      easing: Easing.in(Easing.cubic),
-    }, (finished) => {
-      if (!finished) return;
-      selectionScaleX.value = withTiming(startScaleX, {
-        duration: 240,
-        easing: Easing.inOut(Easing.cubic),
-      });
-      selectionTranslateX.value = withTiming(startTranslateX, {
-        duration: 240,
-        easing: Easing.inOut(Easing.cubic),
-      }, (horizontalFinished) => {
-        if (horizontalFinished) runOnJS(showIncomingDetails)(selectedPlayer);
-      });
-      selectionOpacity.value = withTiming(canMorphFromRow ? 0.55 : 0.45, {
-        duration: 220,
+    const requestId = selectionRequestIdRef.current;
+    let cancelled = false;
+    const prepareOutgoingTransition = async () => {
+      const sourceNode = playerSelectionButtonRefs.current.get(selectedPlayer.id);
+      const detailNode = detailsCardRef.current;
+      const geometry = sourceNode && detailNode
+        ? await Promise.all([measureWindowRect(sourceNode), measureWindowRect(detailNode)])
+        : null;
+      if (cancelled || requestId !== selectionRequestIdRef.current) return;
+
+      const sourceRect = geometry?.[0];
+      const detailRect = geometry?.[1];
+      const canMorphFromRow = !!detailRect && !!sourceRect &&
+        detailRect.width > 0 && detailRect.height > 0 &&
+        sourceRect.width > 0 && sourceRect.height > 0;
+      const startScaleX = canMorphFromRow ? sourceRect.width / detailRect.width : 0.06;
+      const startScaleY = canMorphFromRow ? sourceRect.height / detailRect.height : 0.08;
+      const startTranslateX = canMorphFromRow ? sourceRect.x - detailRect.x : 36;
+      const startTranslateY = canMorphFromRow
+        ? sourceRect.y + sourceRect.height / 2 - (detailRect.y + detailRect.height / 2)
+        : 0;
+
+      cancelAnimation(selectionTranslateX);
+      cancelAnimation(selectionTranslateY);
+      cancelAnimation(selectionScaleX);
+      cancelAnimation(selectionScaleY);
+      cancelAnimation(selectionOpacity);
+      selectionScaleY.value = withTiming(startScaleY, {
+        duration: 250,
         easing: Easing.in(Easing.cubic),
+      }, (finished) => {
+        if (!finished) return;
+        selectionScaleX.value = withTiming(startScaleX, {
+          duration: 240,
+          easing: Easing.inOut(Easing.cubic),
+        });
+        selectionTranslateX.value = withTiming(startTranslateX, {
+          duration: 240,
+          easing: Easing.inOut(Easing.cubic),
+        }, (horizontalFinished) => {
+          if (horizontalFinished) runOnJS(showIncomingDetails)(selectedPlayer);
+        });
+        selectionOpacity.value = withTiming(canMorphFromRow ? 0.55 : 0.45, {
+          duration: 220,
+          easing: Easing.in(Easing.cubic),
+        });
       });
-    });
-    selectionTranslateY.value = withTiming(startTranslateY, {
-      duration: 250,
-      easing: Easing.inOut(Easing.cubic),
-    });
+      selectionTranslateY.value = withTiming(startTranslateY, {
+        duration: 250,
+        easing: Easing.inOut(Easing.cubic),
+      });
+    };
+    void prepareOutgoingTransition();
     return () => {
+      cancelled = true;
       cancelAnimation(selectionTranslateX);
       cancelAnimation(selectionTranslateY);
       cancelAnimation(selectionScaleX);
       cancelAnimation(selectionScaleY);
       cancelAnimation(selectionOpacity);
     };
-  }, [selectedPlayer, reduceMotion, selectionOpacity, selectionScaleX, selectionScaleY, selectionTranslateX, selectionTranslateY, showIncomingDetails]);
+  }, [selectedPlayer, reduceMotion, detailsCardRef, selectionOpacity, selectionScaleX, selectionScaleY, selectionTranslateX, selectionTranslateY, showIncomingDetails]);
   useEffect(() => {
     if (!pendingDetailsAnimationRef.current || !displayedDetailsPlayer) return;
     pendingDetailsAnimationRef.current = false;
@@ -468,27 +479,10 @@ export default function RosterScreen() {
     if (node) playerSelectionButtonRefs.current.set(playerId, node);
     else playerSelectionButtonRefs.current.delete(playerId);
   }, []);
-  const selectPlayerForDetails = useCallback(async (playerId: string) => {
-    const requestId = ++selectionRequestIdRef.current;
-    pendingSelectionGeometryRef.current = null;
-    if (!detailsLayout || reduceMotion || displayedDetailsPlayerRef.current?.id === playerId) {
-      setSelectedPlayerId(playerId);
-      return;
-    }
-    const sourceNode = playerSelectionButtonRefs.current.get(playerId);
-    const detailNode = detailsCardRef.current;
-    if (sourceNode && detailNode) {
-      const [source, detail] = await Promise.all([
-        measureWindowRect(sourceNode),
-        measureWindowRect(detailNode),
-      ]);
-      if (requestId !== selectionRequestIdRef.current) return;
-      if (source.width > 0 && source.height > 0 && detail.width > 0 && detail.height > 0) {
-        pendingSelectionGeometryRef.current = { source, detail };
-      }
-    }
-    if (requestId === selectionRequestIdRef.current) setSelectedPlayerId(playerId);
-  }, [detailsLayout, reduceMotion]);
+  const selectPlayerForDetails = useCallback((playerId: string) => {
+    selectionRequestIdRef.current += 1;
+    setSelectedPlayerId(playerId);
+  }, []);
   const renderPlayerCard = (
     player: Player,
     selectable = false,

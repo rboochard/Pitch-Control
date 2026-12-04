@@ -665,7 +665,7 @@ async function runBrowserTest(origin) {
       await waitFor('incoming selected-player card begins vertically compressed',
         `(() => {
           const details = document.querySelector('[data-testid="roster-player-details-roster-wide-bella"]');
-          if (!details || !button) return false;
+          if (!details) return false;
           const transform = new DOMMatrix(getComputedStyle(details).transform);
           return transform.d > 0 && transform.d < 0.4;
         })()`);
@@ -691,10 +691,16 @@ async function runBrowserTest(origin) {
       const transitionTrace = await evaluate(`window.__rosterTransitionTrace || []`);
       const verticalOnlyFrame = transitionTrace.findIndex(({ translateX, scaleY }) =>
         Math.abs(translateX) < 2 && scaleY < 0.9);
+      const verticallyAlignedFrame = transitionTrace
+        .filter(({ translateX, scaleY, cardCenterY, buttonCenterY }) =>
+          Math.abs(translateX) < 2 && scaleY < 0.2 &&
+          buttonCenterY !== null && Math.abs(cardCenterY - buttonCenterY) < 8)
+        .length > 0;
       const horizontalAfterVertical = transitionTrace.findIndex(({ translateX, scaleY }, index) =>
         index > verticalOnlyFrame && Math.abs(translateX) > 10 && scaleY < 0.2);
-      assert.ok(verticalOnlyFrame >= 0 && horizontalAfterVertical > verticalOnlyFrame,
-        `player card completes vertical compression before horizontal movement (${JSON.stringify(transitionTrace.slice(0, 60))})`);
+      assert.ok(verticalOnlyFrame >= 0 && verticallyAlignedFrame &&
+        horizontalAfterVertical > verticalOnlyFrame,
+      `player card compresses and aligns vertically before horizontal movement (${JSON.stringify(transitionTrace.slice(0, 60))})`);
       await waitFor('selected-player card finishes expanding',
         `(() => {
           const details = document.querySelector('[data-testid="roster-player-details-roster-wide-bella"]');
