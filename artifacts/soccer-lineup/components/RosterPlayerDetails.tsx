@@ -1,7 +1,7 @@
 import { Feather } from '@expo/vector-icons';
 import React from 'react';
 import { Platform, StyleSheet, View, type LayoutChangeEvent, type ViewStyle } from 'react-native';
-import Animated, { type AnimatedStyle } from 'react-native-reanimated';
+import Animated, { type AnimatedRef, type AnimatedStyle } from 'react-native-reanimated';
 import { AppPressable as Pressable, AppText as Text } from '@/components/AppControls';
 import { ROSTER_RATING_GROUPS, rosterPlayerName, type RosterDisplay } from '@/data/rosterDisplay';
 import {
@@ -34,6 +34,7 @@ interface RosterPlayerDetailsProps {
   onTransfer: () => void;
   onShowStats?: () => void;
   onLayout?: (event: LayoutChangeEvent) => void;
+  cardRef?: AnimatedRef<View>;
   transitionStyle?: AnimatedStyle<ViewStyle>;
   reflowStyle?: AnimatedStyle<ViewStyle>;
 }
@@ -48,6 +49,7 @@ export function RosterPlayerDetails({
   onTransfer,
   onShowStats,
   onLayout,
+  cardRef,
   transitionStyle,
   reflowStyle,
 }: RosterPlayerDetailsProps) {
@@ -101,6 +103,7 @@ export function RosterPlayerDetails({
         reflowStyle,
         transitionStyle,
       ]}
+      ref={cardRef}
       onLayout={onLayout}
       testID={`roster-player-details-${player.id}`}
     >

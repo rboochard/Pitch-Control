@@ -640,13 +640,29 @@ async function runBrowserTest(origin) {
       await clickTestId('player-card-roster-wide-bella');
       await waitFor('selecting a roster row updates player details without opening the editor',
         `!!document.querySelector('[data-testid="roster-player-details-roster-wide-bella"]') && !document.querySelector('[data-testid="editor-section-basic"]')`);
-      await waitFor('new selected-player card expands out from the left edge',
+      console.log('Row morph sample', await evaluate(`(() => {
+        const details = document.querySelector('[data-testid="roster-player-details-roster-wide-bella"]');
+        const button = document.querySelector('[data-testid="player-card-roster-wide-bella"]');
+        const cardRect = details?.getBoundingClientRect();
+        const buttonRect = button?.getBoundingClientRect();
+        const transform = details ? new DOMMatrix(getComputedStyle(details).transform) : null;
+        return { card: cardRect?.toJSON(), button: buttonRect?.toJSON(), matrix: transform?.toString(),
+          origin: details ? getComputedStyle(details).transformOrigin : null,
+          opacity: details ? getComputedStyle(details).opacity : null };
+      })()`));
+      await waitFor('new selected-player card starts at the tapped row',
         `(() => {
           const details = document.querySelector('[data-testid="roster-player-details-roster-wide-bella"]');
-          if (!details) return false;
+          const button = document.querySelector('[data-testid="player-card-roster-wide-bella"]');
+          if (!details || !button) return false;
+          const cardRect = details.getBoundingClientRect();
+          const buttonRect = button.getBoundingClientRect();
           const transform = new DOMMatrix(getComputedStyle(details).transform);
-          return transform.a > 0 && transform.a < 0.7 && transform.m41 > 10 &&
-            getComputedStyle(details).transformOrigin.startsWith('0px');
+          return transform.d > 0 && transform.d < 0.4 &&
+            Math.abs(cardRect.left - buttonRect.left) < 5 &&
+            Math.abs(cardRect.top - buttonRect.top) < 5 &&
+            Math.abs(cardRect.width - buttonRect.width) < 8 &&
+            Math.abs(cardRect.height - buttonRect.height) < 16;
         })()`);
       assert.equal(
         await evaluate(`!document.querySelector('[data-testid="roster-rating-summary-roster-wide-bella"]') &&
@@ -660,17 +676,19 @@ async function runBrowserTest(origin) {
           const transform = details ? new DOMMatrix(getComputedStyle(details).transform) : null;
           const opacity = Number.parseFloat(getComputedStyle(details).opacity);
           return !document.querySelector('[data-testid="roster-selection-connector"]') &&
-            !!transform && transform.a > 0 && transform.a < 0.7 && transform.m41 > 10 &&
+            !!transform && transform.a > 0 && transform.d > 0 && transform.d < 0.4 &&
             opacity > 0 && opacity < 1 &&
             !document.querySelector('[data-testid="roster-rating-summary-roster-wide-bella"]');
         })()`),
         true,
-        'selected-player card compresses, then expands from the left without shifting its layout slot',
+        'selected-player card compresses to the tapped row before expanding in place',
       );
       await waitFor('selected-player card finishes expanding',
         `(() => {
           const details = document.querySelector('[data-testid="roster-player-details-roster-wide-bella"]');
-          return !!details && new DOMMatrix(getComputedStyle(details).transform).a > 0.98;
+          if (!details) return false;
+          const transform = new DOMMatrix(getComputedStyle(details).transform);
+          return transform.a > 0.98 && transform.d > 0.98;
         })()`);
       await clickTestId('player-card-roster-wide-reserve-12');
       await waitFor('selecting a player lower in the list updates the selected-player panel',
@@ -678,7 +696,9 @@ async function runBrowserTest(origin) {
       await waitFor('lower selected-player card finishes expanding',
         `(() => {
           const details = document.querySelector('[data-testid="roster-player-details-roster-wide-reserve-12"]');
-          return !!details && new DOMMatrix(getComputedStyle(details).transform).a > 0.98;
+          if (!details) return false;
+          const transform = new DOMMatrix(getComputedStyle(details).transform);
+          return transform.a > 0.98 && transform.d > 0.98;
         })()`);
       const stickyRosterDetailsMetrics = await evaluate(`(() => {
         const details = document.querySelector('[data-testid="roster-player-details-roster-wide-reserve-12"]');

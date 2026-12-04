@@ -16,6 +16,7 @@ import Animated, {
   Easing,
   interpolate,
   runOnJS,
+  useAnimatedRef,
   useAnimatedStyle,
   useSharedValue,
   withTiming,
@@ -65,6 +66,17 @@ function getDisplayName(player: Player) {
   return rosterPlayerName(player);
 }
 
+type WindowRect = { x: number; y: number; width: number; height: number };
+type MeasurableNode = {
+  measureInWindow: (callback: (x: number, y: number, width: number, height: number) => void) => void;
+};
+
+function measureWindowRect(node: MeasurableNode): Promise<WindowRect> {
+  return new Promise((resolve) => {
+    node.measureInWindow((x, y, width, height) => resolve({ x, y, width, height }));
+  });
+}
+
 export default function RosterScreen() {
   const colors = useColors();
   const { width: viewportWidth, height: viewportHeight } = useWindowDimensions();
@@ -110,11 +122,17 @@ export default function RosterScreen() {
   const [displayedDetailsPlayer, setDisplayedDetailsPlayer] = useState<Player | null>(null);
   const [reduceMotion, setReduceMotion] = useState(false);
   const selectionTranslateX = useSharedValue(0);
+  const selectionTranslateY = useSharedValue(0);
   const selectionScaleX = useSharedValue(1);
+  const selectionScaleY = useSharedValue(1);
   const selectionOpacity = useSharedValue(1);
   const pickerWidthProgress = useSharedValue(0);
   const displayedDetailsPlayerRef = useRef<Player | null>(null);
   const pendingDetailsAnimationRef = useRef(false);
+  const playerSelectionButtonRefs = useRef(new Map<string, MeasurableNode>());
+  const detailsCardRef = useAnimatedRef<View>();
+  const selectionRequestIdRef = useRef(0);
+  const pendingSelectionGeometryRef = useRef<{ source: WindowRect; detail: WindowRect } | null>(null);
   const availableWorkspaceWidth = Math.max(0, Math.min(viewportWidth, MAX_SCREEN_CONTENT_WIDTH) - 32);
   const expandedToolPaneWidth = Math.min(
     420,
@@ -182,21 +200,22 @@ export default function RosterScreen() {
   const showIncomingDetails = useCallback((player: Player) => {
     displayedDetailsPlayerRef.current = player;
     pendingDetailsAnimationRef.current = true;
-    selectionTranslateX.value = 36;
-    selectionScaleX.value = 0.06;
-    selectionOpacity.value = 0.45;
     setDisplayedDetailsPlayer(player);
-  }, [selectionOpacity, selectionScaleX, selectionTranslateX]);
+  }, []);
   useEffect(() => {
     if (!selectedPlayer) {
       cancelAnimation(selectionTranslateX);
+      cancelAnimation(selectionTranslateY);
       cancelAnimation(selectionScaleX);
+      cancelAnimation(selectionScaleY);
       cancelAnimation(selectionOpacity);
       displayedDetailsPlayerRef.current = null;
       pendingDetailsAnimationRef.current = false;
       setDisplayedDetailsPlayer(null);
       selectionTranslateX.value = 0;
+      selectionTranslateY.value = 0;
       selectionScaleX.value = 1;
+      selectionScaleY.value = 1;
       selectionOpacity.value = 1;
       return;
     }
@@ -204,52 +223,93 @@ export default function RosterScreen() {
     const currentPlayer = displayedDetailsPlayerRef.current;
     if (!currentPlayer || currentPlayer.id === selectedPlayer.id || reduceMotion) {
       cancelAnimation(selectionTranslateX);
+      cancelAnimation(selectionTranslateY);
       cancelAnimation(selectionScaleX);
+      cancelAnimation(selectionScaleY);
       cancelAnimation(selectionOpacity);
       displayedDetailsPlayerRef.current = selectedPlayer;
       pendingDetailsAnimationRef.current = false;
       setDisplayedDetailsPlayer(selectedPlayer);
       selectionTranslateX.value = 0;
+      selectionTranslateY.value = 0;
       selectionScaleX.value = 1;
+      selectionScaleY.value = 1;
       selectionOpacity.value = 1;
       return;
     }
 
+    const geometry = pendingSelectionGeometryRef.current;
+    pendingSelectionGeometryRef.current = null;
     cancelAnimation(selectionTranslateX);
+    cancelAnimation(selectionTranslateY);
     cancelAnimation(selectionScaleX);
+    cancelAnimation(selectionScaleY);
     cancelAnimation(selectionOpacity);
-    selectionScaleX.value = withTiming(0.06, {
-      duration: 190,
+    const detailRect = geometry?.detail;
+    const sourceRect = geometry?.source;
+    const canMorphFromRow = !!detailRect && !!sourceRect &&
+      detailRect.width > 0 && detailRect.height > 0 &&
+      sourceRect.width > 0 && sourceRect.height > 0;
+    const startScaleX = canMorphFromRow ? sourceRect.width / detailRect.width : 0.06;
+    const startScaleY = canMorphFromRow ? sourceRect.height / detailRect.height : 0.08;
+    const startTranslateX = canMorphFromRow ? sourceRect.x - detailRect.x : 36;
+    const startTranslateY = canMorphFromRow
+      ? sourceRect.y + sourceRect.height / 2 - (detailRect.y + detailRect.height / 2)
+      : 0;
+    selectionScaleX.value = withTiming(startScaleX, {
+      duration: 250,
       easing: Easing.in(Easing.cubic),
     }, (finished) => {
       if (finished) runOnJS(showIncomingDetails)(selectedPlayer);
     });
-    selectionOpacity.value = withTiming(0.45, {
-      duration: 190,
+    selectionScaleY.value = withTiming(startScaleY, {
+      duration: 250,
+      easing: Easing.in(Easing.cubic),
+    });
+    selectionTranslateX.value = withTiming(startTranslateX, {
+      duration: 250,
+      easing: Easing.inOut(Easing.cubic),
+    });
+    selectionTranslateY.value = withTiming(startTranslateY, {
+      duration: 250,
+      easing: Easing.inOut(Easing.cubic),
+    });
+    selectionOpacity.value = withTiming(canMorphFromRow ? 0.55 : 0.45, {
+      duration: 250,
       easing: Easing.in(Easing.cubic),
     });
     return () => {
       cancelAnimation(selectionTranslateX);
+      cancelAnimation(selectionTranslateY);
       cancelAnimation(selectionScaleX);
+      cancelAnimation(selectionScaleY);
       cancelAnimation(selectionOpacity);
     };
-  }, [selectedPlayer, reduceMotion, selectionOpacity, selectionScaleX, selectionTranslateX, showIncomingDetails]);
+  }, [selectedPlayer, reduceMotion, selectionOpacity, selectionScaleX, selectionScaleY, selectionTranslateX, selectionTranslateY, showIncomingDetails]);
   useEffect(() => {
     if (!pendingDetailsAnimationRef.current || !displayedDetailsPlayer) return;
     pendingDetailsAnimationRef.current = false;
     selectionTranslateX.value = withTiming(0, {
-      duration: 280,
+      duration: 330,
+      easing: Easing.out(Easing.cubic),
+    });
+    selectionTranslateY.value = withTiming(0, {
+      duration: 330,
       easing: Easing.out(Easing.cubic),
     });
     selectionScaleX.value = withTiming(1, {
-      duration: 280,
+      duration: 330,
+      easing: Easing.out(Easing.cubic),
+    });
+    selectionScaleY.value = withTiming(1, {
+      duration: 330,
       easing: Easing.out(Easing.cubic),
     });
     selectionOpacity.value = withTiming(1, {
-      duration: 240,
+      duration: 280,
       easing: Easing.out(Easing.cubic),
     });
-  }, [displayedDetailsPlayer, selectionOpacity, selectionScaleX, selectionTranslateX]);
+  }, [displayedDetailsPlayer, selectionOpacity, selectionScaleX, selectionScaleY, selectionTranslateX, selectionTranslateY]);
   const detailsPlayer = displayedDetailsPlayer ?? selectedPlayer;
   const detailsPlayerSeasonId = detailsPlayer
     ? getPlayerStatsSeasonId(detailsPlayer, activeTeamId, savedTeams, seasons)
@@ -260,7 +320,11 @@ export default function RosterScreen() {
     transform: [{
       translateX: selectionTranslateX.value,
     }, {
+      translateY: selectionTranslateY.value,
+    }, {
       scaleX: selectionScaleX.value,
+    }, {
+      scaleY: selectionScaleY.value,
     }],
   }));
   const pickerWidthStyle = useAnimatedStyle(() => ({
@@ -391,6 +455,31 @@ export default function RosterScreen() {
   const detailsLayout = wideWorkspace && rosterDisplay.wideViewMode === 'details';
   const gridLayout = wideWorkspace && rosterDisplay.wideViewMode === 'grid';
   const responsiveGrid = gridLayout || (!wideWorkspace && rosterColumnCount > 1);
+  const setPlayerSelectionButtonRef = useCallback((playerId: string, node: MeasurableNode | null) => {
+    if (node) playerSelectionButtonRefs.current.set(playerId, node);
+    else playerSelectionButtonRefs.current.delete(playerId);
+  }, []);
+  const selectPlayerForDetails = useCallback(async (playerId: string) => {
+    const requestId = ++selectionRequestIdRef.current;
+    pendingSelectionGeometryRef.current = null;
+    if (!detailsLayout || reduceMotion || displayedDetailsPlayerRef.current?.id === playerId) {
+      setSelectedPlayerId(playerId);
+      return;
+    }
+    const sourceNode = playerSelectionButtonRefs.current.get(playerId);
+    const detailNode = detailsCardRef.current;
+    if (sourceNode && detailNode) {
+      const [source, detail] = await Promise.all([
+        measureWindowRect(sourceNode),
+        measureWindowRect(detailNode),
+      ]);
+      if (requestId !== selectionRequestIdRef.current) return;
+      if (source.width > 0 && source.height > 0 && detail.width > 0 && detail.height > 0) {
+        pendingSelectionGeometryRef.current = { source, detail };
+      }
+    }
+    if (requestId === selectionRequestIdRef.current) setSelectedPlayerId(playerId);
+  }, [detailsLayout, reduceMotion]);
   const renderPlayerCard = (
     player: Player,
     selectable = false,
@@ -409,12 +498,13 @@ export default function RosterScreen() {
         selected={selectable && selectedPlayer?.id === player.id}
         onPress={() => {
           if (selectable) {
-            setSelectedPlayerId(player.id);
+            void selectPlayerForDetails(player.id);
             return;
           }
           setEditingPlayer(player);
           setEditorOpen(true);
         }}
+        onSelectionButtonRef={setPlayerSelectionButtonRef}
         onTransfer={() => setTransferringPlayer(player)}
         onShowStats={seasonId
           ? () => router.push({
@@ -772,6 +862,7 @@ export default function RosterScreen() {
                   wide
                   reflowStyle={detailsWidthStyle}
                   transitionStyle={detailsTransitionStyle}
+                  cardRef={detailsCardRef}
                   onEdit={() => {
                     if (!detailsPlayer) return;
                     setEditingPlayer(detailsPlayer);
@@ -901,6 +992,7 @@ function PlayerCard({
   selectable = false,
   selected = false,
   onPress,
+  onSelectionButtonRef,
   onTransfer,
   onShowStats,
 }: {
@@ -912,6 +1004,7 @@ function PlayerCard({
   selectable?: boolean;
   selected?: boolean;
   onPress: () => void;
+  onSelectionButtonRef?: (playerId: string, node: MeasurableNode | null) => void;
   onTransfer: () => void;
   onShowStats?: () => void;
 }) {
@@ -970,6 +1063,7 @@ function PlayerCard({
             : `Edit ${getDisplayName(player)}`}
           accessibilityState={selectable ? { selected } : undefined}
           onPress={onPress}
+          ref={selectable ? (node) => onSelectionButtonRef?.(player.id, node) : undefined}
           style={({ pressed }) => [styles.playerSummary, { opacity: pressed ? 0.78 : 1 }]}
           testID={`player-card-${player.id}`}
         >
