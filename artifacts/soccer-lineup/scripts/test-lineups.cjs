@@ -2904,6 +2904,9 @@ const backupExport = parseBackupTransferFile(createBackupTransferFile({
 assert.equal(backupExport.data.savedTeams.length, 1);
 assert.equal(backupExport.data.nextGameNumber, 8, 'full backups retain the game number sequence');
 const completeBackup = parseBackupTransferFile(createBackupTransferFile({
+  practiceSessions: [{ id: 'practice-root-backup', title: 'Root practice snapshot' }],
+  showMinuteSubstitutionPlanning: true,
+  wearableSyncPaused: true,
   clubs: [{
     id: 'club-a',
     name: 'Northland Soccer',
@@ -2933,6 +2936,12 @@ assert.equal(normalizeKit(completeBackup.data.savedTeams[0].kit).away, '#223344'
 assert.equal(normalizeKit(completeBackup.data.savedTeams[0].kit).fieldKitCount, 5, 'backup export retains the field-kit limit');
 assert.equal(normalizeKit(completeBackup.data.savedTeams[0].kit).numberedFieldKits[0], '#556677', 'backup export retains numbered kit colors');
 assert.equal(normalizeKit(completeBackup.data.savedTeams[0].kit).customColors.includes('#123abc'), true, 'backup export retains team-linked custom kit colors');
+assert.equal(completeBackup.data.practiceSessions[0].id, 'practice-root-backup',
+  'full backups retain the active practice snapshot');
+assert.equal(completeBackup.data.showMinuteSubstitutionPlanning, true,
+  'full backups retain the match substitution-planning preference');
+assert.equal(completeBackup.data.wearableSyncPaused, true,
+  'full backups retain the automatic watch-sync setting');
 assert.equal(normalizeOpponents(completeBackup.data.opponents)[0].name, exportedOpponent.name,
   'full backups retain the saved opponent directory');
 const restoredClub = normalizeOrganizationData({
@@ -3026,13 +3035,14 @@ assert.ok(backupDataBlock, 'the full backup snapshot builder is present');
 const backupDataKeys = [
   'players', 'formationId', 'tactics', 'phases', 'kit', 'ageGroup', 'modelProfile',
   'assignments', 'keeperAtTop', 'savedLineups', 'customFormations', 'activeLineupId',
-  'matches', 'opponents', 'nextGameNumber', 'activeMatchId', 'savedTeams', 'activeTeamId',
+  'matches', 'practiceSessions', 'opponents', 'nextGameNumber', 'activeMatchId', 'savedTeams', 'activeTeamId',
   'clubs', 'teams', 'seasons', 'darkMode', 'colorTheme', 'appearanceVersion',
   'kitPaletteVersion', 'lineupDisplay', 'rosterDisplay', 'textSize', 'buttonSpacing',
   'buttonShape', 'buttonTexture', 'buttonOutline', 'interfaceScale', 'tabBarSpacing',
   'dateFormat', 'scoreboardLabelMode', 'ourScoreSide', 'scoreboardLayout',
-  'scoreboardShowPeriod', 'scoreboardQuickStats', 'showEventTrackingHeader',
-  'centerEventTeamLabels', 'otherEventsHeaderMode', 'eventPlayerView', 'wearableLayout', 'clubRestartRules',
+  'scoreboardShowPeriod', 'scoreboardQuickStats', 'showMinuteSubstitutionPlanning', 'showEventTrackingHeader',
+  'centerEventTeamLabels', 'otherEventsHeaderMode', 'eventPlayerView', 'wearableLayout',
+  'wearableSyncPaused', 'clubRestartRules',
 ];
 for (const setting of backupDataKeys) {
   assert.match(backupDataBlock[1], new RegExp(`\\b${setting}\\b`),
@@ -3051,6 +3061,7 @@ for (const setting of [
   'scoreboardLayout',
   'scoreboardShowPeriod',
   'scoreboardQuickStats',
+  'showMinuteSubstitutionPlanning',
   'showEventTrackingHeader',
   'centerEventTeamLabels',
   'otherEventsHeaderMode',
@@ -3058,6 +3069,8 @@ for (const setting of [
   assert.match(restoreBlock[1], new RegExp(`\\b${setting}\\s*:`),
     `full backup restore applies the ${setting} preference`);
 }
+assert.match(dataTransferScreenSource, /setWearableSyncPaused\(pendingBackup\.backup\.data\.wearableSyncPaused\)/,
+  'full backup restore applies the wearable sync preference');
 assert.match(dataTransferScreenSource, /modalActionButton:\s*\{\s*width:\s*'100%'.*flexGrow:\s*0/,
   'import confirmation actions do not expand to fill the dialog vertically');
 const statsRosterRecordA = {

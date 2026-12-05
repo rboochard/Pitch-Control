@@ -176,6 +176,7 @@ export default function DataTransferScreen({ embedded = false }: { embedded?: bo
     savedLineups,
     activeLineupId,
     matches,
+    practiceSessions,
     customFormations,
     opponents,
     nextGameNumber,
@@ -204,6 +205,7 @@ export default function DataTransferScreen({ embedded = false }: { embedded?: bo
     scoreboardLayout,
     scoreboardShowPeriod,
     scoreboardQuickStats,
+    showMinuteSubstitutionPlanning,
     showEventTrackingHeader,
     centerEventTeamLabels,
     otherEventsHeaderMode,
@@ -605,6 +607,7 @@ export default function DataTransferScreen({ embedded = false }: { embedded?: bo
     customFormations,
     activeLineupId,
     matches,
+    practiceSessions,
     opponents,
     nextGameNumber,
     activeMatchId,
@@ -632,11 +635,13 @@ export default function DataTransferScreen({ embedded = false }: { embedded?: bo
     scoreboardLayout,
     scoreboardShowPeriod,
     scoreboardQuickStats,
+    showMinuteSubstitutionPlanning,
     showEventTrackingHeader,
     centerEventTeamLabels,
     otherEventsHeaderMode,
     eventPlayerView,
     wearableLayout,
+    wearableSyncPaused,
     clubRestartRules,
   });
 
@@ -729,6 +734,9 @@ export default function DataTransferScreen({ embedded = false }: { embedded?: bo
     setBusy('backup-import');
     try {
       const error = restoreBackup(pendingBackup.backup);
+      if (!error && typeof pendingBackup.backup.data.wearableSyncPaused === 'boolean') {
+        setWearableSyncPaused(pendingBackup.backup.data.wearableSyncPaused);
+      }
       setNotice(error
         ? { kind: 'error', text: error }
         : { kind: 'success', text: `Backup restored from ${pendingBackup.filename}.` });
@@ -933,14 +941,14 @@ export default function DataTransferScreen({ embedded = false }: { embedded?: bo
         <TransferSection
           title="Full device backup"
           summary="Full app data"
-          description="Includes saved rosters, seasons, matches, events, lineups, and app settings. Sync and approve watch events first; pending events still on the watch are not included. Restoring or loading the demo replaces all local data."
+          description="Includes saved rosters, seasons, matches, practices, lineups, and app settings. Pending watch events and wearable review history are not included. Restoring or loading the demo replaces all local data."
           testID="transfer-section-full-device-backup"
         >
           <TransferButton
             label="Export full backup"
             icon="download"
             busy={busy === 'backup-export'}
-            disabled={!!busy}
+            disabled={!!busy || !wearableSyncSettingsReady}
             testID="export-full-backup"
             onPress={exportBackup}
           />
@@ -948,7 +956,7 @@ export default function DataTransferScreen({ embedded = false }: { embedded?: bo
             label="Restore backup"
             icon="upload"
             busy={busy === 'backup-import'}
-            disabled={!!busy}
+            disabled={!!busy || !wearableSyncSettingsReady}
             destructive
             testID="import-full-backup"
             onPress={importBackup}
@@ -957,7 +965,7 @@ export default function DataTransferScreen({ embedded = false }: { embedded?: bo
             label="Back up & load demo"
             icon="alert-triangle"
             busy={busy === 'backup-demo'}
-            disabled={!!busy}
+            disabled={!!busy || !wearableSyncSettingsReady}
             destructive
             testID="backup-and-load-demo"
             onPress={backupAndLoadDemo}
