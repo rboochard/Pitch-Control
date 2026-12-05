@@ -98,6 +98,7 @@ export function PracticeCalendar({
     return { year: now.getFullYear(), month: now.getMonth() };
   });
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
+  const [weekAnchorDate, setWeekAnchorDate] = useState(today);
   const [view, setView] = useState<CalendarView>('month');
   const [filter, setFilter] = useState<CalendarFilter>('all');
   const [activeMenu, setActiveMenu] = useState<'view' | 'filter' | null>(null);
@@ -133,7 +134,7 @@ export function PracticeCalendar({
         first.title.localeCompare(second.title)),
     [visibleItems, visibleMonthKey],
   );
-  const activeDate = selectedDate ?? today;
+  const activeDate = selectedDate ?? weekAnchorDate;
   const weekDates = useMemo(() => {
     const selected = new Date(`${activeDate}T12:00:00`);
     const start = new Date(selected);
@@ -152,6 +153,7 @@ export function PracticeCalendar({
   });
   const selectCalendarDate = (date: string) => {
     setSelectedDate(date);
+    setWeekAnchorDate(date);
     const parsed = new Date(`${date}T12:00:00`);
     setVisibleMonth({ year: parsed.getFullYear(), month: parsed.getMonth() });
   };
@@ -164,6 +166,7 @@ export function PracticeCalendar({
     const next = new Date(`${activeDate}T12:00:00`);
     next.setDate(next.getDate() + delta * 7);
     const nextDate = localPracticeDate(next);
+    setWeekAnchorDate(nextDate);
     const parsed = new Date(`${nextDate}T12:00:00`);
     setVisibleMonth({ year: parsed.getFullYear(), month: parsed.getMonth() });
     if (selectedDate) setSelectedDate(nextDate);
@@ -171,6 +174,7 @@ export function PracticeCalendar({
   const goToToday = () => {
     const now = new Date();
     setVisibleMonth({ year: now.getFullYear(), month: now.getMonth() });
+    setWeekAnchorDate(today);
     setSelectedDate(today);
   };
   const dayRows = Array.from({ length: days.length / 7 }, (_, row) => days.slice(row * 7, row * 7 + 7));
@@ -480,6 +484,23 @@ export function PracticeCalendar({
             {eventItems.length} {eventItems.length === 1 ? 'event' : 'events'}
           </Text>
         </View>
+        {selectedDate ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Show full ${view}`}
+            onPress={() => setSelectedDate(null)}
+            style={[
+              styles.clearDayButton,
+              { backgroundColor: colors.secondary, borderColor: colors.border },
+            ]}
+            testID="calendar-clear-day"
+          >
+            <Feather name="x" size={13} color={colors.mutedForeground} />
+            <Text style={[styles.clearDayText, { color: colors.foreground }]}>
+              Show {view}
+            </Text>
+          </Pressable>
+        ) : null}
         {eventItems.length ? eventItems.map((item) => (
           <Pressable
             key={`${item.kind}-${item.id}`}
@@ -570,6 +591,8 @@ const styles = StyleSheet.create({
   eventHeading: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 7 },
   eventTitle: { fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.bold },
   eventCount: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.medium },
+  clearDayButton: { minHeight: 30, alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 5, borderWidth: 1, borderRadius: 8, paddingHorizontal: 9 },
+  clearDayText: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
   eventCard: { minHeight: 62, borderWidth: 1, borderRadius: 12, padding: 10, flexDirection: 'row', alignItems: 'center', gap: 9 },
   eventIcon: { width: 34, height: 34, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
   eventCopy: { flex: 1, minWidth: 0, gap: 2 },

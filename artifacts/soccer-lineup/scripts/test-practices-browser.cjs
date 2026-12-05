@@ -544,8 +544,15 @@ async function runBrowserTest(origin) {
     'month summary events include their event date');
   await clickTestId(`calendar-day-${firstSavedPractice.date}`);
   await waitFor('the practice in the global Calendar', `!!document.querySelector('[data-testid=${JSON.stringify(`calendar-event-practice-${firstSavedPractice.id}`)}]')`);
+  assert.match(await evaluate(`document.querySelector('[data-testid="calendar-clear-day"]')?.innerText`), /Show month/i,
+    'the selected-day view has a clear action back to the month');
   assert.equal(await evaluate(`!!document.querySelector('[data-testid=${JSON.stringify(`calendar-event-date-practice-${firstSavedPractice.id}`)}]')`), false,
     'a selected-day summary does not repeat the date for every event');
+  await clickTestId('calendar-clear-day');
+  await waitFor('the month summary to return after clearing the selected day',
+    `!!document.querySelector('[data-testid="calendar-month-events"]') &&
+      !!document.querySelector('[data-testid=${JSON.stringify(`calendar-event-date-practice-${firstSavedPractice.id}`)}]')`);
+  await clickTestId(`calendar-day-${firstSavedPractice.date}`);
   const filteredCalendarPractices = await evaluate(`Array.from(document.querySelectorAll('[data-testid^="calendar-event-practice-"]'))
     .map((event) => event.getAttribute('data-testid'))`);
   assert.ok(filteredCalendarPractices.includes(`calendar-event-practice-${firstSavedPractice.id}`),
@@ -723,6 +730,12 @@ async function runBrowserTest(origin) {
   await clickTestId('calendar-view-week');
   await waitFor('the Week view to appear', `!!document.querySelector('[data-testid="calendar-week-label"]') &&
     !!document.querySelector('[data-testid="calendar-week-events"]')`);
+  assert.match(await evaluate(`document.querySelector('[data-testid="calendar-clear-day"]')?.innerText`), /Show week/i,
+    'the selected-day Week view has a clear action back to the week');
+  await clickTestId('calendar-clear-day');
+  await waitFor('the full week summary to return after clearing the selected day',
+    `!!document.querySelector('[data-testid="calendar-week-events"]') &&
+      !!document.querySelector('[data-testid=${JSON.stringify(`calendar-event-date-match-${scheduledMatch.id}`)}]')`);
   await clickTestId('calendar-week-next');
   assert.ok(await evaluate(`!!document.querySelector('[data-testid="calendar-week-label"]')`),
     'week navigation remains available');
