@@ -3,6 +3,12 @@ name: Roster presentation
 description: Requirements for compact roster player rows and display preferences.
 ---
 
+Use the original neutral-card highlight for the selected row in the middle roster pane: regular card background and border, with a slim theme-accent left edge. Keep the compact selected-row contents and the details-pane push animation.
+
+**Why:** After accepting the corrected adjacent-pane animation, the user asked to restore the previous highlight styling only, not the full player-row contents.
+
+**How to apply:** Do not bring back a solid tinted selection fill or a stronger accent outline around the entire card when refining selection feedback.
+
 Roster rows show one display name, preferring nickname and falling back to first name. Keep jersey number and name prominent; show attribute-group ratings as compact badges. Overall and group-rating visibility are independent choices, with per-group visibility retained. The Main Label can be jersey number, primary position, or overall. Retain both first name and nickname in expanded player details.
 
 Keep each rating-group label on a neutral surface with foreground text; color only the numeric rating box. Keep all six rating groups on one row and use consistent black number text on sufficiently light red-orange-yellow-green fills. The roster's Gradient color choice applies to both Overall scores and attribute-group rating boxes; Overall uses the darker rating scale with white text, while compact group ratings keep their lighter fills and black text.

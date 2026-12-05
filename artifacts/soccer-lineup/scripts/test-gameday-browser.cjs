@@ -598,12 +598,13 @@ async function runBrowserTest(origin) {
           if (!card || !unselected) return false;
           const style = getComputedStyle(card);
           const unselectedStyle = getComputedStyle(unselected);
-          return style.borderLeftWidth === '4px' &&
-            style.borderColor !== unselectedStyle.borderColor &&
-            style.backgroundColor !== unselectedStyle.backgroundColor;
+          return style.borderLeftWidth === '3px' &&
+            style.borderLeftColor !== unselectedStyle.borderLeftColor &&
+            style.borderTopColor === unselectedStyle.borderTopColor &&
+            style.backgroundColor === unselectedStyle.backgroundColor;
         })()`),
         true,
-        'selected wide roster player uses a prominent primary edge and tinted surface',
+        'selected wide roster player uses the original accent edge with a neutral card surface',
       );
       assert.equal(
         await evaluate(`!document.querySelector('[data-testid="roster-selection-connector"]') &&
