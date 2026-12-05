@@ -538,8 +538,8 @@ async function runBrowserTest(origin) {
   }
   await clickTestId('calendar-filter-practice');
   await waitFor('month-wide calendar summary to show the saved practice',
-    `document.querySelector('[data-testid="calendar-month-events"]') &&
-      document.querySelector('[data-testid=${JSON.stringify(`calendar-event-practice-${firstSavedPractice.id}`)}]')`);
+    `!!document.querySelector('[data-testid="calendar-month-events"]') &&
+      !!document.querySelector('[data-testid=${JSON.stringify(`calendar-event-practice-${firstSavedPractice.id}`)}]')`);
   assert.ok(await evaluate(`!!document.querySelector('[data-testid=${JSON.stringify(`calendar-event-date-practice-${firstSavedPractice.id}`)}]')`),
     'month summary events include their event date');
   await clickTestId(`calendar-day-${firstSavedPractice.date}`);
@@ -734,6 +734,18 @@ async function runBrowserTest(origin) {
     `getComputedStyle(document.querySelector('[data-testid="practice-calendar"]')).flexDirection === 'row'`);
   const calendarLayout = await evaluate(`getComputedStyle(document.querySelector('[data-testid="practice-calendar"]')).flexDirection`);
   assert.equal(calendarLayout, 'row', 'the calendar and selected-day details use two columns in landscape');
+  await clickTestId('calendar-menu-view');
+  await waitFor('the expanded wide calendar controls',
+    `!!document.querySelector('[data-testid="calendar-control-options"]') &&
+      !!document.querySelector('[data-testid="calendar-view-month"]')`);
+  const calendarWideControls = await evaluate(`({
+    hasIconRail: !!document.querySelector('[data-testid="calendar-menu-view"]') &&
+      !!document.querySelector('[data-testid="calendar-menu-filter"]'),
+    hasExpandedViewChoices: !!document.querySelector('[data-testid="calendar-control-options"]') &&
+      !!document.querySelector('[data-testid="calendar-view-month"]'),
+  })`);
+  assert.ok(calendarWideControls.hasIconRail && calendarWideControls.hasExpandedViewChoices,
+    `wide calendar view and filter options use the expandable left rail (${JSON.stringify(calendarWideControls)})`);
   await saveVisualCheck('calendar-landscape');
   await openPractices();
   await selectPracticeFilter(null);

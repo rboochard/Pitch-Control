@@ -1,6 +1,6 @@
 import { Feather } from '@expo/vector-icons';
 import React, { useMemo, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { AppPressable as Pressable, AppText as Text } from '@/components/AppControls';
 import { CARD_SPACING } from '@/constants/cardSpacing';
 import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
@@ -90,6 +90,8 @@ export function PracticeCalendar({
   onOpenMatch: (matchId: string) => void;
 }) {
   const colors = useColors();
+  const { width: viewportWidth } = useWindowDimensions();
+  const controlPaneWidth = Math.min(320, Math.max(260, viewportWidth * 0.3));
   const today = useMemo(() => localPracticeDate(), []);
   const [visibleMonth, setVisibleMonth] = useState(() => {
     const now = new Date();
@@ -251,6 +253,7 @@ export function PracticeCalendar({
       {wideLayout ? (
         <ProgressiveControlPane
           expanded={activeMenu !== null}
+          expandedWidthOverride={controlPaneWidth}
           style={styles.calendarControlsWide}
           testID="calendar-control-pane"
         >
