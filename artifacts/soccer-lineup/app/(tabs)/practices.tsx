@@ -381,7 +381,6 @@ function OverviewPracticeCard({
   dateFormat,
   wideLayout,
   onPress,
-  onEmptyAction,
 }: {
   label: string;
   session: PracticeSession | null;
@@ -389,7 +388,6 @@ function OverviewPracticeCard({
   dateFormat: ReturnType<typeof useSquad>['dateFormat'];
   wideLayout: boolean;
   onPress: (sessionId: string) => void;
-  onEmptyAction?: () => void;
 }) {
   const colors = useColors();
   const content = (
@@ -445,17 +443,6 @@ function OverviewPracticeCard({
       testID={`practice-overview-${label.toLowerCase().replaceAll(' ', '-')}`}
     >
       {content}
-      {onEmptyAction ? (
-        <Pressable
-          accessibilityRole="button"
-          onPress={onEmptyAction}
-          style={[styles.overviewActionButton, { backgroundColor: colors.secondary, borderColor: colors.border }]}
-          testID="practice-overview-add"
-        >
-          <Feather name="plus" size={15} color={colors.primary} />
-          <Text style={[styles.overviewActionText, { color: colors.foreground }]}>Add practice</Text>
-        </Pressable>
-      ) : null}
     </View>
   );
 }
@@ -556,7 +543,7 @@ function PracticeOverview({
   return (
     <View style={styles.practiceOverview} testID="practice-overview">
       <Text style={[styles.overviewHeading, { color: colors.foreground }]}>
-        {selectedSession ? 'Selected practice' : 'Practice overview'}
+        {selectedSession ? 'Selected Practice' : 'Practice Overview'}
       </Text>
       {compact ? !sessions.length ? (
         <View style={[styles.overviewCompactCard, { backgroundColor: colors.card, borderColor: colors.border }]} testID="practice-overview-compact-empty">
@@ -722,7 +709,6 @@ function PracticeOverview({
               dateFormat={dateFormat}
               wideLayout={wideLayout}
               onPress={onOpenSession}
-              onEmptyAction={onAddPractice}
             />
             <OverviewPracticeCard
               label="Most recent practice"

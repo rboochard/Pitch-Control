@@ -428,7 +428,7 @@ async function runBrowserTest(origin) {
   await waitFor('the overview to appear when practice sections are collapsed',
     `document.querySelector('[data-testid="practice-view-sessions"]')?.getAttribute('aria-expanded') === 'false' &&
     !!document.querySelector('[data-testid="practice-overview"]') &&
-    document.querySelector('[data-testid="practice-overview"]')?.innerText.includes('Practice overview')`);
+    document.querySelector('[data-testid="practice-overview"]')?.innerText.includes('Practice Overview')`);
   assert.ok(await evaluate(`!!document.querySelector('[data-testid="practice-overview-add-empty"]')`),
     'the no-practices overview provides a direct add action');
   await selectPracticeView('sessions');
@@ -467,7 +467,7 @@ async function runBrowserTest(origin) {
 
   await clickTestId('practice-view-sessions');
   await waitFor('the all-practices overview', `document.querySelector('[data-testid="practice-overview"]')
-    ?.innerText.includes('Practice overview')`);
+    ?.innerText.includes('Practice Overview')`);
   await saveVisualCheck('overview-phone');
   await selectPracticeView('sessions');
   assert.ok(await evaluate(`!!document.querySelector('[data-testid="practice-overview-compact-all"]')`),
@@ -503,7 +503,7 @@ async function runBrowserTest(origin) {
   await selectPracticeView('sessions');
   await clickTestId('practice-view-sessions');
   await waitFor('the selected practice overview',
-    `document.querySelector('[data-testid="practice-overview"]')?.innerText.includes('Selected practice') &&
+    `document.querySelector('[data-testid="practice-overview"]')?.innerText.includes('Selected Practice') &&
     !!document.querySelector('[data-testid="practice-overview-practice-details"]')`);
   await saveVisualCheck('overview-selected-phone');
   await clickTestId('practice-overview-quick-log');

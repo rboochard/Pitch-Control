@@ -99,7 +99,7 @@ export function TeamOverviewSummary({
         testID="team-overview-identity"
       >
         <View style={styles.identityTopline}>
-          <Text style={[styles.eyebrow, { color: colors.mutedForeground }]}>Team overview</Text>
+          <Text style={[styles.eyebrow, { color: colors.mutedForeground }]}>Team Overview</Text>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Open Team details"
@@ -192,7 +192,7 @@ export function TeamOverviewSummary({
           <View style={styles.sectionTitle}>
             <Feather name={APP_ICON_REGISTRY.teamPage.matches} size={16} color={colors.primary} />
             <View style={styles.seasonTitleCopy}>
-              <Text style={[styles.sectionTitleText, { color: colors.foreground }]}>Season snapshot</Text>
+              <Text style={[styles.sectionTitleText, { color: colors.foreground }]}>Season Snapshot</Text>
               <Text style={[styles.sectionMeta, { color: colors.mutedForeground }]}>Team–opponent scores</Text>
             </View>
           </View>
@@ -266,7 +266,7 @@ const styles = StyleSheet.create({
   identityCard: { width: '100%', borderWidth: 1, borderRadius: 16, padding: 12, gap: 6 },
   identityCardWide: { width: '100%' },
   identityTopline: { minHeight: 26, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  eyebrow: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.semibold, letterSpacing: 0.6, textTransform: 'uppercase' },
+  eyebrow: { fontSize: TEXT_SIZE.subsection, fontWeight: TEXT_WEIGHT.bold },
   detailsAction: { minHeight: 30, borderWidth: 1, borderRadius: 9, paddingHorizontal: 8, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4 },
   detailsActionText: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.semibold },
   identityBody: { flexDirection: 'row', alignItems: 'center', gap: 10 },
