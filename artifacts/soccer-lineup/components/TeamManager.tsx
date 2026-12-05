@@ -1721,7 +1721,7 @@ const styles = StyleSheet.create({
   teamDetailDisclosure: { width: '100%', gap: 6 },
   teamSettingsSection: { width: '100%', gap: 8 },
   seasonActions: { flexDirection: 'row', alignItems: 'center', gap: 2 },
-  teamMenuContent: { width: '100%', gap: 7 },
+  teamMenuContent: { width: '100%', gap: 7, marginTop: 8 },
   teamManagementSections: { width: '100%', gap: 6 },
   teamSettingsContent: { width: '100%', gap: 7 },
   settingsGroup: { width: '100%', gap: 6 },

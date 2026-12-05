@@ -5661,6 +5661,13 @@ async function runBrowserTest(origin) {
     `!!document.querySelector('[data-testid="team-coach-contact-section"]') &&
     !!document.querySelector('[data-testid="team-kits-card"]') &&
     !!document.querySelector('[data-testid="team-venue-card"]')`);
+  const coachToKitsGap = await evaluate(`(() => {
+    const coach = document.querySelector('[data-testid="team-coach-contact-section"]')?.getBoundingClientRect();
+    const kits = document.querySelector('[data-testid="team-kits-card"]')?.getBoundingClientRect();
+    return coach && kits ? kits.top - coach.bottom : null;
+  })()`);
+  assert.ok(coachToKitsGap >= 8,
+    `Team Kits has clear separation from Coach Contact (${coachToKitsGap}px)`);
   await clickTestId('team-venue-card-toggle');
   await waitFor('the Team Venue card opens its own editor',
     `!!document.querySelector('[data-testid="team-home-venue-address"]')`);
