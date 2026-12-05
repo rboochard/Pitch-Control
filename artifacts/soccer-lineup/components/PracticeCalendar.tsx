@@ -9,6 +9,11 @@ import { formatIsoDate } from '@/data/dateFormat';
 import type { GameDayMatch } from '@/data/gameday';
 import { localPracticeDate, type PracticeSession } from '@/data/practices';
 import { useColors } from '@/hooks/useColors';
+import { ProgressiveControlPane } from '@/components/ProgressiveControlPane';
+import { ProgressiveMenuRail } from '@/components/ProgressiveMenuRail';
+import { ExpandedMenuContent } from '@/components/ExpandedMenuContent';
+import { submenuChoicePalette } from '@/components/submenuChoicePalette';
+import { TEXT_ROLE_SIZE } from '@/constants/typography';
 
 type CalendarItem =
   | { kind: 'practice'; id: string; date: string; time: string | null; title: string; session: PracticeSession }
@@ -90,9 +95,11 @@ export function PracticeCalendar({
     const now = new Date();
     return { year: now.getFullYear(), month: now.getMonth() };
   });
-  const [selectedDate, setSelectedDate] = useState(today);
+  const [selectedDate, setSelectedDate] = useState<string | null>(null);
   const [view, setView] = useState<CalendarView>('month');
   const [filter, setFilter] = useState<CalendarFilter>('all');
+  const [activeMenu, setActiveMenu] = useState<'view' | 'filter' | null>(null);
+  const [lastSelectedMenu, setLastSelectedMenu] = useState<'view' | 'filter' | null>(null);
   const items = useMemo(() => makeCalendarItems(matches, sessions), [matches, sessions]);
   const visibleItems = useMemo(
     () => filter === 'all' ? items : items.filter((item) => item.kind === filter),
@@ -112,9 +119,21 @@ export function PracticeCalendar({
     () => monthDates(visibleMonth.year, visibleMonth.month),
     [visibleMonth],
   );
-  const selectedItems = itemsByDate.get(selectedDate) ?? [];
+  const selectedItems = selectedDate ? itemsByDate.get(selectedDate) ?? [] : [];
+  const visibleMonthKey = isoDate(visibleMonth.year, visibleMonth.month, 1).slice(0, 7);
+  const monthItems = useMemo(
+    () => visibleItems
+      .filter((item) => item.date.slice(0, 7) === visibleMonthKey)
+      .slice()
+      .sort((first, second) =>
+        first.date.localeCompare(second.date) ||
+        (first.time || '99:99').localeCompare(second.time || '99:99') ||
+        first.title.localeCompare(second.title)),
+    [visibleItems, visibleMonthKey],
+  );
+  const activeDate = selectedDate ?? today;
   const weekDates = useMemo(() => {
-    const selected = new Date(`${selectedDate}T12:00:00`);
+    const selected = new Date(`${activeDate}T12:00:00`);
     const start = new Date(selected);
     start.setDate(selected.getDate() - selected.getDay());
     return Array.from({ length: 7 }, (_, index) => {
@@ -122,7 +141,7 @@ export function PracticeCalendar({
       date.setDate(start.getDate() + index);
       return localPracticeDate(date);
     });
-  }, [selectedDate]);
+  }, [activeDate]);
   const weekItems = weekDates.flatMap((date) => itemsByDate.get(date) ?? []);
   const weekLabel = `${formatIsoDate(weekDates[0], dateFormat)} – ${formatIsoDate(weekDates[6], dateFormat)}`;
   const monthLabel = new Date(visibleMonth.year, visibleMonth.month, 1).toLocaleDateString(undefined, {
@@ -137,12 +156,15 @@ export function PracticeCalendar({
   const changeMonth = (delta: number) => {
     const next = new Date(visibleMonth.year, visibleMonth.month + delta, 1);
     setVisibleMonth({ year: next.getFullYear(), month: next.getMonth() });
-    setSelectedDate(isoDate(next.getFullYear(), next.getMonth(), 1));
+    setSelectedDate(null);
   };
   const changeWeek = (delta: number) => {
-    const next = new Date(`${selectedDate}T12:00:00`);
+    const next = new Date(`${activeDate}T12:00:00`);
     next.setDate(next.getDate() + delta * 7);
-    selectCalendarDate(localPracticeDate(next));
+    const nextDate = localPracticeDate(next);
+    const parsed = new Date(`${nextDate}T12:00:00`);
+    setVisibleMonth({ year: parsed.getFullYear(), month: parsed.getMonth() });
+    if (selectedDate) setSelectedDate(nextDate);
   };
   const goToToday = () => {
     const now = new Date();
@@ -151,61 +173,122 @@ export function PracticeCalendar({
   };
   const dayRows = Array.from({ length: days.length / 7 }, (_, row) => days.slice(row * 7, row * 7 + 7));
 
+  const renderViewOptions = () => (
+    <View style={styles.viewToggle}>
+      {(['month', 'week'] as const).map((mode) => {
+        const selected = view === mode;
+        const palette = submenuChoicePalette(colors, selected);
+        return (
+          <Pressable
+            key={mode}
+            accessibilityRole="button"
+            accessibilityState={{ selected }}
+            onPress={() => setView(mode)}
+            style={[styles.viewOption, { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor }]}
+            testID={`calendar-view-${mode}`}
+          >
+            <Text style={[styles.viewOptionText, { color: palette.textColor }]}>
+              {mode === 'month' ? 'Month' : 'Week'}
+            </Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+  const renderFilterOptions = () => (
+    <View style={styles.filterRow}>
+      {([
+        { id: 'all', label: 'All' },
+        { id: 'match', label: 'Games' },
+        { id: 'practice', label: 'Practices' },
+      ] as const).map((option) => {
+        const selected = filter === option.id;
+        const palette = submenuChoicePalette(colors, selected);
+        return (
+          <Pressable
+            key={option.id}
+            accessibilityRole="button"
+            accessibilityState={{ selected }}
+            onPress={() => setFilter(option.id)}
+            style={[styles.filterButton, { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor }]}
+            testID={`calendar-filter-${option.id}`}
+          >
+            <Text style={[styles.filterText, { color: palette.textColor }]}>{option.label}</Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+  const renderActiveMenu = () => {
+    if (!activeMenu) return null;
+    return (
+      <ExpandedMenuContent insetContent testID={`calendar-${activeMenu}-options`}>
+        <View style={styles.menuOptionGroup}>
+          {activeMenu === 'view' ? renderViewOptions() : renderFilterOptions()}
+        </View>
+      </ExpandedMenuContent>
+    );
+  };
+  const eventItems = view === 'month'
+    ? selectedDate ? selectedItems : monthItems
+    : selectedDate ? selectedItems : weekItems;
+  const eventTitle = view === 'month'
+    ? selectedDate ? formatIsoDate(selectedDate, dateFormat) : monthLabel
+    : selectedDate ? formatIsoDate(selectedDate, dateFormat) : 'This week';
+  const eventScope = view === 'month'
+    ? selectedDate ? 'this date' : 'this month'
+    : selectedDate ? 'this date' : 'this week';
+  const eventTestID = view === 'week'
+    ? 'calendar-week-events'
+    : selectedDate ? 'calendar-selected-day-events' : 'calendar-month-events';
+  const showEventDate = view === 'week' || (view === 'month' && !selectedDate);
+
   return (
     <View
       style={[styles.layout, wideLayout && styles.layoutWide]}
       testID="practice-calendar"
     >
-      <View style={styles.calendarControls}>
-        <View style={[styles.viewToggle, { backgroundColor: colors.card, borderColor: colors.border }]}>
-          {(['month', 'week'] as const).map((mode) => {
-            const selected = view === mode;
-            return (
-              <Pressable
-                key={mode}
-                accessibilityRole="button"
-                accessibilityState={{ selected }}
-                onPress={() => setView(mode)}
-                style={[styles.viewOption, { backgroundColor: selected ? colors.primary : 'transparent' }]}
-                testID={`calendar-view-${mode}`}
-              >
-                <Text style={[styles.viewOptionText, { color: selected ? colors.primaryForeground : colors.foreground }]}>
-                  {mode === 'month' ? 'Month' : 'Week'}
-                </Text>
-              </Pressable>
-            );
-          })}
+      {wideLayout ? (
+        <ProgressiveControlPane
+          expanded={activeMenu !== null}
+          style={styles.calendarControlsWide}
+          testID="calendar-control-pane"
+        >
+          <ProgressiveMenuRail
+            items={[
+              {
+                id: 'view',
+                label: 'View',
+                icon: 'calendar',
+                testID: 'calendar-menu-view',
+                accessibilityLabel: `View, ${view}`,
+              },
+              {
+                id: 'filter',
+                label: 'Filter',
+                icon: 'filter',
+                testID: 'calendar-menu-filter',
+                accessibilityLabel: `Filter, ${filter === 'all' ? 'All events' : filter === 'match' ? 'Games' : 'Practices'}`,
+              },
+            ]}
+            activeId={activeMenu}
+            selectedId={lastSelectedMenu}
+            onSelect={(id) => {
+              const nextMenu = id as 'view' | 'filter' | null;
+              setActiveMenu(nextMenu);
+              if (nextMenu) setLastSelectedMenu(nextMenu);
+            }}
+            panel={renderActiveMenu()}
+            testID="calendar-controls"
+            panelTestID="calendar-control-options"
+          />
+        </ProgressiveControlPane>
+      ) : (
+        <View style={styles.calendarControls}>
+          {renderViewOptions()}
+          {renderFilterOptions()}
         </View>
-        <View style={styles.filterRow}>
-          {([
-            { id: 'all', label: 'All' },
-            { id: 'match', label: 'Games' },
-            { id: 'practice', label: 'Practices' },
-          ] as const).map((option) => {
-            const selected = filter === option.id;
-            return (
-              <Pressable
-                key={option.id}
-                accessibilityRole="button"
-                accessibilityState={{ selected }}
-                onPress={() => setFilter(option.id)}
-                style={[
-                  styles.filterButton,
-                  {
-                    backgroundColor: selected ? colors.secondary : 'transparent',
-                    borderColor: selected ? colors.primary : colors.border,
-                  },
-                ]}
-                testID={`calendar-filter-${option.id}`}
-              >
-                <Text style={[styles.filterText, { color: selected ? colors.primary : colors.mutedForeground }]}>
-                  {option.label}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </View>
-      </View>
+      )}
 
       {view === 'month' ? (
       <View style={[styles.calendarCard, { backgroundColor: colors.card, borderColor: colors.border }, wideLayout && styles.calendarCardWide]}>
@@ -386,17 +469,15 @@ export function PracticeCalendar({
 
       <View
         style={[styles.eventPanel, wideLayout && styles.eventPanelWide]}
-        testID={view === 'week' ? 'calendar-week-events' : 'calendar-selected-day-events'}
+        testID={eventTestID}
       >
         <View style={styles.eventHeading}>
-          <Text style={[styles.eventTitle, { color: colors.foreground }]}>
-            {view === 'month' ? formatIsoDate(selectedDate, dateFormat) : 'This week'}
-          </Text>
+          <Text style={[styles.eventTitle, { color: colors.foreground }]}>{eventTitle}</Text>
           <Text style={[styles.eventCount, { color: colors.mutedForeground }]}>
-            {view === 'month' ? selectedItems.length : weekItems.length} {((view === 'month' ? selectedItems.length : weekItems.length) === 1) ? 'event' : 'events'}
+            {eventItems.length} {eventItems.length === 1 ? 'event' : 'events'}
           </Text>
         </View>
-        {(view === 'month' ? selectedItems : weekItems).length ? (view === 'month' ? selectedItems : weekItems).map((item) => (
+        {eventItems.length ? eventItems.map((item) => (
           <Pressable
             key={`${item.kind}-${item.id}`}
             accessibilityRole="button"
@@ -418,7 +499,11 @@ export function PracticeCalendar({
             <View style={styles.eventCopy}>
               <Text numberOfLines={1} style={[styles.eventName, { color: colors.foreground }]}>{item.title}</Text>
               <Text style={[styles.eventMeta, { color: colors.mutedForeground }]}>
-                {view === 'week' ? `${formatIsoDate(item.date, dateFormat)} · ` : ''}
+                {showEventDate ? (
+                  <Text testID={`calendar-event-date-${item.kind}-${item.id}`}>
+                    {formatIsoDate(item.date, dateFormat)} ·{' '}
+                  </Text>
+                ) : null}
                 {displayTime(item.time)}
                 {item.kind === 'match'
                   ? ` · ${item.match.status === 'scheduled' ? 'Scheduled' : item.match.status === 'ended' ? `Final ${matchScore(item.match)}` : 'In progress'}`
@@ -431,9 +516,7 @@ export function PracticeCalendar({
           <View style={[styles.noEvents, { backgroundColor: colors.card, borderColor: colors.border }]}>
             <Feather name="calendar" size={18} color={colors.mutedForeground} />
             <Text style={[styles.noEventsText, { color: colors.mutedForeground }]}>
-              {view === 'month'
-                ? `No ${filter === 'all' ? 'games or practices' : filter === 'match' ? 'games' : 'practices'} on this date.`
-                : `No ${filter === 'all' ? 'games or practices' : filter === 'match' ? 'games' : 'practices'} this week.`}
+              No {filter === 'all' ? 'games or practices' : filter === 'match' ? 'games' : 'practices'} {eventScope}.
             </Text>
           </View>
         )}
@@ -446,12 +529,14 @@ const styles = StyleSheet.create({
   layout: { gap: 10 },
   layoutWide: { flexDirection: 'row', alignItems: 'flex-start' },
   calendarControls: { gap: 8 },
+  calendarControlsWide: { flexShrink: 0 },
   viewToggle: { flexDirection: 'row', gap: 4, padding: 4, borderWidth: 1, borderRadius: 12 },
-  viewOption: { flex: 1, minHeight: 38, alignItems: 'center', justifyContent: 'center', borderRadius: 9, paddingHorizontal: 8 },
-  viewOptionText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold },
+  viewOption: { flex: 1, minHeight: 38, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderRadius: 9, paddingHorizontal: 8 },
+  viewOptionText: { fontSize: TEXT_ROLE_SIZE.controlLabel, fontWeight: TEXT_WEIGHT.bold },
   filterRow: { flexDirection: 'row', gap: 7 },
-  filterButton: { minHeight: 31, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderRadius: 16, paddingHorizontal: 12 },
-  filterText: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
+  filterButton: { minHeight: 38, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderRadius: 10, paddingHorizontal: 10 },
+  filterText: { fontSize: TEXT_ROLE_SIZE.controlLabel, fontWeight: TEXT_WEIGHT.bold },
+  menuOptionGroup: { gap: 8 },
   calendarCard: { width: '100%', borderWidth: 1, borderRadius: 14, padding: CARD_SPACING.compact.padding, gap: 9 },
   calendarCardWide: { flex: 1.35, minWidth: 0 },
   monthHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },

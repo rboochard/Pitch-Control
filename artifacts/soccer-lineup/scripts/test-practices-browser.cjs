@@ -533,9 +533,19 @@ async function runBrowserTest(origin) {
     ?.innerText.includes('1 check-in')`);
 
   await openGlobalCalendar();
+  if (await evaluate(`!!document.querySelector('[data-testid="calendar-menu-filter"]')`)) {
+    await clickTestId('calendar-menu-filter');
+  }
   await clickTestId('calendar-filter-practice');
+  await waitFor('month-wide calendar summary to show the saved practice',
+    `document.querySelector('[data-testid="calendar-month-events"]') &&
+      document.querySelector('[data-testid=${JSON.stringify(`calendar-event-practice-${firstSavedPractice.id}`)}]')`);
+  assert.ok(await evaluate(`!!document.querySelector('[data-testid=${JSON.stringify(`calendar-event-date-practice-${firstSavedPractice.id}`)}]')`),
+    'month summary events include their event date');
   await clickTestId(`calendar-day-${firstSavedPractice.date}`);
   await waitFor('the practice in the global Calendar', `!!document.querySelector('[data-testid=${JSON.stringify(`calendar-event-practice-${firstSavedPractice.id}`)}]')`);
+  assert.equal(await evaluate(`!!document.querySelector('[data-testid=${JSON.stringify(`calendar-event-date-practice-${firstSavedPractice.id}`)}]')`), false,
+    'a selected-day summary does not repeat the date for every event');
   const filteredCalendarPractices = await evaluate(`Array.from(document.querySelectorAll('[data-testid^="calendar-event-practice-"]'))
     .map((event) => event.getAttribute('data-testid'))`);
   assert.ok(filteredCalendarPractices.includes(`calendar-event-practice-${firstSavedPractice.id}`),
@@ -669,6 +679,9 @@ async function runBrowserTest(origin) {
     'repeating schedules create unique dated practice records');
 
   await openGlobalCalendar();
+  if (await evaluate(`!!document.querySelector('[data-testid="calendar-menu-filter"]')`)) {
+    await clickTestId('calendar-menu-filter');
+  }
   await clickTestId('calendar-filter-all');
   await waitFor('the combined Calendar view', `!!document.querySelector('[data-testid="practice-calendar"]')`);
   const currentDate = await evaluate(`(() => {
@@ -694,10 +707,19 @@ async function runBrowserTest(origin) {
     monthSteps += 1;
   }
   assert.equal(monthLabel, 'October 2026', 'calendar month navigation can reach the match schedule');
+  const scheduledMatch = roster.matches.find((match) => match.date === '2026-10-24');
+  assert.ok(scheduledMatch, 'the fixture includes a scheduled match for the combined calendar');
+  await waitFor('the full month summary to show the scheduled match',
+    `!!document.querySelector('[data-testid=${JSON.stringify(`calendar-event-match-${scheduledMatch.id}`)}]')`);
+  assert.ok(await evaluate(`!!document.querySelector('[data-testid=${JSON.stringify(`calendar-event-date-match-${scheduledMatch.id}`)}]')`),
+    'month overview labels event dates before a day is selected');
   await clickTestId('calendar-day-2026-10-24');
   await waitFor('the scheduled match on the selected date', `!!document.querySelector('[data-testid^="calendar-event-match-"]')`);
   const matchEventText = await evaluate(`document.querySelector('[data-testid^="calendar-event-match-"]')?.innerText`);
   assert.match(matchEventText, /10:30 AM/, 'scheduled match start times are shown in the calendar');
+  if (await evaluate(`!!document.querySelector('[data-testid="calendar-menu-view"]')`)) {
+    await clickTestId('calendar-menu-view');
+  }
   await clickTestId('calendar-view-week');
   await waitFor('the Week view to appear', `!!document.querySelector('[data-testid="calendar-week-label"]') &&
     !!document.querySelector('[data-testid="calendar-week-events"]')`);
@@ -705,8 +727,6 @@ async function runBrowserTest(origin) {
   assert.ok(await evaluate(`!!document.querySelector('[data-testid="calendar-week-label"]')`),
     'week navigation remains available');
   await clickTestId('calendar-view-month');
-  const scheduledMatch = roster.matches.find((match) => match.date === '2026-10-24');
-  assert.ok(scheduledMatch, 'the fixture includes a scheduled match for the combined calendar');
   await cdp('Emulation.setDeviceMetricsOverride', {
     width: 820, height: 500, deviceScaleFactor: 1, mobile: true,
   });
