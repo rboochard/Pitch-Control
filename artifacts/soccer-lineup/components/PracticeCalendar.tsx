@@ -247,7 +247,14 @@ export function PracticeCalendar({
   const eventTestID = view === 'week'
     ? 'calendar-week-events'
     : selectedDate ? 'calendar-selected-day-events' : 'calendar-month-events';
-  const showEventDate = view === 'week' || (view === 'month' && !selectedDate);
+  const groupEventsByDate = !selectedDate;
+  const eventGroups = useMemo(() => {
+    const groups = new Map<string, CalendarItem[]>();
+    eventItems.forEach((item) => {
+      groups.set(item.date, [...(groups.get(item.date) ?? []), item]);
+    });
+    return Array.from(groups, ([date, dateItems]) => ({ date, items: dateItems }));
+  }, [eventItems]);
 
   return (
     <View
@@ -501,41 +508,61 @@ export function PracticeCalendar({
             </Text>
           </Pressable>
         ) : null}
-        {eventItems.length ? eventItems.map((item) => (
-          <Pressable
-            key={`${item.kind}-${item.id}`}
-            accessibilityRole="button"
-            accessibilityLabel={`${item.kind === 'match' ? 'Open match' : 'Edit practice'} ${item.title}`}
-            onPress={() => item.kind === 'match' ? onOpenMatch(item.match.id) : onOpenPractice(item.session.id)}
-            style={[styles.eventCard, { backgroundColor: colors.card, borderColor: colors.border }]}
-            testID={`calendar-event-${item.kind}-${item.id}`}
+        {eventGroups.length ? eventGroups.map((group) => (
+          <View
+            key={group.date}
+            style={styles.eventGroup}
+            testID={groupEventsByDate ? `calendar-event-group-${group.date}` : undefined}
           >
-            <View style={[
-              styles.eventIcon,
-              { backgroundColor: item.kind === 'match' ? colors.primary : colors.secondary },
-            ]}>
-              <Feather
-                name={item.kind === 'match' ? 'flag' : 'activity'}
-                size={15}
-                color={item.kind === 'match' ? colors.primaryForeground : colors.primary}
-              />
+            {groupEventsByDate ? (
+              <View style={styles.eventGroupHeading}>
+                <Text
+                  style={[styles.eventGroupDate, { color: colors.mutedForeground }]}
+                  testID={`calendar-event-date-${group.date}`}
+                >
+                  {new Date(`${group.date}T12:00:00`).toLocaleDateString(undefined, { weekday: 'short' })}
+                  {' · '}
+                  {formatIsoDate(group.date, dateFormat)}
+                </Text>
+                <Text style={[styles.eventGroupCount, { color: colors.mutedForeground }]}>
+                  {group.items.length} {group.items.length === 1 ? 'event' : 'events'}
+                </Text>
+              </View>
+            ) : null}
+            <View style={styles.eventGroupItems}>
+              {group.items.map((item) => (
+                <Pressable
+                  key={`${item.kind}-${item.id}`}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${item.kind === 'match' ? 'Open match' : 'Edit practice'} ${item.title}`}
+                  onPress={() => item.kind === 'match' ? onOpenMatch(item.match.id) : onOpenPractice(item.session.id)}
+                  style={[styles.eventCard, { backgroundColor: colors.card, borderColor: colors.border }]}
+                  testID={`calendar-event-${item.kind}-${item.id}`}
+                >
+                  <View style={[
+                    styles.eventIcon,
+                    { backgroundColor: item.kind === 'match' ? colors.primary : colors.secondary },
+                  ]}>
+                    <Feather
+                      name={item.kind === 'match' ? 'flag' : 'activity'}
+                      size={15}
+                      color={item.kind === 'match' ? colors.primaryForeground : colors.primary}
+                    />
+                  </View>
+                  <View style={styles.eventCopy}>
+                    <Text numberOfLines={1} style={[styles.eventName, { color: colors.foreground }]}>{item.title}</Text>
+                    <Text style={[styles.eventMeta, { color: colors.mutedForeground }]}>
+                      {displayTime(item.time)}
+                      {item.kind === 'match'
+                        ? ` · ${item.match.status === 'scheduled' ? 'Scheduled' : item.match.status === 'ended' ? `Final ${matchScore(item.match)}` : 'In progress'}`
+                        : ''}
+                    </Text>
+                  </View>
+                  <Feather name="chevron-right" size={17} color={colors.mutedForeground} />
+                </Pressable>
+              ))}
             </View>
-            <View style={styles.eventCopy}>
-              <Text numberOfLines={1} style={[styles.eventName, { color: colors.foreground }]}>{item.title}</Text>
-              <Text style={[styles.eventMeta, { color: colors.mutedForeground }]}>
-                {showEventDate ? (
-                  <Text testID={`calendar-event-date-${item.kind}-${item.id}`}>
-                    {formatIsoDate(item.date, dateFormat)} ·{' '}
-                  </Text>
-                ) : null}
-                {displayTime(item.time)}
-                {item.kind === 'match'
-                  ? ` · ${item.match.status === 'scheduled' ? 'Scheduled' : item.match.status === 'ended' ? `Final ${matchScore(item.match)}` : 'In progress'}`
-                  : ''}
-              </Text>
-            </View>
-            <Feather name="chevron-right" size={17} color={colors.mutedForeground} />
-          </Pressable>
+          </View>
         )) : (
           <View style={[styles.noEvents, { backgroundColor: colors.card, borderColor: colors.border }]}>
             <Feather name="calendar" size={18} color={colors.mutedForeground} />
@@ -593,6 +620,11 @@ const styles = StyleSheet.create({
   eventCount: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.medium },
   clearDayButton: { minHeight: 30, alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 5, borderWidth: 1, borderRadius: 8, paddingHorizontal: 9 },
   clearDayText: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
+  eventGroup: { gap: 6 },
+  eventGroupHeading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, paddingHorizontal: 2 },
+  eventGroupDate: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
+  eventGroupCount: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.medium },
+  eventGroupItems: { gap: 7 },
   eventCard: { minHeight: 62, borderWidth: 1, borderRadius: 12, padding: 10, flexDirection: 'row', alignItems: 'center', gap: 9 },
   eventIcon: { width: 34, height: 34, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
   eventCopy: { flex: 1, minWidth: 0, gap: 2 },

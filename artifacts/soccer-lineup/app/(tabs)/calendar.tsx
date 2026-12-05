@@ -5,7 +5,6 @@ import { EmptyStateCard } from '@/components/EmptyStateCard';
 import { PracticeCalendar } from '@/components/PracticeCalendar';
 import { AppText as Text } from '@/components/AppControls';
 import { SCREEN_STACK_GAP, ScreenContextRow, ScreenHeader, ScreenHeaderContextGroup, screenHeaderTopPadding } from '@/components/ScreenHeader';
-import { CalendarShortcut } from '@/components/SettingsShortcut';
 import { TeamContextSwitcher } from '@/components/TeamContextSwitcher';
 import { getScreenContentBottomPadding, MAX_SCREEN_CONTENT_WIDTH, isWideWorkspace } from '@/constants/responsive';
 import { TEXT_SIZE } from '@/constants/typography';
@@ -35,19 +34,11 @@ export default function CalendarScreen() {
         <ScreenHeaderContextGroup>
           <ScreenHeader
             title="Calendar"
-            rightAction={<CalendarShortcut />}
           />
           <ScreenContextRow>
             <TeamContextSwitcher showStatsShortcut={false} />
           </ScreenContextRow>
         </ScreenHeaderContextGroup>
-
-        <View style={styles.heading}>
-          <View>
-            <Text style={[styles.eyebrow, { color: colors.mutedForeground }]}>GAMES + PRACTICES</Text>
-            <Text style={[styles.subtitle, { color: colors.foreground }]}>One team schedule</Text>
-          </View>
-        </View>
 
         {!ready ? (
           <View style={styles.loading}>
@@ -84,9 +75,6 @@ export default function CalendarScreen() {
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   content: { width: '100%', alignSelf: 'center', paddingHorizontal: 16, gap: SCREEN_STACK_GAP },
-  heading: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: 10, paddingHorizontal: 2 },
-  eyebrow: { fontSize: TEXT_SIZE.caption, fontWeight: '800', letterSpacing: 1.4 },
-  subtitle: { marginTop: 3, fontSize: TEXT_SIZE.small, fontWeight: '600' },
   loading: { minHeight: 180, alignItems: 'center', justifyContent: 'center', gap: 8 },
   loadingText: { fontSize: TEXT_SIZE.small },
 });

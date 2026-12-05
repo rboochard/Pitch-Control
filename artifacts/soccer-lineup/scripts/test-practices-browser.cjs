@@ -540,18 +540,18 @@ async function runBrowserTest(origin) {
   await waitFor('month-wide calendar summary to show the saved practice',
     `!!document.querySelector('[data-testid="calendar-month-events"]') &&
       !!document.querySelector('[data-testid=${JSON.stringify(`calendar-event-practice-${firstSavedPractice.id}`)}]')`);
-  assert.ok(await evaluate(`!!document.querySelector('[data-testid=${JSON.stringify(`calendar-event-date-practice-${firstSavedPractice.id}`)}]')`),
-    'month summary events include their event date');
+  assert.ok(await evaluate(`!!document.querySelector('[data-testid=${JSON.stringify(`calendar-event-date-${firstSavedPractice.date}`)}]')`),
+    'month summary groups events under their date');
   await clickTestId(`calendar-day-${firstSavedPractice.date}`);
   await waitFor('the practice in the global Calendar', `!!document.querySelector('[data-testid=${JSON.stringify(`calendar-event-practice-${firstSavedPractice.id}`)}]')`);
   assert.match(await evaluate(`document.querySelector('[data-testid="calendar-clear-day"]')?.innerText`), /Show month/i,
     'the selected-day view has a clear action back to the month');
-  assert.equal(await evaluate(`!!document.querySelector('[data-testid=${JSON.stringify(`calendar-event-date-practice-${firstSavedPractice.id}`)}]')`), false,
-    'a selected-day summary does not repeat the date for every event');
+  assert.equal(await evaluate(`!!document.querySelector('[data-testid=${JSON.stringify(`calendar-event-date-${firstSavedPractice.date}`)}]')`), false,
+    'a selected-day summary hides the broader date grouping');
   await clickTestId('calendar-clear-day');
   await waitFor('the month summary to return after clearing the selected day',
     `!!document.querySelector('[data-testid="calendar-month-events"]') &&
-      !!document.querySelector('[data-testid=${JSON.stringify(`calendar-event-date-practice-${firstSavedPractice.id}`)}]')`);
+      !!document.querySelector('[data-testid=${JSON.stringify(`calendar-event-date-${firstSavedPractice.date}`)}]')`);
   await clickTestId(`calendar-day-${firstSavedPractice.date}`);
   const filteredCalendarPractices = await evaluate(`Array.from(document.querySelectorAll('[data-testid^="calendar-event-practice-"]'))
     .map((event) => event.getAttribute('data-testid'))`);
@@ -718,7 +718,7 @@ async function runBrowserTest(origin) {
   assert.ok(scheduledMatch, 'the fixture includes a scheduled match for the combined calendar');
   await waitFor('the full month summary to show the scheduled match',
     `!!document.querySelector('[data-testid=${JSON.stringify(`calendar-event-match-${scheduledMatch.id}`)}]')`);
-  assert.ok(await evaluate(`!!document.querySelector('[data-testid=${JSON.stringify(`calendar-event-date-match-${scheduledMatch.id}`)}]')`),
+  assert.ok(await evaluate(`!!document.querySelector('[data-testid="calendar-event-date-2026-10-24"]')`),
     'month overview labels event dates before a day is selected');
   await clickTestId('calendar-day-2026-10-24');
   await waitFor('the scheduled match on the selected date', `!!document.querySelector('[data-testid^="calendar-event-match-"]')`);
@@ -735,7 +735,7 @@ async function runBrowserTest(origin) {
   await clickTestId('calendar-clear-day');
   await waitFor('the full week summary to return after clearing the selected day',
     `!!document.querySelector('[data-testid="calendar-week-events"]') &&
-      !!document.querySelector('[data-testid=${JSON.stringify(`calendar-event-date-match-${scheduledMatch.id}`)}]')`);
+      !!document.querySelector('[data-testid="calendar-event-date-2026-10-24"]')`);
   await clickTestId('calendar-week-next');
   assert.ok(await evaluate(`!!document.querySelector('[data-testid="calendar-week-label"]')`),
     'week navigation remains available');
