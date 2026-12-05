@@ -513,6 +513,37 @@ async function runBrowserTest(origin) {
         .find((match) => match.id === 'match-browser-test')?.status === 'first-half' &&
       !document.querySelector('[data-testid="gameday-pregame-readiness"]')
     )()`);
+
+    await cdp('Emulation.setDeviceMetricsOverride', {
+      width: 400, height: 720, deviceScaleFactor: 1, mobile: true,
+    });
+    await clickTestId('gameday-edit-clock');
+    await waitForVisibleTestId('gameday-clock-period-editor', 'the started match exposes its stage controls');
+    const pregameChoiceBounds = await evaluate(`(() => {
+      const choice = document.querySelector('[data-testid="gameday-clock-period-scheduled"]');
+      const bounds = choice?.getBoundingClientRect();
+      return bounds ? { left: bounds.left, right: bounds.right } : null;
+    })()`);
+    assert.ok(pregameChoiceBounds && pregameChoiceBounds.left >= 0 && pregameChoiceBounds.right <= 400,
+      'the Pregame choice stays within the phone-width time editor');
+    await clickTestId('gameday-clock-period-scheduled');
+    assert.equal(await evaluate(`document.querySelector('[data-testid="gameday-clock-minutes"]')?.value`), '0');
+    assert.equal(await evaluate(`document.querySelector('[data-testid="gameday-clock-seconds"]')?.value`), '00');
+    assert.match(
+      await evaluate(`document.querySelector('[data-testid="gameday-pregame-reset-hint"]')?.innerText ?? ''`),
+      /Recorded events and the score stay saved/,
+    );
+    await clickTestId('gameday-clock-save');
+    await waitFor('returning to pregame restores the checklist and keeps the applied lineup', `(() => {
+      const match = JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1')).matches
+        .find((entry) => entry.id === 'match-browser-test');
+      return match?.status === 'scheduled' &&
+        match.elapsedSeconds === 0 &&
+        match.clockStartedAt === null &&
+        match.startingLineup.length === 2 &&
+        match.lineupPlans.some((plan) => plan.timing === 'start') &&
+        !!document.querySelector('[data-testid="gameday-pregame-readiness"]');
+    })()`);
     console.log('PASS: Game Day readiness states and setup shortcuts.');
     return;
   }

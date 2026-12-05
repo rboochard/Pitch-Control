@@ -166,8 +166,11 @@ function nextPlayingPeriodStatus(status: MatchStatus, periodFormat: GameDayMatch
   return null;
 }
 
-function matchPeriodChoices(periodFormat: GameDayMatch['periodFormat']): { status: MatchStatus; label: string }[] {
-  return periodFormat === 'quarters'
+function matchPeriodChoices(
+  periodFormat: GameDayMatch['periodFormat'],
+  includePregame = false,
+): { status: MatchStatus; label: string }[] {
+  const choices: { status: MatchStatus; label: string }[] = periodFormat === 'quarters'
     ? [
         { status: 'first-quarter', label: 'Q1' },
         { status: 'quarter-break', label: 'Q1 Break' },
@@ -184,6 +187,7 @@ function matchPeriodChoices(periodFormat: GameDayMatch['periodFormat']): { statu
         { status: 'second-half', label: '2nd Half' },
         { status: 'ended', label: 'Full time' },
       ];
+  return includePregame ? [{ status: 'scheduled', label: 'Pregame' }, ...choices] : choices;
 }
 
 function matchPeriodOptionLabel(status: MatchStatus, periodFormat: GameDayMatch['periodFormat']): string {
@@ -4951,18 +4955,25 @@ export default function GameDayScreen() {
             {activeMatch?.status !== 'scheduled' && activeMatch ? (
               <View style={styles.clockPeriodEditor} testID="gameday-clock-period-editor">
                 <Text style={[styles.fieldLabel, { color: colors.foreground }]}>
-                  {activeMatch.periodFormat === 'quarters' ? 'Quarter' : 'Half'}
+                  Match stage
                 </Text>
                 <View style={styles.clockPeriodChoices}>
-                  {matchPeriodChoices(activeMatch.periodFormat).map((option) => {
+                  {matchPeriodChoices(activeMatch.periodFormat, activeMatch.status !== 'ended').map((option) => {
                     const selected = clockPeriodDraft === option.status;
                     const palette = submenuChoicePalette(colors, selected);
                     return (
                       <Pressable
                         key={option.status}
                         accessibilityRole="button"
+                        accessibilityLabel={option.label}
                         accessibilityState={{ selected }}
-                        onPress={() => setClockPeriodDraft(option.status)}
+                        onPress={() => {
+                          setClockPeriodDraft(option.status);
+                          if (option.status === 'scheduled') {
+                            setClockMinutesDraft('0');
+                            setClockSecondsDraft('00');
+                          }
+                        }}
                         style={[
                           styles.clockPeriodChoice,
                           { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor },
@@ -4974,7 +4985,14 @@ export default function GameDayScreen() {
                     );
                   })}
                 </View>
-                {suggestedClockPeriod && suggestedClockPeriod !== clockPeriodDraft ? (
+                {clockPeriodDraft === 'scheduled' ? (
+                  <Text
+                    style={[styles.body, { color: colors.mutedForeground }]}
+                    testID="gameday-pregame-reset-hint"
+                  >
+                    Resets the clock to 0:00. Recorded events and the score stay saved.
+                  </Text>
+                ) : suggestedClockPeriod && suggestedClockPeriod !== clockPeriodDraft ? (
                   <Pressable
                     accessibilityRole="button"
                     onPress={() => setClockPeriodDraft(suggestedClockPeriod)}
@@ -5025,7 +5043,8 @@ export default function GameDayScreen() {
                   if (activeMatch) {
                     const minutes = Math.max(0, Math.min(1440, Number(clockMinutesDraft) || 0));
                     const seconds = Math.max(0, Math.min(59, Number(clockSecondsDraft) || 0));
-                    setMatchClockTimeAndPeriod(activeMatch.id, minutes * 60 + seconds, clockPeriodDraft);
+                    const elapsedSeconds = clockPeriodDraft === 'scheduled' ? 0 : minutes * 60 + seconds;
+                    setMatchClockTimeAndPeriod(activeMatch.id, elapsedSeconds, clockPeriodDraft);
                   }
                   setClockEditModalVisible(false);
                 }}
