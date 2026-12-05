@@ -2372,6 +2372,202 @@ export default function GameDayScreen() {
       </View>
     );
   };
+  const openMatchSetupDetails = () => {
+    setIsAddingMatch(false);
+    setMatchDetailsExpanded(true);
+    setManageMatchVisible(true);
+  };
+  const renderPreMatchReadiness = () => {
+    if (!activeMatch || activeMatch.status !== 'scheduled') return null;
+    const selectedGoalkeeper = startingLineupPreview.find((starter) => starter.positionCode.toUpperCase() === 'GK');
+    const goalkeeperName = selectedGoalkeeper?.playerName ?? 'Not assigned';
+    const periodLength = activeMatch.periodFormat === 'quarters'
+      ? teamHalfLengthMinutes / 2
+      : teamHalfLengthMinutes;
+    const formattedPeriodLength = Number.isInteger(periodLength)
+      ? String(periodLength)
+      : periodLength.toFixed(1);
+    const kickoffSummary = [
+      activeMatch.date ? formatIsoDate(activeMatch.date, dateFormat) : 'Date not set',
+      activeMatch.time || 'Time not set',
+    ].join(' · ');
+    const lineupWarningTitle = startingLineupPreview.length > 0 && !hasStartingLineupSelection
+      ? 'Starting lineup not applied'
+      : startingLineupHasUnavailablePlayer
+        ? 'Starting lineup needs an update'
+        : 'Starting lineup required';
+    const lineupWarningText = players.length === 0
+      ? 'Add a player to this team before starting the match.'
+      : eligiblePlayers.length === 0
+        ? 'Mark at least one roster player available for this match.'
+        : startingLineupHasUnavailablePlayer
+          ? 'Replace unavailable or removed players before starting the match.'
+          : startingLineupPreview.length > 0 && !hasStartingLineupSelection
+            ? 'Apply the current lineup or choose a saved lineup before starting this match.'
+            : 'Choose at least one available player before starting the clock.';
+
+    return (
+      <View
+        style={[compactCardStyle(styles.preMatchReadinessCard), contentCardPalette(colors)]}
+        testID="gameday-pregame-readiness"
+      >
+        <View style={styles.preMatchReadinessHeader}>
+          <View style={styles.preMatchReadinessTitleGroup}>
+            <Feather name="check-square" size={16} color={colors.primary} />
+            <Text style={[styles.preMatchReadinessTitle, { color: colors.foreground }]}>Before kickoff</Text>
+          </View>
+          <View
+            style={[
+              styles.preMatchReadinessBadge,
+              {
+                backgroundColor: lineupIsReady ? colors.primarySoft : colors.secondary,
+                borderColor: lineupIsReady ? colors.primary : colors.border,
+              },
+            ]}
+            testID="gameday-pregame-status"
+          >
+            <Feather
+              name={lineupIsReady ? 'check-circle' : 'alert-circle'}
+              size={12}
+              color={lineupIsReady ? colors.primary : colors.mutedForeground}
+            />
+            <Text style={[
+              styles.preMatchReadinessBadgeText,
+              { color: lineupIsReady ? colors.primary : colors.mutedForeground },
+            ]}>
+              {lineupIsReady ? 'Ready to start' : 'Needs lineup'}
+            </Text>
+          </View>
+        </View>
+        <View style={styles.preMatchReadinessGrid}>
+          {lineupNeedsSetup ? (
+            <View
+              style={[
+                styles.requiredSetupCard,
+                { backgroundColor: colors.primarySoft, borderColor: colors.primary },
+              ]}
+              testID="gameday-required-lineup"
+            >
+              <Feather name="alert-circle" size={18} color={colors.primary} />
+              <View style={styles.requiredSetupCopy}>
+                <Text style={[styles.requiredSetupTitle, { color: colors.foreground }]}>
+                  {lineupWarningTitle}
+                </Text>
+                <Text style={[styles.requiredSetupText, { color: colors.mutedForeground }]}>
+                  {lineupWarningText}
+                </Text>
+              </View>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={players.length === 0 ? 'Add players to roster' : 'Complete starting lineup'}
+                onPress={() => focusRequiredMatchLineup()}
+                style={[styles.requiredSetupButton, { backgroundColor: colors.primary }]}
+                testID="gameday-fix-required-lineup"
+              >
+                <Text numberOfLines={1} style={[styles.requiredSetupButtonText, { color: colors.primaryForeground }]}>
+                  {players.length === 0 ? 'Add players' : eligiblePlayers.length === 0 ? 'Review' : 'Choose lineup'}
+                </Text>
+                <Feather name="chevron-right" size={15} color={colors.primaryForeground} />
+              </Pressable>
+            </View>
+          ) : (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Starting lineup, ${startingLineupPreview.length} players applied`}
+              accessibilityHint="Opens the starting-lineup options"
+              onPress={() => focusRequiredMatchLineup()}
+              style={[
+                styles.preMatchReadinessItem,
+                { backgroundColor: colors.secondary, borderColor: colors.border },
+              ]}
+              testID="gameday-pregame-lineup"
+            >
+              <View style={styles.preMatchReadinessItemTopline}>
+                <Feather name="users" size={14} color={colors.primary} />
+                <Text style={[styles.preMatchReadinessLabel, { color: colors.mutedForeground }]}>Starting lineup</Text>
+                <Feather name="chevron-right" size={14} color={colors.mutedForeground} />
+              </View>
+              <Text numberOfLines={1} style={[styles.preMatchReadinessValue, { color: colors.foreground }]}>
+                {startingLineupPreview.length} players applied
+              </Text>
+              <Text numberOfLines={1} style={[styles.preMatchReadinessMeta, { color: colors.mutedForeground }]}>
+                {matchLineupFormation.name}
+              </Text>
+            </Pressable>
+          )}
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Goalkeeper, ${goalkeeperName}`}
+            accessibilityHint="Opens the match lineup editor"
+            onPress={openLineupForMatch}
+            style={[
+              styles.preMatchReadinessItem,
+              { backgroundColor: colors.secondary, borderColor: colors.border },
+            ]}
+            testID="gameday-pregame-goalkeeper"
+          >
+            <View style={styles.preMatchReadinessItemTopline}>
+              <Feather name="shield" size={14} color={selectedGoalkeeper ? colors.primary : colors.mutedForeground} />
+              <Text style={[styles.preMatchReadinessLabel, { color: colors.mutedForeground }]}>Goalkeeper</Text>
+              <Feather name="chevron-right" size={14} color={colors.mutedForeground} />
+            </View>
+            <Text numberOfLines={1} style={[styles.preMatchReadinessValue, { color: colors.foreground }]}>
+              {goalkeeperName}
+            </Text>
+            <Text numberOfLines={1} style={[styles.preMatchReadinessMeta, { color: colors.mutedForeground }]}>
+              {selectedGoalkeeper ? 'In the starting lineup' : 'Tap to review the lineup'}
+            </Text>
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Kickoff, ${kickoffSummary}`}
+            accessibilityHint="Opens match details to edit kickoff date and time"
+            onPress={openMatchSetupDetails}
+            style={[
+              styles.preMatchReadinessItem,
+              { backgroundColor: colors.secondary, borderColor: colors.border },
+            ]}
+            testID="gameday-pregame-kickoff"
+          >
+            <View style={styles.preMatchReadinessItemTopline}>
+              <Feather name="calendar" size={14} color={colors.primary} />
+              <Text style={[styles.preMatchReadinessLabel, { color: colors.mutedForeground }]}>Kickoff</Text>
+              <Feather name="chevron-right" size={14} color={colors.mutedForeground} />
+            </View>
+            <Text numberOfLines={1} style={[styles.preMatchReadinessValue, { color: colors.foreground }]}>
+              {kickoffSummary}
+            </Text>
+            <Text numberOfLines={1} style={[styles.preMatchReadinessMeta, { color: colors.mutedForeground }]}>
+              Tap to edit date or time
+            </Text>
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Match format, ${MATCH_PERIOD_OPTIONS.find(({ id }) => id === activeMatch.periodFormat)?.label ?? '2 halves'}, ${formattedPeriodLength} minutes each`}
+            accessibilityHint="Opens match details to edit the period format"
+            onPress={openMatchSetupDetails}
+            style={[
+              styles.preMatchReadinessItem,
+              { backgroundColor: colors.secondary, borderColor: colors.border },
+            ]}
+            testID="gameday-pregame-format"
+          >
+            <View style={styles.preMatchReadinessItemTopline}>
+              <Feather name="clock" size={14} color={colors.primary} />
+              <Text style={[styles.preMatchReadinessLabel, { color: colors.mutedForeground }]}>Match format</Text>
+              <Feather name="chevron-right" size={14} color={colors.mutedForeground} />
+            </View>
+            <Text numberOfLines={1} style={[styles.preMatchReadinessValue, { color: colors.foreground }]}>
+              {MATCH_PERIOD_OPTIONS.find(({ id }) => id === activeMatch.periodFormat)?.label ?? '2 halves'}
+            </Text>
+            <Text numberOfLines={1} style={[styles.preMatchReadinessMeta, { color: colors.mutedForeground }]}>
+              {formattedPeriodLength} min each
+            </Text>
+          </Pressable>
+        </View>
+      </View>
+    );
+  };
   const renderLineupContent = () => activeMatch ? (
     <View style={styles.lineupSectionContent} testID="gameday-lineup-section">
       {lineupIssue ? <Text accessibilityRole="alert" style={[styles.body, { color: colors.destructive }]}>{lineupIssue}</Text> : null}
@@ -2727,46 +2923,6 @@ export default function GameDayScreen() {
 
         {activeMatch ? (
           <>
-            {lineupNeedsSetup ? (
-              <View
-                style={[styles.requiredSetupCard, { backgroundColor: colors.primarySoft, borderColor: colors.primary }]}
-                testID="gameday-required-lineup"
-              >
-                <Feather name="alert-circle" size={18} color={colors.primary} />
-                <View style={styles.requiredSetupCopy}>
-                  <Text style={[styles.requiredSetupTitle, { color: colors.foreground }]}>
-                    {startingLineupPreview.length > 0 && !hasStartingLineupSelection
-                      ? 'Starting lineup not applied'
-                      : startingLineupHasUnavailablePlayer
-                        ? 'Starting lineup needs an update'
-                      : 'Starting lineup required'}
-                  </Text>
-                  <Text style={[styles.requiredSetupText, { color: colors.mutedForeground }]}>
-                    {players.length === 0
-                      ? 'Add a player to this team before starting the match.'
-                      : eligiblePlayers.length === 0
-                        ? 'Mark at least one roster player available for this match.'
-                        : startingLineupHasUnavailablePlayer
-                          ? 'Replace unavailable or removed players before starting the match.'
-                        : startingLineupPreview.length > 0 && !hasStartingLineupSelection
-                          ? 'Apply the current lineup or choose a saved lineup before starting this match.'
-                          : 'Choose at least one available player before starting the clock.'}
-                  </Text>
-                </View>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={players.length === 0 ? 'Add players to roster' : 'Complete starting lineup'}
-                  onPress={() => focusRequiredMatchLineup()}
-                  style={[styles.requiredSetupButton, { backgroundColor: colors.primary }]}
-                  testID="gameday-fix-required-lineup"
-                >
-                  <Text numberOfLines={1} style={[styles.requiredSetupButtonText, { color: colors.primaryForeground }]}>
-                    {players.length === 0 ? 'Add players' : eligiblePlayers.length === 0 ? 'Review' : 'Choose lineup'}
-                  </Text>
-                  <Feather name="chevron-right" size={15} color={colors.primaryForeground} />
-                </Pressable>
-              </View>
-            ) : null}
             <View
               style={[styles.matchMenuWorkspace, wideWorkspace && styles.matchMenuWorkspaceWide]}
               testID="gameday-menu-workspace"
@@ -3437,6 +3593,7 @@ export default function GameDayScreen() {
                           onApplyEditBatch={(batchId, editId) => applyMatchLineupEditBatch(activeMatch.id, batchId, editId)}
                         />
                         {recentEventSection}
+                        {renderPreMatchReadiness()}
                       </View>
                       {renderTeamEventGroup(scoreboardSides[1], true)}
                     </View>
@@ -3460,6 +3617,7 @@ export default function GameDayScreen() {
                 </>
               )}
             </View>
+            {!landscapeMatchWorkspace ? renderPreMatchReadiness() : null}
             {!landscapeMatchWorkspace ? (
               <MatchSubstitutionPlanner
                 key={`sub-plans-${activeMatch.id}`}
@@ -4973,6 +5131,18 @@ const styles = StyleSheet.create({
   requiredSetupText: { fontSize: TEXT_SIZE.caption, lineHeight: 16 },
   requiredSetupButton: { minHeight: 36, borderRadius: 9, paddingHorizontal: 8, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 2 },
   requiredSetupButtonText: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
+  preMatchReadinessCard: { width: '100%', padding: 10, gap: 9 },
+  preMatchReadinessHeader: { minHeight: 28, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  preMatchReadinessTitleGroup: { minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 7 },
+  preMatchReadinessTitle: { fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.bold },
+  preMatchReadinessBadge: { minHeight: 24, borderWidth: 1, borderRadius: 12, paddingHorizontal: 8, flexDirection: 'row', alignItems: 'center', gap: 4 },
+  preMatchReadinessBadgeText: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
+  preMatchReadinessGrid: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'stretch', gap: 7 },
+  preMatchReadinessItem: { flexGrow: 1, flexBasis: '46%', minWidth: 150, minHeight: 70, borderWidth: 1, borderRadius: 10, paddingHorizontal: 8, paddingVertical: 7, gap: 3 },
+  preMatchReadinessItemTopline: { minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 5 },
+  preMatchReadinessLabel: { flex: 1, minWidth: 0, fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.semibold },
+  preMatchReadinessValue: { fontSize: TEXT_SIZE.small, lineHeight: 17, fontWeight: TEXT_WEIGHT.bold },
+  preMatchReadinessMeta: { fontSize: TEXT_SIZE.caption, lineHeight: 14 },
   matchMenuContentInset: { width: '100%', paddingVertical: 10, gap: 10 },
   matchMenuMatchOptions: { gap: 8 },
   matchMenuSummary: { flexDirection: 'row', alignItems: 'center', gap: 8 },

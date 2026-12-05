@@ -3109,11 +3109,19 @@ async function runBrowserTest(origin) {
   })()`);
   await clickTestId('gameday-match-details-done');
 
+  await clickTestId('gameday-pregame-kickoff');
+  await waitForVisibleTestId('gameday-date', 'the kickoff summary opens editable match details');
+  await waitForVisibleTestId('gameday-time', 'the kickoff summary expands the kickoff time field');
+  await clickTestId('gameday-match-details-done');
+
   await clickTestId('gameday-menu-lineup');
   await waitFor('opening Lineup shows its status without opening the picker', `(() => {
     const status = document.querySelector('[data-testid="gameday-starting-lineup-toggle"]')?.innerText ?? '';
     const warning = document.querySelector('[data-testid="gameday-required-lineup"]')?.innerText ?? '';
-    return status.includes('Not applied') &&
+    return !!document.querySelector('[data-testid="gameday-pregame-readiness"]') &&
+      !!document.querySelector('[data-testid="gameday-pregame-goalkeeper"]') &&
+      !!document.querySelector('[data-testid="gameday-pregame-format"]') &&
+      status.includes('Not applied') &&
       warning.includes('Apply the current lineup or choose a saved lineup') &&
       !!document.querySelector('[data-testid="gameday-fix-required-lineup"]') &&
       !document.querySelector('[data-testid="gameday-starting-lineup-picker"]');
@@ -3492,6 +3500,8 @@ async function runBrowserTest(origin) {
       match.lineupPlans?.some((plan) => plan.timing === 'start' && plan.name === 'Browser Starting Lineup') &&
       match.starterAssignments?.st === 'starter' &&
       document.querySelector('[data-testid="gameday-starting-lineup-toggle"]')?.innerText.includes('Set for kickoff') &&
+      document.querySelector('[data-testid="gameday-pregame-status"]')?.innerText.includes('Ready to start') &&
+      !!document.querySelector('[data-testid="gameday-pregame-lineup"]') &&
       !document.querySelector('[data-testid="gameday-required-lineup"]');
   })()`);
   await cdp('Emulation.setDeviceMetricsOverride', {
