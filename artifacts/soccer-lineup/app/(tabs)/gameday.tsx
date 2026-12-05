@@ -2387,10 +2387,9 @@ export default function GameDayScreen() {
     const formattedPeriodLength = Number.isInteger(periodLength)
       ? String(periodLength)
       : periodLength.toFixed(1);
-    const kickoffSummary = [
-      activeMatch.date ? formatIsoDate(activeMatch.date, dateFormat) : 'Date not set',
-      activeMatch.time || 'Time not set',
-    ].join(' · ');
+    const kickoffDate = activeMatch.date ? formatIsoDate(activeMatch.date, dateFormat) : 'Date not set';
+    const kickoffTime = activeMatch.time || 'Time not set';
+    const kickoffSummary = `${kickoffDate}, ${kickoffTime}`;
     const lineupWarningTitle = startingLineupPreview.length > 0 && !hasStartingLineupSelection
       ? 'Starting lineup not applied'
       : startingLineupHasUnavailablePlayer
@@ -2435,7 +2434,7 @@ export default function GameDayScreen() {
               styles.preMatchReadinessBadgeText,
               { color: lineupIsReady ? colors.primary : colors.mutedForeground },
             ]}>
-              {lineupIsReady ? 'Ready to start' : 'Needs lineup'}
+              {lineupIsReady ? 'Lineup applied' : 'Needs lineup'}
             </Text>
           </View>
         </View>
@@ -2535,10 +2534,10 @@ export default function GameDayScreen() {
               <Feather name="chevron-right" size={14} color={colors.mutedForeground} />
             </View>
             <Text numberOfLines={1} style={[styles.preMatchReadinessValue, { color: colors.foreground }]}>
-              {kickoffSummary}
+              {kickoffDate}
             </Text>
             <Text numberOfLines={1} style={[styles.preMatchReadinessMeta, { color: colors.mutedForeground }]}>
-              Tap to edit date or time
+              {kickoffTime}
             </Text>
           </Pressable>
           <Pressable

@@ -464,6 +464,58 @@ async function runBrowserTest(origin) {
 
   await waitFor('the Game Day screen', `!!document.querySelector('[data-testid="gameday-new-match"]')`);
   await waitFor('the default Events tab controls', `!!document.querySelector('[data-testid="gameday-us-shot"]')`);
+  if (process.env.PC_PREGAME_READINESS_ONLY === '1') {
+    const initialReadiness = await evaluate(`(() => ({
+      status: document.querySelector('[data-testid="gameday-pregame-status"]')?.innerText,
+      warning: document.querySelector('[data-testid="gameday-required-lineup"]')?.innerText,
+      kickoff: !!document.querySelector('[data-testid="gameday-pregame-kickoff"]'),
+      format: !!document.querySelector('[data-testid="gameday-pregame-format"]'),
+      goalkeeper: !!document.querySelector('[data-testid="gameday-pregame-goalkeeper"]'),
+    }))()`);
+    assert.match(initialReadiness.status, /Needs lineup/);
+    assert.match(initialReadiness.warning, /Apply the current lineup or choose a saved lineup/);
+    assert.ok(initialReadiness.kickoff && initialReadiness.format && initialReadiness.goalkeeper);
+
+    await clickTestId('gameday-pregame-kickoff');
+    await waitForVisibleTestId('gameday-date', 'the kickoff item opens match details');
+    await waitForVisibleTestId('gameday-time', 'the kickoff item expands the time field');
+    await clickTestId('gameday-match-details-done');
+    await waitForHiddenTestId('gameday-date', 'match details close after editing kickoff');
+
+    await clickTestId('gameday-fix-required-lineup');
+    await waitForVisibleTestId('gameday-starting-lineup-picker', 'the lineup action opens the saved-lineup picker');
+    await clickTestId('gameday-starting-lineup-option-saved-lineup-browser-test');
+    await waitFor('applying a saved lineup updates the readiness card', `(() =>
+      document.querySelector('[data-testid="gameday-pregame-status"]')?.innerText.includes('Lineup applied') &&
+      !!document.querySelector('[data-testid="gameday-pregame-lineup"]') &&
+      !document.querySelector('[data-testid="gameday-required-lineup"]')
+    )()`);
+    await waitForHiddenTestId('gameday-starting-lineup-picker', 'the saved-lineup picker closes after a choice');
+    assert.match(
+      await evaluate(`document.querySelector('[data-testid="gameday-pregame-goalkeeper"]')?.innerText ?? ''`),
+      /Not assigned/,
+      'the keeper check reports an unassigned goalkeeper without blocking a valid saved lineup',
+    );
+
+    await cdp('Emulation.setDeviceMetricsOverride', {
+      width: 1024, height: 768, deviceScaleFactor: 1, mobile: true,
+    });
+    await waitFor('the readiness panel reflows at wide width',
+      `document.querySelector('[data-testid="gameday-pregame-readiness"]')?.getBoundingClientRect().width > 200`);
+    if (process.env.PC_PREGAME_READINESS_SCREENSHOT) {
+      await evaluate(`document.querySelector('[data-testid="gameday-pregame-readiness"]')?.scrollIntoView({ block: 'center' })`);
+      const screenshot = await cdp('Page.captureScreenshot', { format: 'jpeg', quality: 90 });
+      fs.writeFileSync(process.env.PC_PREGAME_READINESS_SCREENSHOT, Buffer.from(screenshot.data, 'base64'));
+    }
+    await clickTestId('gameday-clock-action');
+    await waitFor('the readiness panel leaves the screen after kickoff', `(() =>
+      JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1')).matches
+        .find((match) => match.id === 'match-browser-test')?.status === 'first-half' &&
+      !document.querySelector('[data-testid="gameday-pregame-readiness"]')
+    )()`);
+    console.log('PASS: Game Day readiness states and setup shortcuts.');
+    return;
+  }
   assert.equal(await evaluate(`JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1')).buttonSpacing`),
     'standard', 'toolbar centering is checked with Standard button spacing');
   assert.equal(
