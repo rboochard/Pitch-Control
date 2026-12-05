@@ -27,17 +27,27 @@ import { exportRosterCsv, parseRosterCsv } from '@/data/rosterCsv';
 import {
   createBackupTransferFile,
   createGamesTransferFile,
+  createLineupsTransferFile,
+  createPracticeTransferFile,
   createPlayerStatsCsv,
   createSeasonsTransferFile,
   buildBackupRestorePreview,
   mapImportedMatchPlayers,
   parseBackupTransferFile,
   parseGamesTransferFile,
+  parseLineupsTransferFile,
+  parsePracticeTransferFile,
   parseSeasonsTransferFile,
 } from '@/data/dataTransfer';
 import type { Player } from '@/data/squad';
 import type { GameDayMatch } from '@/data/gameday';
-import type { BackupRestorePreview, BackupTransferFile, GamesTransferFile } from '@/data/dataTransfer';
+import type {
+  BackupRestorePreview,
+  BackupTransferFile,
+  GamesTransferFile,
+  LineupsTransferFile,
+  PracticeTransferFile,
+} from '@/data/dataTransfer';
 import demoClubArchive from '../test-data/pitch-control-club-demo.json';
 
 type Notice = { kind: 'success' | 'error'; text: string };
@@ -218,6 +228,7 @@ export default function DataTransferScreen({ embedded = false }: { embedded?: bo
     addPlayers,
     replaceRoster,
     importMatches,
+    importLineupArchive,
     importSeasonArchive,
     restoreBackup,
     mergePracticeSessionsIntoRoster,
@@ -593,6 +604,120 @@ export default function DataTransferScreen({ embedded = false }: { embedded?: bo
     'Player stats report exported as CSV. Use Match JSON or a full backup to transfer event history.',
   );
 
+  const exportPractices = () => {
+    if (!activeTeam) {
+      setNotice({ kind: 'error', text: 'Select a saved season roster before exporting practices.' });
+      return;
+    }
+    const filenameRoster = activeTeam.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'team';
+    return runExport(
+      'practices-export',
+      `${filenameRoster}-practices-${new Date().toISOString().slice(0, 10)}.json`,
+      createPracticeTransferFile({ id: activeTeam.id, name: activeTeam.name }, practiceSessions),
+      'application/json',
+      'public.json',
+      `${practiceSessions.length} practice ${practiceSessions.length === 1 ? 'session' : 'sessions'} exported with attendance, drills, notes, and skill progress.`,
+    );
+  };
+
+  const exportLineups = () => {
+    if (!activeTeam) {
+      setNotice({ kind: 'error', text: 'Select a saved season roster before exporting lineups.' });
+      return;
+    }
+    if (!savedLineups.length && !customFormations.length) {
+      setNotice({ kind: 'error', text: 'There are no saved lineups or custom formations to export.' });
+      return;
+    }
+    const filenameRoster = activeTeam.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'team';
+    return runExport(
+      'lineups-export',
+      `${filenameRoster}-lineups-${new Date().toISOString().slice(0, 10)}.json`,
+      createLineupsTransferFile(
+        { id: activeTeam.id, name: activeTeam.name },
+        savedLineups,
+        customFormations,
+      ),
+      'application/json',
+      'public.json',
+      `${savedLineups.length} saved lineup(s) and ${customFormations.length} custom formation(s) exported.`,
+    );
+  };
+
+  const importLineups = async () => {
+    if (!activeTeam) {
+      setNotice({ kind: 'error', text: 'Select a saved season roster before importing lineups.' });
+      return;
+    }
+    setBusy('lineups-import');
+    setNotice(null);
+    try {
+      const file = await pickTextFile(['application/json', 'text/json', 'application/octet-stream']);
+      if (!file) return;
+      const archive: LineupsTransferFile = parseLineupsTransferFile(file.text);
+      if (archive.roster.id !== activeTeam.id) {
+        setNotice({
+          kind: 'error',
+          text: `These lineups belong to “${archive.roster.name}”. Select that same saved roster to preserve player assignments; use Season JSON to transfer the full roster.`,
+        });
+        return;
+      }
+      const confirmed = await confirmAction(
+        'Add saved lineups?',
+        `Add ${archive.savedLineups.length} lineup(s) and ${archive.customFormations.length} custom formation(s) to ${activeTeam.name}? Existing IDs are skipped; nothing will be replaced.`,
+      );
+      if (!confirmed) return;
+      const result = importLineupArchive(activeTeam.id, archive.savedLineups, archive.customFormations);
+      if (result.error) {
+        setNotice({ kind: 'error', text: result.error });
+        return;
+      }
+      setNotice({
+        kind: 'success',
+        text: `${result.addedLineups} lineup(s) and ${result.addedFormations} custom formation(s) added; ${result.skippedLineups} duplicate lineup(s) and ${result.skippedFormations} duplicate formation(s) skipped.`,
+      });
+    } catch (error) {
+      setNotice({ kind: 'error', text: error instanceof Error ? error.message : 'Could not import these lineups.' });
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const importPractices = async () => {
+    if (!activeTeam) {
+      setNotice({ kind: 'error', text: 'Select a saved season roster before importing practices.' });
+      return;
+    }
+    setBusy('practices-import');
+    setNotice(null);
+    try {
+      const file = await pickTextFile(['application/json', 'text/json', 'application/octet-stream']);
+      if (!file) return;
+      const archive: PracticeTransferFile = parsePracticeTransferFile(file.text);
+      if (archive.roster.id !== activeTeam.id) {
+        setNotice({
+          kind: 'error',
+          text: `These practices belong to “${archive.roster.name}”. Select that same saved roster to import them; use Season JSON to transfer practices to a different roster.`,
+        });
+        return;
+      }
+      const confirmed = await confirmAction(
+        'Add practice sessions?',
+        `Add ${archive.sessions.length} session(s) to ${activeTeam.name}? Existing sessions with the same IDs are skipped; nothing will be replaced.`,
+      );
+      if (!confirmed) return;
+      const result = mergePracticeSessionsIntoRoster(activeTeam.id, archive.sessions);
+      setNotice({
+        kind: 'success',
+        text: `${result.added} practice session(s) added; ${result.skipped} duplicate session(s) skipped.`,
+      });
+    } catch (error) {
+      setNotice({ kind: 'error', text: error instanceof Error ? error.message : 'Could not import these practices.' });
+    } finally {
+      setBusy(null);
+    }
+  };
+
   const makeBackupData = () => ({
     players,
     formationId,
@@ -653,6 +778,39 @@ export default function DataTransferScreen({ embedded = false }: { embedded?: bo
     'public.json',
     'Full device backup exported.',
   );
+
+  const saveBackupToFolder = async () => {
+    setBusy('backup-folder');
+    setNotice(null);
+    let createdFileUri: string | null = null;
+    try {
+      const storage = FileSystem.StorageAccessFramework;
+      const permission = await storage.requestDirectoryPermissionsAsync();
+      if (!permission.granted) {
+        setNotice({ kind: 'success', text: 'Folder save canceled. No backup was written.' });
+        return;
+      }
+      const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+      const fileName = `pitch-control-backup-${stamp}`;
+      createdFileUri = await storage.createFileAsync(permission.directoryUri, fileName, 'application/json');
+      await storage.writeAsStringAsync(
+        createdFileUri,
+        createBackupTransferFile(makeBackupData()),
+        { encoding: 'utf8' },
+      );
+      setNotice({ kind: 'success', text: `Full backup saved as ${fileName}.json in the selected folder.` });
+    } catch {
+      if (createdFileUri) {
+        await FileSystem.StorageAccessFramework.deleteAsync(createdFileUri, { idempotent: true }).catch(() => undefined);
+      }
+      setNotice({
+        kind: 'error',
+        text: 'Could not save to that folder. The storage provider may not support folder writes; use Export full backup to open the share sheet.',
+      });
+    } finally {
+      setBusy(null);
+    }
+  };
 
   const backupAndLoadDemo = async () => {
     setBusy('backup-demo');
@@ -879,6 +1037,56 @@ export default function DataTransferScreen({ embedded = false }: { embedded?: bo
 
         <InsetDivider style={styles.transferDivider} testID="transfer-section-divider-matches-stats" />
         <TransferSection
+          title="Practice sessions"
+          summary="JSON · Practices and progress"
+          description="Export practices, attendance, drills, notes, and skill progress for the selected saved roster. Imports add missing sessions to that same roster and skip duplicates."
+          testID="transfer-section-practices"
+        >
+          <TransferButton
+            label="Export practices JSON"
+            icon="download"
+            busy={busy === 'practices-export'}
+            disabled={!!busy || !activeTeam || practiceSessions.length === 0}
+            testID="export-practices-json"
+            onPress={exportPractices}
+          />
+          <TransferButton
+            label="Import practices JSON"
+            icon="upload"
+            busy={busy === 'practices-import'}
+            disabled={!!busy || !activeTeam}
+            testID="import-practices-json"
+            onPress={importPractices}
+          />
+        </TransferSection>
+
+        <InsetDivider style={styles.transferDivider} testID="transfer-section-divider-practices-lineups" />
+        <TransferSection
+          title="Saved lineups & formations"
+          summary="JSON · Reusable lineup plans"
+          description="Export saved lineups and custom formation definitions for the selected roster. Imports add new IDs only, require that same roster, and skip duplicates to protect player assignments."
+          testID="transfer-section-lineups"
+        >
+          <TransferButton
+            label="Export lineups JSON"
+            icon="download"
+            busy={busy === 'lineups-export'}
+            disabled={!!busy || !activeTeam || (!savedLineups.length && !customFormations.length)}
+            testID="export-lineups-json"
+            onPress={exportLineups}
+          />
+          <TransferButton
+            label="Import lineups JSON"
+            icon="upload"
+            busy={busy === 'lineups-import'}
+            disabled={!!busy || !activeTeam}
+            testID="import-lineups-json"
+            onPress={importLineups}
+          />
+        </TransferSection>
+
+        <InsetDivider style={styles.transferDivider} testID="transfer-section-divider-lineups-stats" />
+        <TransferSection
           title="Player stats report"
           summary="CSV · Totals"
           description="Export all tracked player totals by roster and season, plus season totals. This CSV is a report, not a backup; import Match JSON or restore a full backup to transfer event history."
@@ -944,6 +1152,16 @@ export default function DataTransferScreen({ embedded = false }: { embedded?: bo
           description="Includes saved rosters, seasons, matches, practices, lineups, and app settings. Pending watch events and wearable review history are not included. Restoring or loading the demo replaces all local data."
           testID="transfer-section-full-device-backup"
         >
+          {Platform.OS === 'android' ? (
+            <TransferButton
+              label="Save backup to folder"
+              icon="folder"
+              busy={busy === 'backup-folder'}
+              disabled={!!busy || !wearableSyncSettingsReady}
+              testID="save-full-backup-to-folder"
+              onPress={saveBackupToFolder}
+            />
+          ) : null}
           <TransferButton
             label="Export full backup"
             icon="download"

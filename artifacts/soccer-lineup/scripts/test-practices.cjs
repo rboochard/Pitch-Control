@@ -42,8 +42,10 @@ const {
 const clubDemoArchive = require('../test-data/pitch-control-club-demo.json');
 const {
   createBackupTransferFile,
+  createPracticeTransferFile,
   createSeasonsTransferFile,
   parseBackupTransferFile,
+  parsePracticeTransferFile,
   parseSeasonsTransferFile,
 } = loadTypeScript('data/dataTransfer.ts');
 
@@ -180,6 +182,30 @@ assert.equal(
   'practice records stay isolated between archived teams and seasons',
 );
 
+const practiceArchive = parsePracticeTransferFile(createPracticeTransferFile(
+  { id: rosterA.id, name: rosterA.name },
+  [firstSession],
+));
+assert.equal(practiceArchive.roster.id, rosterA.id, 'standalone practice files retain their source roster identity');
+assert.equal(practiceArchive.sessions.length, 1, 'standalone practice files retain the complete session count');
+assert.equal(practiceArchive.sessions[0].attendance[1].status, 'excused', 'standalone practice files preserve attendance');
+assert.equal(practiceArchive.sessions[0].drills[0].name, 'Gates and turns', 'standalone practice files preserve drills');
+assert.equal(
+  practiceArchive.sessions[0].observations[0].rating,
+  2,
+  'standalone practice files preserve player skill progress',
+);
+assert.throws(
+  () => parsePracticeTransferFile(JSON.stringify({
+    format: 'pitch-control-practices',
+    version: 1,
+    roster: { id: rosterA.id, name: rosterA.name },
+    sessions: [{ ...firstSession, id: '' }],
+  })),
+  /invalid or duplicated/,
+  'invalid sessions are rejected instead of being silently dropped',
+);
+
 const backup = parseBackupTransferFile(createBackupTransferFile({
   savedTeams: [rosterA, rosterB],
   practiceSessions: [firstSession],
@@ -189,6 +215,13 @@ assert.equal(
   'practice-2026-11-18',
   'full backups preserve practice records in saved team snapshots',
 );
+
+const transferScreen = fs.readFileSync(path.resolve(__dirname, '../app/data-transfer.tsx'), 'utf8');
+assert.match(transferScreen, /testID="export-practices-json"/, 'practice sessions have a dedicated export action');
+assert.match(transferScreen, /testID="import-practices-json"/, 'practice sessions have a dedicated import action');
+assert.match(transferScreen, /FileSystem\.StorageAccessFramework/, 'Android backups use the system storage provider');
+assert.match(transferScreen, /requestDirectoryPermissionsAsync\(\)/, 'Android backups can choose a destination folder');
+assert.match(transferScreen, /testID="save-full-backup-to-folder"/, 'folder saving has a dedicated backup action');
 
 const repeatedDates = generatePracticeDates('2026-11-23', '2026-11-30', [1, 3]);
 assert.deepEqual(

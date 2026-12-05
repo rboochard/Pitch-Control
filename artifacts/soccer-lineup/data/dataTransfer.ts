@@ -20,10 +20,14 @@ import {
   normalizeAppButtonShape,
   normalizeAppButtonTexture,
 } from '@/constants/uiPreferences';
+import { normalizePracticeSessions, type PracticeSession } from './practices';
+import type { SavedLineup } from './lineups';
 
 export const TRANSFER_FORMATS = {
   games: 'pitch-control-games',
   seasons: 'pitch-control-seasons',
+  practices: 'pitch-control-practices',
+  lineups: 'pitch-control-lineups',
   backup: 'pitch-control-backup',
 } as const;
 
@@ -59,6 +63,29 @@ export interface SeasonsTransferFile {
   seasons: unknown[];
   rosters: unknown[];
   opponents: OpponentRecord[];
+  customFormations: Formation[];
+}
+
+export interface PracticeTransferFile {
+  format: typeof TRANSFER_FORMATS.practices;
+  version: number;
+  exportedAt: string;
+  roster: {
+    id: string;
+    name: string;
+  };
+  sessions: PracticeSession[];
+}
+
+export interface LineupsTransferFile {
+  format: typeof TRANSFER_FORMATS.lineups;
+  version: number;
+  exportedAt: string;
+  roster: {
+    id: string;
+    name: string;
+  };
+  savedLineups: SavedLineup[];
   customFormations: Formation[];
 }
 
@@ -130,6 +157,115 @@ export function createSeasonsTransferFile(
     opponents: normalizeOpponents(data.opponents),
     customFormations: normalizeCustomFormations(data.customFormations),
   }, null, 2);
+}
+
+export function createPracticeTransferFile(
+  roster: PracticeTransferFile['roster'],
+  sessions: PracticeSession[],
+): string {
+  return JSON.stringify({
+    format: TRANSFER_FORMATS.practices,
+    version: TRANSFER_VERSION,
+    exportedAt: new Date().toISOString(),
+    roster,
+    sessions: normalizePracticeSessions(sessions),
+  }, null, 2);
+}
+
+export function parsePracticeTransferFile(json: string): PracticeTransferFile {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(json);
+  } catch {
+    throw new Error('The practice file is not valid JSON.');
+  }
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    throw new Error('The practice file must contain a JSON object.');
+  }
+  const record = parsed as Record<string, unknown>;
+  const roster = record.roster && typeof record.roster === 'object' && !Array.isArray(record.roster)
+    ? record.roster as Record<string, unknown>
+    : null;
+  if (
+    record.format !== TRANSFER_FORMATS.practices ||
+    record.version !== TRANSFER_VERSION ||
+    !roster ||
+    typeof roster.id !== 'string' ||
+    !roster.id ||
+    typeof roster.name !== 'string' ||
+    !Array.isArray(record.sessions) ||
+    record.sessions.length === 0
+  ) {
+    throw new Error('This is not a supported practice archive.');
+  }
+  const sessions = normalizePracticeSessions(record.sessions);
+  if (sessions.length !== record.sessions.length) {
+    throw new Error('Some practice sessions are invalid or duplicated. No practices were imported.');
+  }
+  return {
+    format: TRANSFER_FORMATS.practices,
+    version: TRANSFER_VERSION,
+    exportedAt: typeof record.exportedAt === 'string' ? record.exportedAt : '',
+    roster: { id: roster.id, name: roster.name },
+    sessions,
+  };
+}
+
+export function createLineupsTransferFile(
+  roster: LineupsTransferFile['roster'],
+  savedLineups: SavedLineup[],
+  customFormations: Formation[],
+): string {
+  return JSON.stringify({
+    format: TRANSFER_FORMATS.lineups,
+    version: TRANSFER_VERSION,
+    exportedAt: new Date().toISOString(),
+    roster,
+    savedLineups,
+    customFormations: normalizeCustomFormations(customFormations),
+  }, null, 2);
+}
+
+export function parseLineupsTransferFile(json: string): LineupsTransferFile {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(json);
+  } catch {
+    throw new Error('The lineup file is not valid JSON.');
+  }
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    throw new Error('The lineup file must contain a JSON object.');
+  }
+  const record = parsed as Record<string, unknown>;
+  const roster = record.roster && typeof record.roster === 'object' && !Array.isArray(record.roster)
+    ? record.roster as Record<string, unknown>
+    : null;
+  const savedLineups = Array.isArray(record.savedLineups) ? record.savedLineups : null;
+  const rawFormations = Array.isArray(record.customFormations) ? record.customFormations : null;
+  const customFormations = rawFormations ? normalizeCustomFormations(rawFormations) : [];
+  if (
+    record.format !== TRANSFER_FORMATS.lineups ||
+    record.version !== TRANSFER_VERSION ||
+    !roster ||
+    typeof roster.id !== 'string' ||
+    !roster.id ||
+    typeof roster.name !== 'string' ||
+    !savedLineups ||
+    !rawFormations ||
+    (savedLineups.length === 0 && rawFormations.length === 0) ||
+    savedLineups.some((lineup) => !lineup || typeof lineup !== 'object' || Array.isArray(lineup)) ||
+    customFormations.length !== rawFormations.length
+  ) {
+    throw new Error('This is not a supported lineup archive.');
+  }
+  return {
+    format: TRANSFER_FORMATS.lineups,
+    version: TRANSFER_VERSION,
+    exportedAt: typeof record.exportedAt === 'string' ? record.exportedAt : '',
+    roster: { id: roster.id, name: roster.name },
+    savedLineups: savedLineups as SavedLineup[],
+    customFormations,
+  };
 }
 
 export function createBackupTransferFile(data: Record<string, unknown>): string {

@@ -322,6 +322,17 @@ interface SquadContextValue extends SquadData {
     practicesAdded: number;
     error?: string;
   };
+  importLineupArchive: (
+    rosterId: string,
+    savedLineups: unknown,
+    customFormations: unknown,
+  ) => {
+    addedLineups: number;
+    skippedLineups: number;
+    addedFormations: number;
+    skippedFormations: number;
+    error?: string;
+  };
   restoreBackup: (backup: unknown) => string | null;
   linkPlayerIdentities: (keepIdentityId: string, mergeIdentityId: string) => void;
   createMatch: () => string;
@@ -3068,6 +3079,126 @@ export function SquadProvider({ children }: { children: ReactNode }) {
     });
     return { added: initialMerge.added, skipped: initialMerge.skipped };
   };
+  const importLineupArchive = (
+    rosterId: string,
+    rawLineups: unknown,
+    rawCustomFormations: unknown,
+  ) => {
+    const emptyResult = {
+      addedLineups: 0,
+      skippedLineups: 0,
+      addedFormations: 0,
+      skippedFormations: 0,
+    };
+    if (data.activeTeamId !== rosterId) {
+      return { ...emptyResult, error: 'Select the matching saved roster before importing lineups.' };
+    }
+    if (!Array.isArray(rawLineups) || !Array.isArray(rawCustomFormations)) {
+      return { ...emptyResult, error: 'The lineup archive is incomplete.' };
+    }
+    const incomingFormations = normalizeCustomFormations(rawCustomFormations);
+    if (incomingFormations.length !== rawCustomFormations.length) {
+      return { ...emptyResult, error: 'Some custom formations in this file are invalid. No data was changed.' };
+    }
+    const existingFormations = getCustomFormations();
+    const conflictingFormation = incomingFormations.find((formation) => {
+      const existing = existingFormations.find((candidate) => candidate.id === formation.id);
+      return existing && JSON.stringify(existing) !== JSON.stringify(formation);
+    });
+    if (conflictingFormation) {
+      return {
+        ...emptyResult,
+        error: `Custom formation “${conflictingFormation.name}” has a different definition on this device. No data was changed.`,
+      };
+    }
+    const mergedFormations = mergeCustomFormationRecords(existingFormations, incomingFormations);
+    let normalizedLineups: SavedLineup[] = [];
+    let validationError: string | null = null;
+    try {
+      registerCustomFormations(mergedFormations);
+      const playerIds = new Set(data.players.map((player) => player.id));
+      const lineupIds = new Set<string>();
+      for (const value of rawLineups) {
+        if (!value || typeof value !== 'object' || Array.isArray(value)) {
+          validationError = 'Some saved lineups in this file are invalid. No data was changed.';
+          break;
+        }
+        const lineup = value as Partial<SavedLineup>;
+        if (
+          typeof lineup.id !== 'string' ||
+          !lineup.id ||
+          lineupIds.has(lineup.id) ||
+          typeof lineup.name !== 'string' ||
+          !lineup.name.trim() ||
+          typeof lineup.formationId !== 'string' ||
+          !lineup.assignments ||
+          typeof lineup.assignments !== 'object' ||
+          Array.isArray(lineup.assignments)
+        ) {
+          validationError = 'Some saved lineups in this file are incomplete or duplicated. No data was changed.';
+          break;
+        }
+        lineupIds.add(lineup.id);
+        const formation = FORMATIONS.find((candidate) => candidate.id === lineup.formationId);
+        if (!formation) {
+          validationError = `Formation for “${lineup.name}” is missing from this file. No data was changed.`;
+          break;
+        }
+        const slotIds = new Set(formation.rows.flatMap((row) => row.slots.map((slot) => slot.id)));
+        const assignedPlayers = new Set<string>();
+        for (const [slotId, playerId] of Object.entries(lineup.assignments)) {
+          if (!slotIds.has(slotId) || (playerId !== null && typeof playerId !== 'string')) {
+            validationError = `Lineup “${lineup.name}” contains an invalid position assignment. No data was changed.`;
+            break;
+          }
+          if (typeof playerId === 'string') {
+            if (!playerIds.has(playerId) || assignedPlayers.has(playerId)) {
+              validationError = `Lineup “${lineup.name}” refers to a missing or repeated player. Select the matching roster and try again.`;
+              break;
+            }
+            assignedPlayers.add(playerId);
+          }
+        }
+        if (validationError) break;
+      }
+      if (!validationError) {
+        normalizedLineups = normalizeSavedLineups(
+          rawLineups,
+          data.players,
+          normalizeLineup(data, data.players),
+        );
+        if (normalizedLineups.length !== rawLineups.length) {
+          validationError = 'Some saved lineups could not be read. No data was changed.';
+        }
+      }
+    } finally {
+      registerCustomFormations(existingFormations);
+    }
+    if (validationError) return { ...emptyResult, error: validationError };
+
+    const existingLineupIds = new Set(data.savedLineups.map((lineup) => lineup.id));
+    const additions = normalizedLineups.filter((lineup) => !existingLineupIds.has(lineup.id));
+    const skippedLineups = normalizedLineups.length - additions.length;
+    const addedFormations = mergedFormations.length - existingFormations.length;
+    const skippedFormations = incomingFormations.length - addedFormations;
+    if (additions.length || addedFormations) {
+      beginEdit();
+      registerCustomFormations(mergedFormations);
+      setData((previous) => {
+        if (previous.activeTeamId !== rosterId) return previous;
+        return saveActiveTeamSnapshot({
+          ...previous,
+          customFormations: mergedFormations,
+          savedLineups: normalizeSavedLineups(
+            [...previous.savedLineups, ...additions],
+            previous.players,
+            normalizeLineup(previous, previous.players),
+          ),
+        });
+      });
+    }
+    return { addedLineups: additions.length, skippedLineups, addedFormations, skippedFormations };
+  };
   const updatePracticeSession = (
     sessionId: string,
     patch: Partial<Pick<PracticeSession, 'date' | 'time' | 'title' | 'notes' | 'attendance' | 'drills' | 'observations'>>,
@@ -3886,6 +4017,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
       createPracticeSession: createPracticeSessionRecord,
       createPracticeSessions,
       mergePracticeSessionsIntoRoster,
+      importLineupArchive,
       updatePracticeSession,
       deletePracticeSession,
       selectMatch,

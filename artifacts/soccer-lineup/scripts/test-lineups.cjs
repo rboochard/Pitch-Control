@@ -225,6 +225,8 @@ assert.equal(formatPlayerStatMetricValue(50, 'goalsPerShotOnTarget', 2), '50.0%'
 const {
   createGamesTransferFile,
   parseGamesTransferFile,
+  createLineupsTransferFile,
+  parseLineupsTransferFile,
   createSeasonsTransferFile,
   parseSeasonsTransferFile,
   createBackupTransferFile,
@@ -3071,6 +3073,12 @@ for (const setting of [
 }
 assert.match(dataTransferScreenSource, /setWearableSyncPaused\(pendingBackup\.backup\.data\.wearableSyncPaused\)/,
   'full backup restore applies the wearable sync preference');
+assert.match(dataTransferScreenSource, /testID="export-lineups-json"/,
+  'saved lineups and custom formations have a dedicated export action');
+assert.match(dataTransferScreenSource, /testID="import-lineups-json"/,
+  'saved lineups and custom formations have a dedicated import action');
+assert.match(squadContextSource, /importLineupArchive/,
+  'saved lineups and custom formations have a dedicated non-destructive import path');
 assert.match(dataTransferScreenSource, /modalActionButton:\s*\{\s*width:\s*'100%'.*flexGrow:\s*0/,
   'import confirmation actions do not expand to fill the dialog vertically');
 const statsRosterRecordA = {
@@ -3542,6 +3550,22 @@ const custom433 = normalizeCustomFormations([{
     })),
   })),
 }]);
+const lineupArchive = parseLineupsTransferFile(createLineupsTransferFile(
+  { id: 'roster-custom', name: 'Custom roster' },
+  [{
+    ...draft,
+    id: 'saved-custom-lineup',
+    name: 'Custom starting eleven',
+    formationId: custom433[0].id,
+    updatedAt: '2026-12-05T18:00:00.000Z',
+  }],
+  custom433,
+));
+assert.equal(lineupArchive.roster.id, 'roster-custom', 'lineup archives retain the source roster identity');
+assert.equal(lineupArchive.savedLineups[0].formationId, custom433[0].id,
+  'lineup archives preserve saved custom formation references');
+assert.equal(lineupArchive.customFormations[0].rows.flatMap((row) => row.slots).length, 11,
+  'lineup archives preserve custom formation positions');
 assert.equal(custom433.length, 1, 'a complete custom eleven with one goalkeeper is accepted');
 assert.equal(custom433[0].rows.flatMap((row) => row.slots).length, 11);
 assert.equal(custom433[0].rows.flatMap((row) => row.slots).find((slot) => slot.code === 'CM').displayName, 'Central Mid');
