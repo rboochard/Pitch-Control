@@ -117,8 +117,8 @@ export default function RosterScreen() {
   const incomingDetailsPlayerRef = useRef<Player | null>(null);
   const availableWorkspaceWidth = Math.max(0, Math.min(viewportWidth, MAX_SCREEN_CONTENT_WIDTH) - 32);
   const expandedToolPaneWidth = Math.min(
-    420,
-    Math.max(320, Math.max(0, viewportWidth - 32) * 0.36),
+    360,
+    Math.max(220, availableWorkspaceWidth * 0.3),
   );
   const effectiveSortMode = includeRatings ? sortMode : 'name';
   const [transferringPlayer, setTransferringPlayer] = useState<Player | null>(null);
@@ -961,11 +961,9 @@ function PlayerCard({
         wide && styles.playerCardWide,
         compact ? { paddingHorizontal: 11 * interfaceScale } : null,
         contentCardPalette(colors),
-        selected ? styles.playerCardSelected : null,
         selected ? {
-          borderColor: colors.border,
-          borderLeftColor: colors.primary,
-          backgroundColor: colors.card,
+          borderColor: colors.primary,
+          backgroundColor: colors.secondary,
         } : null,
       ]}
       testID={`player-card-container-${player.id}`}
@@ -1205,7 +1203,6 @@ const styles = StyleSheet.create({
     paddingVertical: 5,
     gap: 4,
   },
-  playerCardSelected: { borderLeftWidth: 3 },
   playerCardWide: { width: '48.8%' },
   playerTopRow: { flexDirection: 'row', alignItems: 'center' },
   playerSummaryFrame: { flex: 1, minWidth: 0, alignSelf: 'stretch' },

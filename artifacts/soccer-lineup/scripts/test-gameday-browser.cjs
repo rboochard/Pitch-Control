@@ -598,13 +598,13 @@ async function runBrowserTest(origin) {
           if (!card || !unselected) return false;
           const style = getComputedStyle(card);
           const unselectedStyle = getComputedStyle(unselected);
-          return style.borderLeftWidth === '3px' &&
-            style.borderLeftColor !== unselectedStyle.borderLeftColor &&
-            style.borderTopColor === unselectedStyle.borderTopColor &&
-            style.backgroundColor === unselectedStyle.backgroundColor;
+          return style.borderWidth === '1px' &&
+            style.borderColor !== unselectedStyle.borderColor &&
+            style.borderLeftColor === style.borderTopColor &&
+            style.backgroundColor !== unselectedStyle.backgroundColor;
         })()`),
         true,
-        'selected wide roster player uses the original accent edge with a neutral card surface',
+        'selected wide roster player matches the active menu outline and fill treatment',
       );
       assert.equal(
         await evaluate(`!document.querySelector('[data-testid="roster-selection-connector"]') &&
@@ -746,7 +746,7 @@ async function runBrowserTest(origin) {
       );
       assert.ok(transitionTrace.every((frame, index) =>
         index === 0 || frame.revealWidth >= transitionTrace[index - 1].revealWidth - 1),
-      'the reveal never jumps backwards at the handoff');
+      `the reveal never jumps backwards at the handoff (${JSON.stringify(transitionTrace)})`);
       await new Promise((resolve) => setTimeout(resolve, 350));
       const settledTrace = await evaluate('window.__rosterSettledTrace || []');
       const firstNewFrame = settledTrace.findIndex(({ player }) => player === 'roster-player-details-roster-wide-bella');
@@ -892,9 +892,9 @@ async function runBrowserTest(origin) {
         sortedRosterSplitMetrics.detailsWidth >= 280 &&
         sortedRosterSplitMetrics.pickerLeft >= sortedRosterSplitMetrics.toolsRight - 1 &&
         sortedRosterSplitMetrics.detailsRight <= sortedRosterSplitMetrics.workspaceRight + 1 &&
-        (sortedRosterSplitMetrics.detailsLeft >= sortedRosterSplitMetrics.pickerRight - 1 ||
-          sortedRosterSplitMetrics.detailsTop >= sortedRosterSplitMetrics.pickerBottom - 1),
-      `expanded controls preserve useful picker and details widths (${JSON.stringify(sortedRosterSplitMetrics)})`);
+        sortedRosterSplitMetrics.detailsLeft >= sortedRosterSplitMetrics.pickerRight - 1 &&
+        sortedRosterSplitMetrics.detailsTop <= sortedRosterSplitMetrics.pickerTop + 1,
+      `expanded controls keep the selected-player details beside the picker (${JSON.stringify(sortedRosterSplitMetrics)})`);
       assert.ok(closedRosterGeometry && openingRosterSamples.some(({ pickerWidth, detailsWidth, detailsLeft }) =>
         pickerWidth < closedRosterGeometry.pickerWidth - 2 &&
         pickerWidth > sortedRosterSplitMetrics.pickerWidth + 2 &&
