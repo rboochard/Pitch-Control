@@ -4,7 +4,7 @@ import { AppText as Text } from '@/components/AppControls';
 import { PlayerBadges } from '@/components/PlayerBadges';
 import { rosterIdentityLayout, rosterPlayerName, rosterPositionGroup, type RosterDisplay } from '@/data/rosterDisplay';
 import { getOverallRating, type Player } from '@/data/squad';
-import { getRatingColor, getRatingTrackColor, ratingScale } from '@/constants/ratingScale';
+import { getRatingColor, getRosterDarkRatingColor, ratingScale } from '@/constants/ratingScale';
 import { useColors } from '@/hooks/useColors';
 import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
 import { getInterfaceScaleFactor, scaleUiLayoutMetrics } from '@/constants/uiPreferences';
@@ -55,7 +55,7 @@ export function RosterPlayerIdentity({ player, display }: { player: Player; disp
                   width: 34 * interfaceScale,
                   height: 24 * interfaceScale,
                   borderRadius: 6 * interfaceScale,
-              backgroundColor: darkMode ? getRatingTrackColor(overall) : getRatingColor(overall),
+              backgroundColor: darkMode ? getRosterDarkRatingColor(overall) : getRatingColor(overall),
                 },
               ]}
               testID={`player-identity-score-${player.id}`}

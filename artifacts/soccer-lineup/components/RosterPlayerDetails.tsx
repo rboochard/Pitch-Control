@@ -11,7 +11,7 @@ import {
   POSITION_OPTIONS,
   type Player,
 } from '@/data/squad';
-import { getRatingBadgeColor, getRatingTrackColor, ratingScale } from '@/constants/ratingScale';
+import { getRatingBadgeColor, getRosterDarkRatingColor, ratingScale } from '@/constants/ratingScale';
 import { TEXT_ROLE_SIZE, TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
 import { useColors } from '@/hooks/useColors';
 
@@ -158,7 +158,7 @@ export function RosterPlayerDetails({
               ? colors.muted
               : display.attributeColorMode === 'theme'
                 ? darkMode ? colors.primarySoft : colors.primary
-                : darkMode ? getRatingTrackColor(value) : getRatingBadgeColor(value);
+                : darkMode ? getRosterDarkRatingColor(value) : getRatingBadgeColor(value);
             const textColor = value === null
               ? colors.mutedForeground
               : display.attributeColorMode === 'theme'

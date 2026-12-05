@@ -44,7 +44,7 @@ import { useCompactCardStyle } from '@/hooks/useCompactCardStyle';
 import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
 import { getInterfaceScaleFactor, scaleUiLayoutMetrics } from '@/constants/uiPreferences';
 import { useSquad, useSquadButtonSpacing, useSquadInterfaceScale } from '@/store/SquadContext';
-import { getRatingColor, getRatingBadgeColor, getRatingTrackColor, ratingScale } from '@/constants/ratingScale';
+import { getRatingColor, getRatingBadgeColor, getRosterDarkRatingColor, ratingScale } from '@/constants/ratingScale';
 import { ROSTER_RATING_GROUPS, rosterPlayerName, type RosterDisplay } from '@/data/rosterDisplay';
 import { getPlayerStatsSeasonId } from '@/data/playerStats';
 import {
@@ -997,7 +997,7 @@ function PlayerCard({
                       style={[
                         overallRatingBadgeStyle,
                         {
-                      backgroundColor: darkMode ? getRatingTrackColor(overall) : getRatingColor(overall),
+                      backgroundColor: darkMode ? getRosterDarkRatingColor(overall) : getRatingColor(overall),
                         },
                       ]}
                       testID={`roster-overall-rating-${player.id}`}
@@ -1061,7 +1061,7 @@ function PlayerCard({
               ? colors.muted
               : display.attributeColorMode === 'theme'
                 ? darkMode ? colors.primarySoft : colors.primary
-                : darkMode ? getRatingTrackColor(value) : getRatingBadgeColor(value);
+                : darkMode ? getRosterDarkRatingColor(value) : getRatingBadgeColor(value);
             const ratingTextColor = value === null
               ? colors.mutedForeground
               : display.attributeColorMode === 'theme'

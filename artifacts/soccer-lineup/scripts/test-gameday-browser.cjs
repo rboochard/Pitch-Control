@@ -653,7 +653,11 @@ async function runBrowserTest(origin) {
           const compactText = document.querySelector('[data-testid="roster-rating-summary-label-roster-wide-bella-physical"]');
           if (!rating || !ratingText || !label || !score || !compactValue || !compactText) return false;
           const rgb = (element) => getComputedStyle(element).backgroundColor.match(/\\d+/g).slice(0, 3).map(Number);
-          const isMutedDarkFill = (element) => Math.max(...rgb(element)) < 175;
+          const isMutedDarkFill = (element) => {
+            const channels = rgb(element);
+            const maximum = Math.max(...channels);
+            return maximum > 85 && maximum < 175;
+          };
           return isMutedDarkFill(rating) &&
             getComputedStyle(ratingText).color === 'rgb(255, 255, 255)' &&
             isMutedDarkFill(score) &&

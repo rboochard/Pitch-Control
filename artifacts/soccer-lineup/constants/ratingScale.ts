@@ -44,3 +44,14 @@ export function getRatingTrackColor(value: number): string {
   });
   return `#${channels.join('')}`;
 }
+
+/** Moderately subdued score fills for the roster's dense dark-mode badges. */
+export function getRosterDarkRatingColor(value: number): string {
+  const color = getRatingColor(value);
+  const brightness = 0.68;
+  const channels = [1, 3, 5].map((offset) => {
+    const channel = parseInt(color.slice(offset, offset + 2), 16);
+    return Math.round(channel * brightness).toString(16).padStart(2, '0');
+  });
+  return `#${channels.join('')}`;
+}

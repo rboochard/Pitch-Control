@@ -896,7 +896,7 @@ assert.equal(DEFAULT_ROSTER_DISPLAY.wideViewMode, 'details', 'wide rosters defau
 assert.equal(normalizeRosterDisplay(null).wideViewMode, 'details', 'legacy roster display preferences gain the details layout default');
 assert.equal(normalizeRosterDisplay({ wideViewMode: 'grid' }).wideViewMode, 'grid', 'the two-column roster mode is restored from preferences');
 assert.equal(normalizeRosterDisplay({ wideViewMode: 'invalid' }).wideViewMode, 'details', 'invalid roster modes safely return to the details default');
-const { ratingScale, getRatingColor, getRatingBadgeColor } = loadTypeScript('constants/ratingScale.ts');
+const { ratingScale, getRatingColor, getRatingBadgeColor, getRatingTrackColor, getRosterDarkRatingColor } = loadTypeScript('constants/ratingScale.ts');
 assert.deepEqual(JSON.parse(JSON.stringify(normalizeLineupDisplay(null))), JSON.parse(JSON.stringify(DEFAULT_LINEUP_DISPLAY)));
 assert.equal(DEFAULT_LINEUP_DISPLAY.markerShape, 'jersey');
 assert.equal(normalizeLineupDisplay({ markerShape: 'circle' }).markerShape, 'circle');
@@ -1149,6 +1149,9 @@ ratingScale.stops.forEach((stop, index) => assert.equal(getRatingColor(stop), ra
 assert.equal(ratingScale.badgeText, '#000000');
 assert.notEqual(getRatingBadgeColor(0), getRatingColor(0));
 assert.notEqual(getRatingBadgeColor(100), getRatingColor(100));
+const ratingColorMagnitude = (color) => parseInt(color.slice(1), 16);
+assert.ok(ratingColorMagnitude(getRosterDarkRatingColor(70)) > ratingColorMagnitude(getRatingTrackColor(70)));
+assert.ok(ratingColorMagnitude(getRosterDarkRatingColor(70)) < ratingColorMagnitude(getRatingColor(70)));
 assert.equal(getRatingBadgeColor(-5), getRatingBadgeColor(0));
 assert.equal(getRatingColor(-5), ratingScale.colors[0]);
 assert.equal(getRatingColor(110), ratingScale.colors[3]);
