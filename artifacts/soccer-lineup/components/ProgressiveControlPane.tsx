@@ -61,6 +61,7 @@ export function ProgressiveControlPane({
   style,
   testID,
   expansionProgress,
+  expandedWidthOverride,
 }: {
   enabled?: boolean;
   expanded: boolean;
@@ -68,13 +69,14 @@ export function ProgressiveControlPane({
   style?: StyleProp<ViewStyle>;
   testID?: string;
   expansionProgress?: SharedValue<number>;
+  expandedWidthOverride?: number;
 }) {
   const { width: viewportWidth } = useWindowDimensions();
   const availableWidth = Math.max(0, viewportWidth - 32);
-  const expandedWidth = Math.min(
-    MAX_EXPANDED_WIDTH,
-    Math.max(MIN_EXPANDED_WIDTH, availableWidth * EXPANDED_WIDTH_RATIO),
-  );
+  const expandedWidth = expandedWidthOverride ?? Math.min(
+      MAX_EXPANDED_WIDTH,
+      Math.max(MIN_EXPANDED_WIDTH, availableWidth * EXPANDED_WIDTH_RATIO),
+    );
   const animatedStyle = useAnimatedStyle(() => {
     if (!enabled) return {};
     return {

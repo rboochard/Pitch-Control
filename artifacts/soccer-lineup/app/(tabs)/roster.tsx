@@ -589,7 +589,8 @@ export default function RosterScreen() {
   const renderWideRosterToolsPane = () => (
     <ProgressiveControlPane
       expanded={activeTool !== null}
-        expansionProgress={pickerWidthProgress}
+      expansionProgress={pickerWidthProgress}
+      expandedWidthOverride={expandedToolPaneWidth}
       style={styles.rosterToolsPane}
       testID="roster-tools-pane"
     >
