@@ -643,6 +643,26 @@ async function runBrowserTest(origin) {
         true,
         'wide player category ratings stay inside their section on one row',
       );
+      assert.equal(
+        await evaluate(`(() => {
+          const rating = document.querySelector('[data-testid="roster-detail-rating-value-roster-wide-ace-physical"]');
+          const ratingText = document.querySelector('[data-testid="roster-detail-rating-label-roster-wide-ace-physical"]');
+          const label = document.querySelector('[data-testid="roster-detail-rating-roster-wide-ace-physical"]');
+          const score = document.querySelector('[data-testid="roster-overall-rating-roster-wide-bella"]');
+          const compactValue = document.querySelector('[data-testid="roster-rating-summary-value-roster-wide-bella-physical"]');
+          const compactText = document.querySelector('[data-testid="roster-rating-summary-label-roster-wide-bella-physical"]');
+          if (!rating || !ratingText || !label || !score || !compactValue || !compactText) return false;
+          const rgb = (element) => getComputedStyle(element).backgroundColor.match(/\\d+/g).slice(0, 3).map(Number);
+          const isMutedDarkFill = (element) => Math.max(...rgb(element)) < 175;
+          return isMutedDarkFill(rating) &&
+            getComputedStyle(ratingText).color === 'rgb(255, 255, 255)' &&
+            isMutedDarkFill(score) &&
+            isMutedDarkFill(compactValue) &&
+            getComputedStyle(compactText).color === 'rgb(255, 255, 255)';
+        })()`),
+        true,
+        'dark Roster uses subdued score fills with readable light numbers in details and compact rows',
+      );
       await evaluate(`(() => {
         window.__rosterTransitionTrace = [];
         window.__rosterSettledTrace = [];

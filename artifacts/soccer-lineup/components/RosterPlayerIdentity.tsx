@@ -4,7 +4,7 @@ import { AppText as Text } from '@/components/AppControls';
 import { PlayerBadges } from '@/components/PlayerBadges';
 import { rosterIdentityLayout, rosterPlayerName, rosterPositionGroup, type RosterDisplay } from '@/data/rosterDisplay';
 import { getOverallRating, type Player } from '@/data/squad';
-import { getRatingColor, ratingScale } from '@/constants/ratingScale';
+import { getRatingColor, getRatingTrackColor, ratingScale } from '@/constants/ratingScale';
 import { useColors } from '@/hooks/useColors';
 import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
 import { getInterfaceScaleFactor, scaleUiLayoutMetrics } from '@/constants/uiPreferences';
@@ -12,6 +12,7 @@ import { useSquadInterfaceScale } from '@/store/SquadContext';
 
 export function RosterPlayerIdentity({ player, display }: { player: Player; display: RosterDisplay }) {
   const colors = useColors();
+  const darkMode = colors.isDarkMode;
   const interfaceScale = getInterfaceScaleFactor(useSquadInterfaceScale());
   const { box, inlineNumber, inlinePosition, primaryInBox, mainLabel } = rosterIdentityLayout(player, display);
   const overall = mainLabel === 'overall' ? getOverallRating(player) : null;
@@ -54,7 +55,7 @@ export function RosterPlayerIdentity({ player, display }: { player: Player; disp
                   width: 34 * interfaceScale,
                   height: 24 * interfaceScale,
                   borderRadius: 6 * interfaceScale,
-                  backgroundColor: getRatingColor(overall),
+              backgroundColor: darkMode ? getRatingTrackColor(overall) : getRatingColor(overall),
                 },
               ]}
               testID={`player-identity-score-${player.id}`}
@@ -65,7 +66,7 @@ export function RosterPlayerIdentity({ player, display }: { player: Player; disp
             <Text style={[
               styles.boxText,
               mainLabel === 'overall' ? styles.overallBoxText : null,
-              { color: colors.primary },
+              { color: mainLabel === 'overall' && darkMode ? colors.foreground : colors.primary },
             ]}>{box}</Text>
           )}
         </View>

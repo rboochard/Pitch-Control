@@ -11,7 +11,7 @@ import {
   POSITION_OPTIONS,
   type Player,
 } from '@/data/squad';
-import { getRatingBadgeColor, ratingScale } from '@/constants/ratingScale';
+import { getRatingBadgeColor, getRatingTrackColor, ratingScale } from '@/constants/ratingScale';
 import { TEXT_ROLE_SIZE, TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
 import { useColors } from '@/hooks/useColors';
 
@@ -46,6 +46,7 @@ export function RosterPlayerDetails({
   onShowStats,
 }: RosterPlayerDetailsProps) {
   const colors = useColors();
+  const darkMode = colors.isDarkMode;
   const overall = getOverallRating(player);
   const categoryRatings = getCategoryRatings(player.ratings);
   const visibleGroups = ROSTER_RATING_GROUPS.filter((group) => display.attributeGroups[group]);
@@ -156,12 +157,12 @@ export function RosterPlayerDetails({
             const backgroundColor = value === null
               ? colors.muted
               : display.attributeColorMode === 'theme'
-                ? colors.primary
-                : getRatingBadgeColor(value);
+                ? darkMode ? colors.primarySoft : colors.primary
+                : darkMode ? getRatingTrackColor(value) : getRatingBadgeColor(value);
             const textColor = value === null
               ? colors.mutedForeground
               : display.attributeColorMode === 'theme'
-                ? colors.primaryForeground
+                ? darkMode ? colors.foreground : colors.primaryForeground
                 : ratingScale.text;
             return (
               <View
@@ -174,8 +175,16 @@ export function RosterPlayerDetails({
                 testID={`roster-detail-rating-${player.id}-${group}`}
               >
                 <Text style={[styles.ratingLabel, { color: colors.mutedForeground }]}>{GROUP_LABELS[group]}</Text>
-                <View style={[styles.ratingValueBox, { backgroundColor }]}>
-                  <Text style={[styles.ratingValue, { color: textColor }]}>{value ?? '—'}</Text>
+                <View
+                  style={[styles.ratingValueBox, { backgroundColor }]}
+                  testID={`roster-detail-rating-value-${player.id}-${group}`}
+                >
+                  <Text
+                    style={[styles.ratingValue, { color: textColor }]}
+                    testID={`roster-detail-rating-label-${player.id}-${group}`}
+                  >
+                    {value ?? '—'}
+                  </Text>
                 </View>
               </View>
             );

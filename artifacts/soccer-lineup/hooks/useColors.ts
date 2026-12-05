@@ -7,6 +7,7 @@ export function useColors() {
   const scheme = useColorScheme();
   const darkMode = useSquadDarkMode();
   const colorTheme = useSquadColorTheme();
-  const palette = getThemePalette(colorTheme ?? 'field', darkMode ?? (scheme === 'dark'));
-  return { ...palette, radius: colors.radius };
+  const isDarkMode = darkMode ?? (scheme === 'dark');
+  const palette = getThemePalette(colorTheme ?? 'field', isDarkMode);
+  return { ...palette, radius: colors.radius, isDarkMode };
 }
