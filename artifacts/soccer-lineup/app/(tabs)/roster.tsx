@@ -109,8 +109,7 @@ export default function RosterScreen() {
   const [displayedDetailsPlayer, setDisplayedDetailsPlayer] = useState<Player | null>(null);
   const [incomingDetailsPlayer, setIncomingDetailsPlayer] = useState<Player | null>(null);
   const [reduceMotion, setReduceMotion] = useState(false);
-  const detailsRevealProgress = useSharedValue(1);
-  const detailsExitProgress = useSharedValue(0);
+  const detailsTransitionProgress = useSharedValue(0);
   const detailsPaneWidth = useSharedValue(0);
   const [detailsPaneMeasuredWidth, setDetailsPaneMeasuredWidth] = useState(0);
   const pickerWidthProgress = useSharedValue(0);
@@ -185,61 +184,53 @@ export default function RosterScreen() {
     if (!player || player.id !== playerId) return;
     // Reanimated web retains animated DOM styles when a style is removed.
     // Explicitly restore the settled card before replacing its contents.
-    cancelAnimation(detailsExitProgress);
-    detailsExitProgress.value = 0;
+    cancelAnimation(detailsTransitionProgress);
+    detailsTransitionProgress.value = 0;
     displayedDetailsPlayerRef.current = player;
     setDisplayedDetailsPlayer(player);
     incomingDetailsPlayerRef.current = null;
     setIncomingDetailsPlayer(null);
-  }, [detailsExitProgress]);
+  }, [detailsTransitionProgress]);
   useLayoutEffect(() => {
     if (!selectedPlayer) {
-      cancelAnimation(detailsRevealProgress);
-      cancelAnimation(detailsExitProgress);
+      cancelAnimation(detailsTransitionProgress);
       displayedDetailsPlayerRef.current = null;
       incomingDetailsPlayerRef.current = null;
       setDisplayedDetailsPlayer(null);
       setIncomingDetailsPlayer(null);
-      detailsRevealProgress.value = 1;
-      detailsExitProgress.value = 0;
+      detailsTransitionProgress.value = 0;
       return;
     }
 
     const currentPlayer = displayedDetailsPlayerRef.current;
     const shouldAnimate = currentPlayer && currentPlayer.id !== selectedPlayer.id && !reduceMotion;
-    cancelAnimation(detailsRevealProgress);
-    cancelAnimation(detailsExitProgress);
+    cancelAnimation(detailsTransitionProgress);
     if (!shouldAnimate) {
       displayedDetailsPlayerRef.current = selectedPlayer;
       incomingDetailsPlayerRef.current = null;
       setDisplayedDetailsPlayer(selectedPlayer);
       setIncomingDetailsPlayer(null);
-      detailsRevealProgress.value = 1;
-      detailsExitProgress.value = 0;
+      detailsTransitionProgress.value = 0;
     } else {
       incomingDetailsPlayerRef.current = selectedPlayer;
       setIncomingDetailsPlayer(selectedPlayer);
-      detailsRevealProgress.value = 0;
-      detailsExitProgress.value = 0;
-      detailsRevealProgress.value = withTiming(1, { duration: 400 }, (finished) => {
+      detailsTransitionProgress.value = 0;
+      detailsTransitionProgress.value = withTiming(1, { duration: 400 }, (finished) => {
         if (finished) runOnJS(commitIncomingDetailsPlayer)(selectedPlayer.id);
       });
-      detailsExitProgress.value = withTiming(1, { duration: 400 });
     }
     return () => {
-      cancelAnimation(detailsRevealProgress);
-      cancelAnimation(detailsExitProgress);
+      cancelAnimation(detailsTransitionProgress);
     };
-  }, [selectedPlayer, reduceMotion, detailsRevealProgress, detailsExitProgress, detailsPaneWidth, commitIncomingDetailsPlayer]);
+  }, [selectedPlayer, reduceMotion, detailsTransitionProgress, commitIncomingDetailsPlayer]);
   const incomingDetailsRevealStyle = useAnimatedStyle(() => ({
-    width: interpolate(detailsRevealProgress.value, [0, 1], [0, Math.max(detailsPaneWidth.value, 280)]),
+    width: detailsTransitionProgress.value * detailsPaneWidth.value,
   }));
   const outgoingDetailsExitStyle = useAnimatedStyle(() => ({
-    opacity: interpolate(detailsExitProgress.value, [0, 1], [1, 0]),
-    transform: [
-      { translateX: interpolate(detailsExitProgress.value, [0, 1], [0, -18]) },
-      { scale: interpolate(detailsExitProgress.value, [0, 1], [1, 0.97]) },
-    ],
+    opacity: 1,
+    // One progress value keeps this edge aligned with the incoming pane:
+    // the new pane grows into the space the previous pane is vacating.
+    transform: [{ translateX: detailsTransitionProgress.value * detailsPaneWidth.value }],
   }));
   const renderDetailsCard = (player: Player) => {
     const playerSeasonId = getPlayerStatsSeasonId(player, activeTeamId, savedTeams, seasons);

@@ -697,7 +697,7 @@ async function runBrowserTest(origin) {
             !document.querySelector('[data-testid="roster-rating-summary-roster-wide-bella"]');
         })()`),
         true,
-        'the full new profile reveals from the pane leading edge while the previous card exits',
+        'the full new profile expands from the leading edge while the previous card is pushed right',
       );
       await waitFor('selected-player card slide finishes',
         `!document.querySelector('[data-testid="roster-details-incoming"]') &&
@@ -721,9 +721,12 @@ async function runBrowserTest(origin) {
           transitionTrace.some(({ revealWidth, paneWidth, incomingLeft, paneLeft, incomingZIndex, outgoingZIndex }) =>
             revealWidth > paneWidth * 0.55 &&
             Math.abs(incomingLeft - paneLeft) < 1 && incomingZIndex > outgoingZIndex) &&
-          transitionTrace.some(({ outgoingOpacity, outgoingTranslateX, outgoingScaleX }) =>
-            outgoingOpacity < 0.9 && outgoingTranslateX < -1 && outgoingScaleX < 1),
-        `the incoming card expands left-to-right from the leading edge as the outgoing card fades and compresses (${JSON.stringify(transitionTrace.slice(0, 60))})`,
+          transitionTrace.some(({ outgoingTranslateX, paneWidth }) =>
+            outgoingTranslateX > paneWidth * 0.55) &&
+          transitionTrace.every(({ revealWidth, outgoingOpacity, outgoingTranslateX, outgoingScaleX }) =>
+            Math.abs(outgoingTranslateX - revealWidth) < 1 &&
+            outgoingOpacity > 0.99 && Math.abs(outgoingScaleX - 1) < 0.001),
+        `the new pane expands left-to-right and pushes the old pane by the same distance without fading, scaling, or overlap (${JSON.stringify(transitionTrace.slice(0, 60))})`,
       );
       const wideDetailsSpacing = await evaluate(`(() => {
         const card = document.querySelector('[data-testid="roster-player-details-roster-wide-bella"]');
