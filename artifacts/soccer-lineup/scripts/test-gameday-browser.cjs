@@ -15,6 +15,7 @@ let socket;
 let cdpId = 0;
 const pendingCommands = new Map();
 const browserErrors = [];
+let rosterMotionFrames = null;
 
 function player(id, nickname) {
   return {
@@ -182,6 +183,10 @@ function connectToPage(target) {
     socket.addEventListener('error', reject, { once: true });
     socket.addEventListener('message', ({ data }) => {
       const message = JSON.parse(data);
+      if (message.method === 'Page.screencastFrame' && rosterMotionFrames) {
+        rosterMotionFrames.push(message.params.data);
+        void cdp('Page.screencastFrameAck', { sessionId: message.params.sessionId });
+      }
       if (message.method === 'Runtime.exceptionThrown') {
         browserErrors.push({
           kind: 'exception',
@@ -639,6 +644,7 @@ async function runBrowserTest(origin) {
       );
       await evaluate(`(() => {
         window.__rosterTransitionTrace = [];
+        window.__rosterSettledTrace = [];
         let frames = 0;
         const recordFrame = () => {
           const incoming = document.querySelector('[data-testid="roster-details-incoming"]');
@@ -648,20 +654,24 @@ async function runBrowserTest(origin) {
             const incomingRect = incoming.getBoundingClientRect();
             const paneRect = pane.getBoundingClientRect();
             const outgoingStyle = getComputedStyle(outgoing);
-            const outgoingMatrix = new DOMMatrix(outgoingStyle.transform);
+            const outgoingRect = outgoing.getBoundingClientRect();
             window.__rosterTransitionTrace.push({
               revealWidth: incomingRect.width,
               paneLeft: paneRect.left,
               incomingLeft: incomingRect.left,
               opacity: Number.parseFloat(getComputedStyle(incoming).opacity),
               outgoingOpacity: Number.parseFloat(outgoingStyle.opacity),
-              outgoingTranslateX: outgoingMatrix.m41,
-              outgoingScaleX: outgoingMatrix.a,
+              outgoingTranslateX: outgoingRect.left - paneRect.left,
+              outgoingScaleX: outgoingRect.width / paneRect.width,
               visibleProfileCount: pane.querySelectorAll('[data-testid^="roster-player-details-roster-wide-"]:not([data-testid*="-content-"])').length,
               overflowX: getComputedStyle(pane).overflowX,
               paneWidth: paneRect.width,
-              incomingZIndex: Number.parseInt(getComputedStyle(incoming).zIndex, 10) || 0,
-              outgoingZIndex: Number.parseInt(getComputedStyle(outgoing).zIndex, 10) || 0,
+            });
+          } else if (outgoing && pane) {
+            window.__rosterSettledTrace.push({
+              player: outgoing.querySelector('[data-testid^="roster-player-details-roster-wide-"]')?.getAttribute('data-testid'),
+              opacity: Number.parseFloat(getComputedStyle(outgoing).opacity),
+              left: outgoing.getBoundingClientRect().left - pane.getBoundingClientRect().left,
             });
           }
           if (++frames < 100) requestAnimationFrame(recordFrame);
@@ -669,6 +679,10 @@ async function runBrowserTest(origin) {
         requestAnimationFrame(recordFrame);
         return true;
       })()`);
+      if (process.env.PC_ROSTER_MOTION_FRAMES) {
+        rosterMotionFrames = [];
+        await cdp('Page.startScreencast', { format: 'jpeg', quality: 80, maxWidth: 1024, maxHeight: 768, everyNthFrame: 1 });
+      }
       await clickTestId('player-card-roster-wide-bella');
       await waitFor('selecting a roster row updates player details without opening the editor',
         `!!document.querySelector('[data-testid="roster-details-incoming"] [data-testid="roster-player-details-roster-wide-bella"]') &&
@@ -692,7 +706,8 @@ async function runBrowserTest(origin) {
             profiles?.length === 2 &&
             !!incoming?.querySelector('[data-testid="roster-player-details-roster-wide-bella"]') &&
             !!outgoing?.querySelector('[data-testid="roster-player-details-roster-wide-ace"]') &&
-            Number.parseInt(getComputedStyle(incoming).zIndex, 10) > Number.parseInt(getComputedStyle(outgoing).zIndex, 10) &&
+            Math.abs(incoming.getBoundingClientRect().right - outgoing.getBoundingClientRect().left) < 1 &&
+            getComputedStyle(incoming.parentElement).flexDirection === 'row' &&
             !document.querySelector('[data-testid="roster-selection-connector"]') &&
             !document.querySelector('[data-testid="roster-rating-summary-roster-wide-bella"]');
         })()`),
@@ -718,9 +733,9 @@ async function runBrowserTest(origin) {
           revealWidth > 0 && revealWidth < paneWidth * 0.35 &&
           Math.abs(incomingLeft - paneLeft) < 1 &&
           overflowX === 'hidden' && visibleProfileCount === 2) &&
-          transitionTrace.some(({ revealWidth, paneWidth, incomingLeft, paneLeft, incomingZIndex, outgoingZIndex }) =>
+          transitionTrace.some(({ revealWidth, paneWidth, incomingLeft, paneLeft }) =>
             revealWidth > paneWidth * 0.55 &&
-            Math.abs(incomingLeft - paneLeft) < 1 && incomingZIndex > outgoingZIndex) &&
+            Math.abs(incomingLeft - paneLeft) < 1) &&
           transitionTrace.some(({ outgoingTranslateX, paneWidth }) =>
             outgoingTranslateX > paneWidth * 0.55) &&
           transitionTrace.every(({ revealWidth, outgoingOpacity, outgoingTranslateX, outgoingScaleX }) =>
@@ -728,6 +743,28 @@ async function runBrowserTest(origin) {
             outgoingOpacity > 0.99 && Math.abs(outgoingScaleX - 1) < 0.001),
         `the new pane expands left-to-right and pushes the old pane by the same distance without fading, scaling, or overlap (${JSON.stringify(transitionTrace.slice(0, 60))})`,
       );
+      assert.ok(transitionTrace.every((frame, index) =>
+        index === 0 || frame.revealWidth >= transitionTrace[index - 1].revealWidth - 1),
+      'the reveal never jumps backwards at the handoff');
+      await new Promise((resolve) => setTimeout(resolve, 350));
+      const settledTrace = await evaluate('window.__rosterSettledTrace || []');
+      const firstNewFrame = settledTrace.findIndex(({ player }) => player === 'roster-player-details-roster-wide-bella');
+      assert.ok(firstNewFrame >= 0 && settledTrace.slice(firstNewFrame).every(({ player, opacity, left }) =>
+        player === 'roster-player-details-roster-wide-bella' && opacity > 0.99 && Math.abs(left) < 1),
+      'after the handoff the new profile stays in place and the previous profile never reappears');
+      if (rosterMotionFrames) {
+        await cdp('Page.stopScreencast');
+        fs.mkdirSync(process.env.PC_ROSTER_MOTION_FRAMES, { recursive: true });
+        rosterMotionFrames.forEach((frame, index) => {
+          fs.writeFileSync(path.join(process.env.PC_ROSTER_MOTION_FRAMES, `${String(index).padStart(3, '0')}.jpg`), Buffer.from(frame, 'base64'));
+        });
+        console.log(`Captured ${rosterMotionFrames.length} roster transition frames.`);
+        rosterMotionFrames = null;
+      }
+      if (process.env.PC_ROSTER_TRANSITION_ONLY === '1') {
+        console.log('PASS: roster push motion, non-overlapping card boundaries, monotonic reveal, and stable handoff.');
+        return;
+      }
       const wideDetailsSpacing = await evaluate(`(() => {
         const card = document.querySelector('[data-testid="roster-player-details-roster-wide-bella"]');
         const content = document.querySelector('[data-testid="roster-player-details-content-roster-wide-bella"]');

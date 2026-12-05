@@ -9,11 +9,11 @@ Do not assume native Alert confirmations or Appearance overrides work in the Exp
 
 **How to apply:** Derive app colors directly from the persisted preference; guard native Appearance calls. Use an explicit browser confirmation or an in-app confirmation dialog for destructive web actions.
 
-Explicitly reset animated opacity and transforms when a transition container returns to its settled state; removing an animated style alone does not reliably clear it on web.
+Do not reuse an exited animated container for the settled card, or reset a live outgoing animation before React commits its replacement. Prefer distinct keyed transition and non-animated settled containers.
 
-**Why:** The roster replacement card inherited the outgoing card's invisible styling after an exit animation, so users saw a flash followed by an empty pane despite the new content being mounted.
+**Why:** Reanimated web retained outgoing opacity after style removal, hiding a mounted replacement. Resetting shared progress in the completion callback then introduced another race: the previous profile jumped back before React committed the new profile.
 
-**How to apply:** Keep the animated style attached and restore its shared values at completion. Check computed opacity and transforms after completion, not just DOM presence.
+**How to apply:** Leave the completed motion at its end position until its animated container unmounts. Mount the settled profile in a separate non-animated container. For pane pushes, a growing child in a clipped horizontal row physically displaces its sibling without separately timed transforms. Inspect captured frames through the handoff; DOM presence and endpoint measurements alone miss flicker.
 
 Keep attribute rows compact, with the full name alongside narrow controls and a bounded numeric input. Allow long names to wrap rather than truncate them.
 

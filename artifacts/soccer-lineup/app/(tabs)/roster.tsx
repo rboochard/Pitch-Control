@@ -182,15 +182,14 @@ export default function RosterScreen() {
   const commitIncomingDetailsPlayer = useCallback((playerId: string) => {
     const player = incomingDetailsPlayerRef.current;
     if (!player || player.id !== playerId) return;
-    // Reanimated web retains animated DOM styles when a style is removed.
-    // Explicitly restore the settled card before replacing its contents.
-    cancelAnimation(detailsTransitionProgress);
-    detailsTransitionProgress.value = 0;
+    // Leave the completed transition at its end position until React replaces
+    // it with a separate, non-animated settled card. Resetting here flashes the
+    // previous profile back into view before React commits the new contents.
     displayedDetailsPlayerRef.current = player;
     setDisplayedDetailsPlayer(player);
     incomingDetailsPlayerRef.current = null;
     setIncomingDetailsPlayer(null);
-  }, [detailsTransitionProgress]);
+  }, []);
   useLayoutEffect(() => {
     if (!selectedPlayer) {
       cancelAnimation(detailsTransitionProgress);
@@ -225,12 +224,6 @@ export default function RosterScreen() {
   }, [selectedPlayer, reduceMotion, detailsTransitionProgress, commitIncomingDetailsPlayer]);
   const incomingDetailsRevealStyle = useAnimatedStyle(() => ({
     width: detailsTransitionProgress.value * detailsPaneWidth.value,
-  }));
-  const outgoingDetailsExitStyle = useAnimatedStyle(() => ({
-    opacity: 1,
-    // One progress value keeps this edge aligned with the incoming pane:
-    // the new pane grows into the space the previous pane is vacating.
-    transform: [{ translateX: detailsTransitionProgress.value * detailsPaneWidth.value }],
   }));
   const renderDetailsCard = (player: Player) => {
     const playerSeasonId = getPlayerStatsSeasonId(player, activeTeamId, savedTeams, seasons);
@@ -778,29 +771,37 @@ export default function RosterScreen() {
                   }}
                   testID="roster-details-pane-viewport"
                 >
-                  {displayedDetailsPlayer || (!incomingDetailsPlayer && selectedPlayer) ? (
-                    <Animated.View
-                      pointerEvents={incomingDetailsPlayer ? 'none' : 'auto'}
-                      style={[
-                        styles.detailsPaneContent,
-                        outgoingDetailsExitStyle,
-                      ]}
+                  {incomingDetailsPlayer ? (
+                    <View
+                      key={`transition-${incomingDetailsPlayer.id}`}
+                      pointerEvents="none"
+                      style={styles.detailsPaneTransitionRow}
+                      testID="roster-details-transition"
+                    >
+                      <Animated.View
+                        style={[styles.detailsPaneIncomingClip, incomingDetailsRevealStyle]}
+                        testID="roster-details-incoming"
+                      >
+                        <View style={[styles.detailsPaneIncomingCard, { width: detailsPaneMeasuredWidth || 280 }]}>
+                          {renderDetailsCard(incomingDetailsPlayer)}
+                        </View>
+                      </Animated.View>
+                      <View
+                        style={[styles.detailsPaneOutgoingCard, { width: detailsPaneMeasuredWidth || 280 }]}
+                        testID="roster-details-outgoing"
+                      >
+                        {renderDetailsCard(displayedDetailsPlayer ?? selectedPlayer!)}
+                      </View>
+                    </View>
+                  ) : (
+                    <View
+                      key={`settled-${displayedDetailsPlayer?.id ?? selectedPlayer.id}`}
+                      style={styles.detailsPaneContent}
                       testID="roster-details-outgoing"
                     >
-                      {renderDetailsCard(displayedDetailsPlayer ?? selectedPlayer!)}
-                    </Animated.View>
-                  ) : null}
-                  {incomingDetailsPlayer ? (
-                    <Animated.View
-                      pointerEvents="none"
-                      style={[styles.detailsPaneIncomingClip, incomingDetailsRevealStyle]}
-                      testID="roster-details-incoming"
-                    >
-                      <View style={[styles.detailsPaneIncomingCard, { width: detailsPaneMeasuredWidth || 280 }]}>
-                        {renderDetailsCard(incomingDetailsPlayer)}
-                      </View>
-                    </Animated.View>
-                  ) : null}
+                      {renderDetailsCard(displayedDetailsPlayer ?? selectedPlayer)}
+                    </View>
+                  )}
                 </Animated.View>
               </View>
             ) : wideWorkspace ? (
@@ -1185,7 +1186,9 @@ const styles = StyleSheet.create({
   detailsPaneViewport: { minWidth: 280, alignSelf: 'flex-start', overflow: 'hidden', borderRadius: 16, position: 'relative' },
   detailsPaneSticky: { position: 'sticky' as 'relative', top: 16 },
   detailsPaneContent: { width: '100%' },
-  detailsPaneIncomingClip: { position: 'absolute', top: 0, bottom: 0, left: 0, overflow: 'hidden', zIndex: 2 },
+  detailsPaneTransitionRow: { width: '100%', flexDirection: 'row', overflow: 'hidden', alignItems: 'stretch' },
+  detailsPaneIncomingClip: { width: 0, flexShrink: 0, overflow: 'hidden', position: 'relative' },
+  detailsPaneOutgoingCard: { flexShrink: 0 },
   detailsPaneIncomingCard: { position: 'absolute', top: 0, left: 0, bottom: 0 },
   rosterGridList: { flex: 1, minWidth: 0 },
   playerPickerPanel: { width: '42%', minWidth: 0, gap: 8, borderWidth: 1, borderRadius: 14, padding: 10 },
