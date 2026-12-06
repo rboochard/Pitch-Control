@@ -20,7 +20,7 @@ import { HelpTooltip } from '@/components/HelpTooltip';
 import { InsetDivider } from '@/components/InsetDivider';
 import { useColors } from '@/hooks/useColors';
 import { TEXT_ROLE_FONT_FAMILY, TEXT_ROLE_SIZE, TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
-import { useSquad } from '@/store/SquadContext';
+import { useSquadSelection } from '@/store/SquadContext';
 import { MODAL_SCRIM_COLOR } from '@/constants/colors';
 import { formatSeasonRosterPath, type OpponentRecord } from '@/data/organizations';
 import { exportRosterCsv, parseRosterCsv } from '@/data/rosterCsv';
@@ -232,7 +232,66 @@ export default function DataTransferScreen({ embedded = false }: { embedded?: bo
     importSeasonArchive,
     restoreBackup,
     mergePracticeSessionsIntoRoster,
-  } = useSquad();
+  } = useSquadSelection([
+    'players',
+    'formationId',
+    'tactics',
+    'phases',
+    'kit',
+    'ageGroup',
+    'modelProfile',
+    'assignments',
+    'keeperAtTop',
+    'savedLineups',
+    'activeLineupId',
+    'matches',
+    'practiceSessions',
+    'customFormations',
+    'opponents',
+    'nextGameNumber',
+    'activeMatchId',
+    'savedTeams',
+    'activeTeamId',
+    'clubs',
+    'teams',
+    'seasons',
+    'darkMode',
+    'colorTheme',
+    'appearanceVersion',
+    'kitPaletteVersion',
+    'lineupDisplay',
+    'rosterDisplay',
+    'textSize',
+    'buttonSpacing',
+    'buttonShape',
+    'buttonTexture',
+    'buttonOutline',
+    'interfaceScale',
+    'tabBarSpacing',
+    'dateFormat',
+    'scoreboardLabelMode',
+    'ourScoreSide',
+    'scoreboardLayout',
+    'scoreboardShowPeriod',
+    'scoreboardQuickStats',
+    'showMinuteSubstitutionPlanning',
+    'showEventTrackingHeader',
+    'centerEventTeamLabels',
+    'otherEventsHeaderMode',
+    'eventPlayerView',
+    'wearableLayout',
+    'wearableSyncPaused',
+    'wearableSyncSettingsReady',
+    'setWearableSyncPaused',
+    'clubRestartRules',
+    'addPlayers',
+    'replaceRoster',
+    'importMatches',
+    'importLineupArchive',
+    'importSeasonArchive',
+    'restoreBackup',
+    'mergePracticeSessionsIntoRoster',
+  ] as const);
   const activeTeam = savedTeams.find((team) => team.id === activeTeamId);
   const activeSeason = seasons.find((season) => season.id === activeTeam?.seasonId);
   const rosterLabel = activeTeam

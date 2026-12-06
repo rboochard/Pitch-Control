@@ -16,7 +16,7 @@ import {
 import { AppPressable as Pressable, AppText as Text } from '@/components/AppControls';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { usePitchColors as useColors } from '@/hooks/usePitchColors';
-import { useSquad } from '@/store/SquadContext';
+import { useSquadSelection } from '@/store/SquadContext';
 import {
   FORMATIONS,
   autoFillLineup,
@@ -109,7 +109,31 @@ export default function LineupScreen() {
     matches,
     addMatchLineupPlan,
     lineupDisplay,
-  } = useSquad();
+  } = useSquadSelection([
+    'players',
+    'formation',
+    'tactics',
+    'phases',
+    'modelProfile',
+    'assignments',
+    'ready',
+    'storageError',
+    'setFormation',
+    'assignPlayer',
+    'setAssignments',
+    'applyLineupDraft',
+    'savedTeams',
+    'activeTeamId',
+    'activeLineupId',
+    'savedLineups',
+    'customFormations',
+    'clubs',
+    'teams',
+    'seasons',
+    'matches',
+    'addMatchLineupPlan',
+    'lineupDisplay',
+  ] as const);
   const activeRoster = savedTeams.find((roster) => roster.id === activeTeamId);
   const activeLineupName = savedLineups.find((lineup) => lineup.id === activeLineupId)?.name ?? 'Current draft';
   const activeTeam = teams.find((team) => team.id === activeRoster?.teamId);

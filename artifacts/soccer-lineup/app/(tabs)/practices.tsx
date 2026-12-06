@@ -38,7 +38,7 @@ import type { AttributeKey } from '@/data/squad';
 import { formatIsoDate } from '@/data/dateFormat';
 import { useColors } from '@/hooks/useColors';
 import { useCompactCardStyle } from '@/hooks/useCompactCardStyle';
-import { useSquad } from '@/store/SquadContext';
+import { useSquad, useSquadSelection } from '@/store/SquadContext';
 
 type PracticeView = 'sessions' | 'drills' | 'day' | 'progress';
 type ProgressFilter = 'player' | 'skill';
@@ -801,7 +801,20 @@ export default function PracticesScreen() {
     updatePracticeSession,
     deletePracticeSession,
     updatePlayer,
-  } = useSquad();
+  } = useSquadSelection([
+    'ready',
+    'activeTeamId',
+    'players',
+    'teams',
+    'savedTeams',
+    'practiceSessions',
+    'dateFormat',
+    'createPracticeSession',
+    'createPracticeSessions',
+    'updatePracticeSession',
+    'deletePracticeSession',
+    'updatePlayer',
+  ] as const);
   const activeRoster = savedTeams.find((roster) => roster.id === activeTeamId);
   const activeTeam = teams.find((team) => team.id === activeRoster?.teamId);
   const includeRatings = activeTeam?.includeRatings ?? true;

@@ -14,7 +14,7 @@ import { COLOR_THEME_OPTIONS, getThemePalette, MODAL_SCRIM_COLOR } from '@/const
 import { getScreenContentBottomPadding, MAX_SCREEN_CONTENT_WIDTH, SETTINGS_SPLIT_LAYOUT_MIN_WIDTH } from '@/constants/responsive';
 import { APP_ICON_REGISTRY } from '@/constants/iconRegistry';
 import { TEXT_ROLE_FONT_FAMILY, TEXT_ROLE_SIZE, TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
-import { useSquad } from '@/store/SquadContext';
+import { useSquadSelection } from '@/store/SquadContext';
 import { formatSeasonRosterPath } from '@/data/organizations';
 import { parseTacticalWeightProfile, type TacticalWeightProfile } from '@/data/weightProfiles';
 import { AGE_WEIGHT_PROFILE_OPTIONS, getAgeWeightProfile } from '@/data/ageWeightProfiles';
@@ -131,7 +131,45 @@ export default function SettingsScreen() {
     clubs,
     teams,
     seasons,
-  } = useSquad();
+  } = useSquadSelection([
+    'darkMode',
+    'setDarkMode',
+    'colorTheme',
+    'setColorTheme',
+    'textSize',
+    'setTextSize',
+    'buttonSpacing',
+    'setButtonSpacing',
+    'buttonShape',
+    'setButtonShape',
+    'buttonTexture',
+    'setButtonTexture',
+    'buttonOutline',
+    'setButtonOutline',
+    'interfaceScale',
+    'setInterfaceScale',
+    'tabBarSpacing',
+    'setTabBarSpacing',
+    'dateFormat',
+    'setDateFormat',
+    'scoreboardLabelMode',
+    'setScoreboardLabelMode',
+    'ourScoreSide',
+    'setOurScoreSide',
+    'eventPlayerView',
+    'setEventPlayerView',
+    'wearableLayout',
+    'setWearableLayout',
+    'modelProfile',
+    'setModelProfile',
+    'keeperAtTop',
+    'setKeeperAtTop',
+    'activeTeamId',
+    'savedTeams',
+    'clubs',
+    'teams',
+    'seasons',
+  ] as const);
   const activeTeam = savedTeams.find((team) => team.id === activeTeamId);
   const activeTeamLabel = activeTeam
     ? formatSeasonRosterPath(activeTeam, clubs, teams, seasons)

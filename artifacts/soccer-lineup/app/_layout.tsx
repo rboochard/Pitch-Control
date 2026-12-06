@@ -15,7 +15,7 @@ import {
 } from '@expo-google-fonts/inter';
 import { Stack, useGlobalSearchParams, usePathname, useRouter } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
-import { SquadProvider, useSquad } from '@/store/SquadContext';
+import { SquadProvider, useSquadSelection } from '@/store/SquadContext';
 import demoClubArchive from '../test-data/pitch-control-club-demo.json';
 
 // Prevent the splash screen from auto-hiding before asset loading is complete.
@@ -38,7 +38,18 @@ function RootLayoutNav() {
     matches,
     importSeasonArchive,
     loadTeam,
-  } = useSquad();
+  } = useSquadSelection([
+    'ready',
+    'activeTeamId',
+    'players',
+    'savedTeams',
+    'clubs',
+    'teams',
+    'seasons',
+    'matches',
+    'importSeasonArchive',
+    'loadTeam',
+  ] as const);
   const startupHandled = useRef(false);
   const previewSeedAttempted = useRef(false);
   const previewRosterSelectionPending = useRef(false);

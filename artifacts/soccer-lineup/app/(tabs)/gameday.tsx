@@ -1,7 +1,7 @@
 import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, Linking, Modal, Platform, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Alert, AppState, Linking, Modal, Platform, ScrollView, StyleSheet, View, useWindowDimensions, type StyleProp, type TextStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppPressable as Pressable, AppText as Text, AppTextInput as TextInput } from '@/components/AppControls';
 import { GoalEntryModal } from '@/components/GoalEntryModal';
@@ -50,7 +50,7 @@ import {
   SCOREBOARD_QUICK_STAT_OPTIONS,
   SCOREBOARD_SIDE_OPTIONS,
 } from '@/data/scoreboardDisplay';
-import { getFieldKitOptions, type KitChoice } from '@/data/kit';
+import { getFieldKitOptions, getKitForChoice, type KitChoice } from '@/data/kit';
 import { FORMATIONS, formationDisplayName } from '@/data/squad';
 import { getMatchTeamStats } from '@/data/playerStats';
 import {
@@ -92,7 +92,7 @@ import {
 import { useColors } from '@/hooks/useColors';
 import { useCompactCardStyle } from '@/hooks/useCompactCardStyle';
 import { getRestartRule } from '@/data/restartRules';
-import { useSquad } from '@/store/SquadContext';
+import { useSquadSelection } from '@/store/SquadContext';
 import { formatDateTime, formatIsoDate, parseDisplayDate } from '@/data/dateFormat';
 import { CARD_SPACING } from '@/constants/cardSpacing';
 import { MODAL_SCRIM_COLOR } from '@/constants/colors';
@@ -242,6 +242,53 @@ function confirmAction(title: string, message: string, action: () => void): void
   }
 }
 
+const MatchClockText = React.memo(function MatchClockText({
+  match,
+  style,
+}: {
+  match: GameDayMatch | null;
+  style: StyleProp<TextStyle>;
+}) {
+  const [, setTick] = useState(0);
+  useEffect(() => {
+    const clockStartedAt = match?.clockStartedAt;
+    if (!clockStartedAt) return;
+
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    let disposed = false;
+    const scheduleNextTick = () => {
+      if (disposed || AppState.currentState !== 'active') return;
+      timer = setTimeout(() => {
+        if (disposed) return;
+        setTick((tick) => tick + 1);
+        scheduleNextTick();
+      }, getMatchClockTickDelayMs(clockStartedAt));
+    };
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (timer) clearTimeout(timer);
+      timer = null;
+      if (state === 'active') {
+        setTick((tick) => tick + 1);
+        scheduleNextTick();
+      }
+    });
+    scheduleNextTick();
+    return () => {
+      disposed = true;
+      if (timer) clearTimeout(timer);
+      subscription.remove();
+    };
+  }, [match?.clockStartedAt]);
+
+  const seconds = match ? getMatchElapsedSeconds(match) : 0;
+  const clock = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+  return (
+    <Text style={style} testID="gameday-match-time">
+      {clock}
+    </Text>
+  );
+});
+
 export default function GameDayScreen() {
   const colors = useColors();
   const { width: viewportWidth, height: viewportHeight } = useWindowDimensions();
@@ -265,7 +312,6 @@ export default function GameDayScreen() {
     matches,
     activeMatchId,
     kit,
-    displayKit,
     lineupDisplay,
     keeperAtTop,
     eventPlayerView,
@@ -318,7 +364,75 @@ export default function GameDayScreen() {
     deleteGoal,
     addMatchAction,
     deleteMatchAction,
-  } = useSquad();
+  } = useSquadSelection([
+    'players',
+    'assignments',
+    'formation',
+    'savedLineups',
+    'customFormations',
+    'ready',
+    'savedTeams',
+    'activeTeamId',
+    'clubs',
+    'teams',
+    'seasons',
+    'opponents',
+    'matches',
+    'activeMatchId',
+    'kit',
+    'lineupDisplay',
+    'keeperAtTop',
+    'eventPlayerView',
+    'dateFormat',
+    'scoreboardLabelMode',
+    'ourScoreSide',
+    'scoreboardLayout',
+    'scoreboardShowPeriod',
+    'scoreboardQuickStats',
+    'showMinuteSubstitutionPlanning',
+    'wearableSyncIssues',
+    'wearableSyncReviewRequired',
+    'wearableSyncReviewItems',
+    'approveWearableSyncReview',
+    'discardWearableSyncReview',
+    'showEventTrackingHeader',
+    'centerEventTeamLabels',
+    'otherEventsHeaderMode',
+    'clubRestartRules',
+    'setScoreboardLabelMode',
+    'setOurScoreSide',
+    'setScoreboardLayout',
+    'setScoreboardShowPeriod',
+    'setScoreboardQuickStats',
+    'setShowMinuteSubstitutionPlanning',
+    'setShowEventTrackingHeader',
+    'setCenterEventTeamLabels',
+    'setOtherEventsHeaderMode',
+    'createMatch',
+    'selectMatch',
+    'updateMatch',
+    'setMatchStatus',
+    'startMatch',
+    'stopMatchClock',
+    'resumeMatchClock',
+    'setMatchClockTimeAndPeriod',
+    'recordSubstitutions',
+    'addMatchLineupPlan',
+    'addMatchSubstitutionPlan',
+    'queueMatchLineupEditBatch',
+    'removeMatchSubstitutionPlan',
+    'applyMatchSubstitutionPlan',
+    'removeMatchLineupEditBatch',
+    'applyMatchLineupEditBatch',
+    'recordOpponentEvent',
+    'updateOpponentShotTarget',
+    'deleteOpponentEvent',
+    'deleteMatch',
+    'addGoal',
+    'deleteGoal',
+    'addMatchAction',
+    'deleteMatchAction',
+  ] as const);
   const scrollRef = useRef<ScrollView>(null);
   const pendingOpponentSaveRef = useRef<{
     matchId: string;
@@ -415,7 +529,7 @@ export default function GameDayScreen() {
   const [substitutionModalInitialMode, setSubstitutionModalInitialMode] = useState<'current' | 'saved'>('current');
   const [captainPickerVisible, setCaptainPickerVisible] = useState(false);
   const [captainDraftIds, setCaptainDraftIds] = useState<string[]>([]);
-  const [, setClockTick] = useState(0);
+  const [, setMinuteClockTick] = useState(0);
   useEffect(() => {
     if (activeMatchMenu !== 'display') setOpenDisplayCategories(new Set());
   }, [activeMatchMenu]);
@@ -437,6 +551,7 @@ export default function GameDayScreen() {
     ? formatSeasonRosterPath(activeRoster, clubs, teams, seasons)
     : 'Current roster';
   const activeMatch = matches.find((match) => match.id === activeMatchId) ?? null;
+  const displayKit = getKitForChoice(kit, activeMatch?.kitChoice ?? 'home');
   const matchLineupFormation = activeMatch
     ? [...FORMATIONS, ...customFormations].find((item) => item.id === activeMatch.lineupFormationId)
       ?? [...FORMATIONS, ...customFormations].find((item) => item.id === activeMatch.startingFormationId)
@@ -1163,26 +1278,32 @@ export default function GameDayScreen() {
     );
   };
   useEffect(() => {
+    const match = activeMatch;
     const clockStartedAt = activeMatch?.clockStartedAt;
-    if (!clockStartedAt) return;
+    if (!match || !clockStartedAt) return;
     const startedAtMs = Date.parse(clockStartedAt);
     if (!Number.isFinite(startedAtMs)) return;
 
     let timer: ReturnType<typeof setTimeout>;
     let cancelled = false;
-    const scheduleNextTick = () => {
+    const scheduleNextMinute = () => {
+      const now = Date.now();
+      const elapsedSeconds = getMatchElapsedSeconds(match, now);
+      const elapsedMilliseconds = Math.max(0, now - startedAtMs);
+      const delayToNextMinute =
+        (60 - (elapsedSeconds % 60)) * 1000 - (elapsedMilliseconds % 1000);
       timer = setTimeout(() => {
         if (cancelled) return;
-        setClockTick((tick) => tick + 1);
-        scheduleNextTick();
-      }, getMatchClockTickDelayMs(clockStartedAt));
+        setMinuteClockTick((tick) => tick + 1);
+        scheduleNextMinute();
+      }, Math.max(1, delayToNextMinute));
     };
-    scheduleNextTick();
+    scheduleNextMinute();
     return () => {
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [activeMatch?.clockStartedAt]);
+  }, [activeMatch?.clockStartedAt, activeMatch?.elapsedSeconds]);
   const matchSeconds = activeMatch ? getMatchElapsedSeconds(activeMatch) : 0;
   const currentMinute = Math.floor(matchSeconds / 60);
   const homeScore = activeMatch?.goals.length ?? 0;
@@ -1197,7 +1318,6 @@ export default function GameDayScreen() {
     opponentScore: awayScore,
   });
   const matchTeamStats = activeMatch ? getMatchTeamStats(activeMatch) : null;
-  const matchClock = `${Math.floor(matchSeconds / 60)}:${String(matchSeconds % 60).padStart(2, '0')}`;
   const periodAction = activeMatch ? periodEndAction(activeMatch) : null;
   const teamHalfLengthMinutes = activeSquad?.halfLengthMinutes ?? getDefaultHalfLengthMinutes(activeRoster?.ageGroup);
   const clockDraftSeconds = Math.max(0, Number(clockMinutesDraft) || 0) * 60 +
@@ -1706,7 +1826,8 @@ export default function GameDayScreen() {
         style={styles.clockActionButton}
         testID="gameday-clock-action"
       >
-        <Text
+        <MatchClockText
+          match={activeMatch}
           style={[
             styles.matchClock,
             compact ? styles.matchClockCompact : null,
@@ -1715,8 +1836,7 @@ export default function GameDayScreen() {
             landscape ? styles.raisedMatchClockLandscape : null,
             { color: colors.foreground },
           ]}
-          testID="gameday-match-time"
-        >{matchClock}</Text>
+        />
       </Pressable>
       <View
         accessibilityLabel={clockStateLabel}

@@ -43,7 +43,7 @@ import { APP_ICON_REGISTRY } from '@/constants/iconRegistry';
 import { useCompactCardStyle } from '@/hooks/useCompactCardStyle';
 import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
 import { getInterfaceScaleFactor, scaleUiLayoutMetrics } from '@/constants/uiPreferences';
-import { useSquad, useSquadButtonSpacing, useSquadInterfaceScale } from '@/store/SquadContext';
+import { useSquadSelection, useSquadButtonSpacing, useSquadInterfaceScale } from '@/store/SquadContext';
 import { getRatingColor, getRatingBadgeColor, getRosterDarkRatingColor, ratingScale } from '@/constants/ratingScale';
 import { ROSTER_RATING_GROUPS, rosterPlayerName, type RosterDisplay } from '@/data/rosterDisplay';
 import { getPlayerStatsSeasonId } from '@/data/playerStats';
@@ -87,7 +87,20 @@ export default function RosterScreen() {
     addPlayer,
     updatePlayer,
     deletePlayer,
-  } = useSquad();
+  } = useSquadSelection([
+    'players',
+    'ready',
+    'storageError',
+    'rosterDisplay',
+    'setRosterDisplay',
+    'activeTeamId',
+    'savedTeams',
+    'seasons',
+    'teams',
+    'addPlayer',
+    'updatePlayer',
+    'deletePlayer',
+  ] as const);
   const darkMode = colors.isDarkMode;
   const activeRoster = savedTeams.find((roster) => roster.id === activeTeamId);
   const activeTeam = teams.find((team) => team.id === activeRoster?.teamId);

@@ -17,6 +17,10 @@ private const val PUBLISHED_IDS_KEY = "published_event_ids"
 private const val OPTIMISTIC_GOAL_IDS_KEY = "optimistic_goal_event_ids"
 private const val CONTEXT_PATH = "/pitch-control/context"
 private const val EVENTS_PATH = "/pitch-control/events/"
+private const val MAX_CONTEXT_BYTES = 256 * 1024
+private const val MAX_EVENT_BYTES = 16 * 1024
+private const val MAX_PENDING_EVENTS = 1000
+private const val MAX_PENDING_BYTES = 4 * 1024 * 1024
 
 data class WatchPlayer(
   val id: String,
@@ -261,6 +265,7 @@ class WatchEventQueue(context: Context) {
 
   fun readContext(): WatchContext? {
     val raw = preferences.getString(CONTEXT_KEY, null) ?: return null
+    if (raw.toByteArray(Charsets.UTF_8).size > MAX_CONTEXT_BYTES) return null
     return try {
       val root = JSONObject(raw)
       val defaultPlayers = parsePlayers(root.optJSONArray("players"))
@@ -328,12 +333,14 @@ class WatchEventQueue(context: Context) {
     val publishedIds = preferences.getStringSet(PUBLISHED_IDS_KEY, emptySet())?.toSet().orEmpty()
     val retryIds = preferences.getStringSet(PENDING_IDS_KEY, emptySet())
       ?.filterNot { it in publishedIds }
+      ?.take(MAX_PENDING_EVENTS)
       .orEmpty()
     if (retryIds.isEmpty()) return
     lastRetryAtElapsedMs = now
 
     retryIds.forEach { id ->
       val rawEvent = preferences.getString(id, null) ?: return@forEach
+      if (rawEvent.toByteArray(Charsets.UTF_8).size > MAX_EVENT_BYTES) return@forEach
       publishEvent(id, rawEvent)
     }
   }
@@ -372,6 +379,7 @@ class WatchEventQueue(context: Context) {
     matchId: String? = null,
   ) {
     val raw = preferences.getString(CONTEXT_KEY, null) ?: return
+    if (raw.toByteArray(Charsets.UTF_8).size > MAX_CONTEXT_BYTES) return
     try {
       val root = JSONObject(raw)
       val selectedId = matchId ?: preferences.getString(SELECTED_MATCH_KEY, null)
@@ -450,7 +458,7 @@ class WatchEventQueue(context: Context) {
     saveType: String? = null,
     saveStances: List<String> = emptyList(),
     tackleType: String? = null,
-  ): String {
+  ): String? {
     val id = UUID.randomUUID().toString()
     val event = JSONObject()
       .put("id", id)
@@ -485,6 +493,15 @@ class WatchEventQueue(context: Context) {
     val rawEvent = event.toString()
     val pendingIds = preferences.getStringSet(PENDING_IDS_KEY, emptySet())?.toMutableSet()
       ?: mutableSetOf()
+    val payloadBytes = rawEvent.toByteArray(Charsets.UTF_8).size
+    val existingBytes = pendingIds.sumOf { pendingId ->
+      preferences.getString(pendingId, null)?.toByteArray(Charsets.UTF_8)?.size ?: 0
+    }
+    if (
+      payloadBytes > MAX_EVENT_BYTES ||
+      pendingIds.size >= MAX_PENDING_EVENTS ||
+      existingBytes + payloadBytes > MAX_PENDING_BYTES
+    ) return null
     pendingIds.add(id)
     val editor = preferences.edit()
       .putString(id, rawEvent)

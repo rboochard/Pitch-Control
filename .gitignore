@@ -49,3 +49,5 @@ Thumbs.db
 .local/
 /generated-artifacts/
 /attached_assets/cleat-reference/
+/artifacts/soccer-lineup/android/release-signing.properties
+/artifacts/soccer-lineup/android/release/

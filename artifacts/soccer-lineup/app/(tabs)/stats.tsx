@@ -27,7 +27,7 @@ import { getPrimaryPositionGroup, type Player } from '@/data/squad';
 import { getScoreboardSides } from '@/data/scoreboardDisplay';
 import { useColors } from '@/hooks/useColors';
 import { useCompactCardStyle } from '@/hooks/useCompactCardStyle';
-import { useSquad } from '@/store/SquadContext';
+import { useSquadSelection } from '@/store/SquadContext';
 import { MODAL_SCRIM_COLOR } from '@/constants/colors';
 import { APP_ICON_REGISTRY } from '@/constants/iconRegistry';
 import { getScreenContentBottomPadding, isWideWorkspace, MAX_SCREEN_CONTENT_WIDTH, ROSTER_TWO_COLUMN_MIN_WIDTH, WIDE_LAYOUT_MIN_WIDTH } from '@/constants/responsive';
@@ -478,7 +478,22 @@ export default function PlayerStatsScreen() {
     ourScoreSide,
     linkPlayerIdentities,
     updateMatch,
-  } = useSquad();
+  } = useSquadSelection([
+    'ready',
+    'dateFormat',
+    'players',
+    'clubs',
+    'teams',
+    'seasons',
+    'savedTeams',
+    'matches',
+    'activeMatchId',
+    'activeTeamId',
+    'scoreboardLabelMode',
+    'ourScoreSide',
+    'linkPlayerIdentities',
+    'updateMatch',
+  ] as const);
   const [scope, setScope] = useState<ReportScope>('team');
   const [subviews, setSubviews] = useState<Record<ReportScope, ReportSubview>>({
     club: 'summary',

@@ -12,3 +12,5 @@
 -keep class com.facebook.react.turbomodule.** { *; }
 
 # Add any project specific keep options here:
+-keep class com.pitchcontrol.app.PitchControlWearBridge { *; }
+-keep class com.pitchcontrol.app.WearableInboxService { *; }

@@ -9,7 +9,7 @@ import { TeamContextSwitcher } from '@/components/TeamContextSwitcher';
 import { getScreenContentBottomPadding, MAX_SCREEN_CONTENT_WIDTH, isWideWorkspace } from '@/constants/responsive';
 import { TEXT_SIZE } from '@/constants/typography';
 import { useColors } from '@/hooks/useColors';
-import { useSquad } from '@/store/SquadContext';
+import { useSquadSelection } from '@/store/SquadContext';
 import { router } from 'expo-router';
 
 export default function CalendarScreen() {
@@ -18,7 +18,14 @@ export default function CalendarScreen() {
   const { width, height } = useWindowDimensions();
   const wideLayout = isWideWorkspace(width, height);
   const topInset = screenHeaderTopPadding(insets.top);
-  const { ready, activeTeamId, matches, practiceSessions, dateFormat, selectMatch } = useSquad();
+  const { ready, activeTeamId, matches, practiceSessions, dateFormat, selectMatch } = useSquadSelection([
+    'ready',
+    'activeTeamId',
+    'matches',
+    'practiceSessions',
+    'dateFormat',
+    'selectMatch',
+  ] as const);
 
   return (
     <View style={[styles.screen, { backgroundColor: colors.background, paddingTop: Platform.OS === 'web' ? 0 : topInset }]}>

@@ -20,6 +20,7 @@ import android.graphics.drawable.RippleDrawable
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.view.Gravity
 import android.view.KeyEvent
 import android.view.View
@@ -43,8 +44,10 @@ private const val MUTED = 0xFFA2B1A5.toInt()
 private const val WARNING = 0xFF49371F.toInt()
 
 class WatchActivity : Activity() {
+  private val contextRefreshIntervalMillis = 10_000L
   private val queue by lazy { WatchEventQueue(this) }
   private val handler = Handler(Looper.getMainLooper())
+  private var lastContextRefreshAtElapsedMs = 0L
   private val mappedButtonActions = listOf(
     "none" to "No action",
     "match-picker" to "Choose match",
@@ -100,7 +103,14 @@ class WatchActivity : Activity() {
 
   private val refreshRunnable = object : Runnable {
     override fun run() {
-      refreshContext()
+      if (
+        SystemClock.elapsedRealtime() - lastContextRefreshAtElapsedMs >=
+        contextRefreshIntervalMillis
+      ) {
+        refreshContext()
+      } else {
+        refreshCachedClock()
+      }
       handler.postDelayed(this, nextClockRefreshDelayMillis())
     }
   }
@@ -713,6 +723,7 @@ class WatchActivity : Activity() {
   }
 
   private fun refreshContext() {
+    lastContextRefreshAtElapsedMs = SystemClock.elapsedRealtime()
     queue.retryPendingEvents()
     val nextContext = queue.readContext()
     matchContext = nextContext
@@ -778,6 +789,16 @@ class WatchActivity : Activity() {
     val canSubstitute = inProgress && match?.status != "ended"
     substitutionButton.isEnabled = canSubstitute
     substitutionButton.alpha = if (canSubstitute) 1f else 0.45f
+  }
+
+  private fun refreshCachedClock() {
+    val context = matchContext
+    val match = context?.match
+    if (roundFaceActive) {
+      refreshRoundFace(context, match)
+    } else {
+      clockView.text = match?.let { formatElapsed(it.elapsedSeconds, it.clockStartedAt) } ?: "00:00"
+    }
   }
 
   private fun refreshRoundFace(context: WatchContext?, match: WatchMatch?) {
@@ -876,11 +897,15 @@ class WatchActivity : Activity() {
     chooseItem("Select match", options) { index ->
       val selected = matches[index]
       queue.selectMatch(selected.id)
-      queue.queueEvent(
+      val eventId = queue.queueEvent(
         matchId = selected.id,
         kind = "match-selection",
         recordedAt = Instant.now().toString(),
       )
+      if (eventId == null) {
+        toast("Watch queue full · Open Pitch Control on your phone to sync")
+        return@chooseItem
+      }
       refreshContext()
       toast("Match selected")
     }
@@ -970,13 +995,17 @@ class WatchActivity : Activity() {
     val recordedAt = Instant.now().toString()
     val isRunning = !match.clockStartedAt.isNullOrBlank()
     val action = if (isRunning) "pause" else "resume"
-    queue.queueEvent(
+    val eventId = queue.queueEvent(
       matchId = match.id,
       kind = "clock",
       recordedAt = recordedAt,
       clockAction = action,
       clockReason = if (action == "pause") "other" else null,
     )
+    if (eventId == null) {
+      toast("Watch queue full · Open Pitch Control on your phone to sync")
+      return
+    }
     queue.updateLocalClock(action == "resume", recordedAt, matchId = match.id)
     refreshContext()
     toast(if (action == "pause") "Clock stopped" else "Clock resumed")
@@ -1842,7 +1871,7 @@ class WatchActivity : Activity() {
       toast("Select a match on your phone")
       return
     }
-    queue.queueEvent(
+    val eventId = queue.queueEvent(
       matchId = match.id,
       kind = kind,
       side = side,
@@ -1867,6 +1896,10 @@ class WatchActivity : Activity() {
       saveStances = saveStances,
       tackleType = tackleType,
     )
+    if (eventId == null) {
+      toast("Watch queue full · Open Pitch Control on your phone to sync")
+      return
+    }
     if (kind == "goal" || (kind == "shot" && outcome == "goal")) {
       queue.updateLocalClock(false, recordedAt, "goal", match.id)
     }
@@ -1875,13 +1908,17 @@ class WatchActivity : Activity() {
   }
 
   private fun stopClockForGoal(matchId: String, recordedAt: String) {
-    queue.queueEvent(
+    val eventId = queue.queueEvent(
       matchId = matchId,
       kind = "clock",
       recordedAt = recordedAt,
       clockAction = "pause",
       clockReason = "goal",
     )
+    if (eventId == null) {
+      toast("Watch queue full · Open Pitch Control on your phone to sync")
+      return
+    }
     queue.updateLocalClock(false, recordedAt, "goal", matchId)
     refreshContext()
     toast("Clock stopped · Goal")

@@ -1,12 +1,14 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { Appearance, NativeModules, Platform } from 'react-native';
+import { AppState, Appearance, NativeModules, Platform } from 'react-native';
 import React, {
   createContext,
+  useCallback,
   useContext,
   useEffect,
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
   type ReactNode,
 } from 'react';
 import {
@@ -440,6 +442,35 @@ const WEARABLE_SYNC_REVIEW_KEY = '@pitch-control/wearable-sync-review-state-v3';
 const WEARABLE_PROCESSED_EVENTS_KEY = '@pitch-control/wearable-processed-events-v1';
 const WEARABLE_AUTO_IMPORT_PAUSED_KEY = '@pitch-control/wearable-auto-import-paused-v1';
 const SquadContext = createContext<SquadContextValue | null>(null);
+interface SquadSelectorStore {
+  snapshot: SquadContextValue | null;
+  listeners: Set<() => void>;
+  subscribe: (listener: () => void) => () => void;
+}
+const SquadSelectorStoreContext = createContext<SquadSelectorStore | null>(null);
+
+function squadSelectionsEqual<T>(left: T, right: T): boolean {
+  if (Object.is(left, right)) return true;
+  if (
+    !left ||
+    !right ||
+    typeof left !== 'object' ||
+    typeof right !== 'object' ||
+    Array.isArray(left) ||
+    Array.isArray(right) ||
+    Object.getPrototypeOf(left) !== Object.prototype ||
+    Object.getPrototypeOf(right) !== Object.prototype
+  ) {
+    return false;
+  }
+  const leftRecord = left as Record<string, unknown>;
+  const rightRecord = right as Record<string, unknown>;
+  const leftKeys = Object.keys(leftRecord);
+  const rightKeys = Object.keys(rightRecord);
+  return leftKeys.length === rightKeys.length &&
+    leftKeys.every((key) => Object.prototype.hasOwnProperty.call(rightRecord, key) &&
+      Object.is(leftRecord[key], rightRecord[key]));
+}
 
 function isPositionCode(value: unknown): value is PositionCode {
   return (
@@ -586,6 +617,21 @@ export function SquadProvider({ children }: { children: ReactNode }) {
   const [data, setDataState] = useState<SquadData>(INITIAL_DATA);
   const dataRef = useRef(data);
   const persistenceQueueRef = useRef<Promise<void>>(Promise.resolve());
+  const persistenceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pendingSnapshotRef = useRef<SquadData | null>(null);
+  const flushPendingSnapshotRef = useRef<() => void>(() => undefined);
+  const selectorStoreRef = useRef<SquadSelectorStore | null>(null);
+  if (!selectorStoreRef.current) {
+    const listeners = new Set<() => void>();
+    selectorStoreRef.current = {
+      snapshot: null,
+      listeners,
+      subscribe: (listener) => {
+        listeners.add(listener);
+        return () => listeners.delete(listener);
+      },
+    };
+  }
   const wearablePublishedContextRef = useRef('');
   const wearableContextPublishInFlightRef = useRef(false);
   const wearablePollInFlightRef = useRef(false);
@@ -779,6 +825,41 @@ export function SquadProvider({ children }: { children: ReactNode }) {
     );
     return write;
   };
+  const flushPendingSnapshot = () => {
+    if (persistenceTimerRef.current) {
+      clearTimeout(persistenceTimerRef.current);
+      persistenceTimerRef.current = null;
+    }
+    const snapshot = pendingSnapshotRef.current;
+    if (!snapshot || !ready || storageBlocked.current) return;
+    pendingSnapshotRef.current = null;
+    try {
+      void persistDataSnapshot(snapshot)
+        .then(() => {
+          if (dataRef.current === snapshot) setStorageError(null);
+        })
+        .catch(() => {
+          if (dataRef.current === snapshot) {
+            setStorageError('Changes could not be saved to this device.');
+          }
+        });
+    } catch {
+      if (dataRef.current === snapshot) {
+        setStorageError('Changes could not be saved to this device.');
+      }
+    }
+  };
+  flushPendingSnapshotRef.current = flushPendingSnapshot;
+
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state !== 'active') flushPendingSnapshotRef.current();
+    });
+    return () => {
+      subscription.remove();
+      flushPendingSnapshotRef.current();
+    };
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -943,19 +1024,17 @@ export function SquadProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!ready || storageBlocked.current) return;
-    let active = true;
-    if (dataRef.current !== data) return;
-    persistDataSnapshot(data)
-      .then(() => {
-        if (active && dataRef.current === data) setStorageError(null);
-      })
-      .catch(() => {
-        if (active && dataRef.current === data) {
-          setStorageError('Changes could not be saved to this device.');
-        }
-      });
+    pendingSnapshotRef.current = data;
+    if (persistenceTimerRef.current) clearTimeout(persistenceTimerRef.current);
+    persistenceTimerRef.current = setTimeout(() => {
+      persistenceTimerRef.current = null;
+      flushPendingSnapshotRef.current();
+    }, 400);
     return () => {
-      active = false;
+      if (persistenceTimerRef.current) {
+        clearTimeout(persistenceTimerRef.current);
+        persistenceTimerRef.current = null;
+      }
     };
   }, [data, ready]);
 
@@ -3390,6 +3469,79 @@ export function SquadProvider({ children }: { children: ReactNode }) {
         : match),
     }));
 
+  const wearableContextJson = useMemo(() => {
+    const match = data.matches.find((item) => item.id === data.activeMatchId) ?? null;
+    const savedTeam = data.savedTeams.find((item) =>
+      item.id === data.activeTeamId || item.teamId === data.activeTeamId,
+    );
+    const activeTeam = data.teams.find((item) => item.id === data.activeTeamId);
+    const toWatchMatch = (item: GameDayMatch) => {
+      const onField = getMatchOnField(item);
+      const currentKeeperId = onField.find((entry) => entry.positionCode === 'GK')?.playerId ?? null;
+      const availablePlayers = data.players.filter((player) =>
+        !item.absentPlayerIds.includes(player.id),
+      );
+      return {
+        id: item.id,
+        gameNumber: item.gameNumber,
+        opponentName: item.opponentName || 'Opponent',
+        opponentAbbreviation: item.opponentAbbreviation,
+        teamSide: item.teamSide,
+        date: item.date,
+        time: item.time,
+        status: item.status,
+        ourScore: item.goals.length,
+        theirScore: item.opponentEvents.filter((event) => event.type === 'goal').length,
+        elapsedSeconds: item.elapsedSeconds,
+        clockStartedAt: item.clockStartedAt,
+        clockPauseReason: item.clockPauseReason,
+        periodFormat: item.periodFormat,
+        isInProgress: isMatchInProgress(item.status),
+        currentKeeperId,
+        opponentRoster: (item.opponentRoster ?? []).slice(0, 100),
+        goalEventIds: [
+          ...item.goals.map((goal) => goal.id),
+          ...item.opponentEvents
+            .filter((event) => event.type === 'goal')
+            .map((event) => event.id),
+        ].slice(-500),
+        players: availablePlayers.slice(0, 100).map((player) => ({
+          id: player.id,
+          name: player.nickname.trim() || player.firstName.trim() || player.lastName.trim() || 'Player',
+          isOnField: onField.some((entry) => entry.playerId === player.id),
+          isGoalkeeper: currentKeeperId === player.id,
+        })),
+      };
+    };
+    const matchList = data.matches
+      .filter((item) => item.id === data.activeMatchId || isMatchInProgress(item.status) || item.status === 'scheduled')
+      .slice(-100);
+    const watchMatches = matchList.map(toWatchMatch);
+    const selectedWatchMatch = watchMatches.find((item) => item.id === data.activeMatchId) ?? null;
+    return JSON.stringify({
+      version: 3,
+      teamName: activeTeam?.name ?? savedTeam?.name ?? 'Our Team',
+      teamAbbreviation: activeTeam?.abbreviation ?? '',
+      scoreboardLabelMode: data.scoreboardLabelMode,
+      ourScoreSide: data.ourScoreSide,
+      wearableLayout: data.wearableLayout,
+      activeMatchId: data.activeMatchId,
+      match: selectedWatchMatch,
+      matches: watchMatches,
+      players: selectedWatchMatch?.players ?? [],
+    });
+  }, [
+    data.matches,
+    data.activeMatchId,
+    data.savedTeams,
+    data.activeTeamId,
+    data.teams,
+    data.players,
+    data.scoreboardLabelMode,
+    data.ourScoreSide,
+    data.wearableLayout,
+  ]);
+
   useEffect(() => {
     if (Platform.OS !== 'android' || !ready || storageBlocked.current) return;
     const bridge = NativeModules.PitchControlWearBridge as {
@@ -3402,67 +3554,8 @@ export function SquadProvider({ children }: { children: ReactNode }) {
     let cancelled = false;
     const publishContext = async () => {
       if (wearableContextPublishInFlightRef.current) return;
-      const match = data.matches.find((item) => item.id === data.activeMatchId) ?? null;
-      const savedTeam = data.savedTeams.find((item) =>
-        item.id === data.activeTeamId || item.teamId === data.activeTeamId,
-      );
-      const activeTeam = data.teams.find((item) => item.id === data.activeTeamId);
-      const teamName = activeTeam?.name
-        ?? savedTeam?.name
-        ?? 'Our Team';
-      const toWatchMatch = (item: GameDayMatch) => {
-        const onField = getMatchOnField(item);
-        const currentKeeperId = onField.find((entry) => entry.positionCode === 'GK')?.playerId ?? null;
-        const availablePlayers = data.players.filter((player) =>
-          !item.absentPlayerIds.includes(player.id),
-        );
-        return {
-          id: item.id,
-          gameNumber: item.gameNumber,
-          opponentName: item.opponentName || 'Opponent',
-          opponentAbbreviation: item.opponentAbbreviation,
-          teamSide: item.teamSide,
-          date: item.date,
-          time: item.time,
-          status: item.status,
-          ourScore: item.goals.length,
-          theirScore: item.opponentEvents.filter((event) => event.type === 'goal').length,
-          elapsedSeconds: item.elapsedSeconds,
-          clockStartedAt: item.clockStartedAt,
-          clockPauseReason: item.clockPauseReason,
-          periodFormat: item.periodFormat,
-          isInProgress: isMatchInProgress(item.status),
-          currentKeeperId,
-          opponentRoster: item.opponentRoster ?? [],
-          goalEventIds: [
-            ...item.goals.map((goal) => goal.id),
-            ...item.opponentEvents
-              .filter((event) => event.type === 'goal')
-              .map((event) => event.id),
-          ],
-          players: availablePlayers.map((player) => ({
-            id: player.id,
-            name: player.nickname.trim() || player.firstName.trim() || player.lastName.trim() || 'Player',
-            isOnField: onField.some((entry) => entry.playerId === player.id),
-            isGoalkeeper: currentKeeperId === player.id,
-          })),
-        };
-      };
-      const watchMatches = data.matches.map(toWatchMatch);
-      const selectedWatchMatch = watchMatches.find((item) => item.id === data.activeMatchId) ?? null;
-      const context = {
-        version: 3,
-        teamName,
-        teamAbbreviation: activeTeam?.abbreviation ?? '',
-        scoreboardLabelMode: data.scoreboardLabelMode,
-        ourScoreSide: data.ourScoreSide,
-        wearableLayout: data.wearableLayout,
-        activeMatchId: data.activeMatchId,
-        match: selectedWatchMatch,
-        matches: watchMatches,
-        players: selectedWatchMatch?.players ?? [],
-      };
-      const json = JSON.stringify(context);
+      const json = wearableContextJson;
+      if (json.length > 256_000) return;
       if (json === wearablePublishedContextRef.current) return;
       wearableContextPublishInFlightRef.current = true;
       try {
@@ -3915,7 +4008,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
 
     void publishContext();
     if (!wearableSyncPaused) void poll();
-    const intervalMs = wearableSyncPaused ? 30_000 : 1_500;
+    const intervalMs = wearableSyncPaused ? 30_000 : 10_000;
     const timer = setInterval(() => {
       void publishContext();
       if (!wearableSyncPaused) void poll();
@@ -3930,6 +4023,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
     wearableSyncReviewReady,
     wearableSyncReviewAccepted,
     data,
+    wearableContextJson,
     addGoal,
     addMatchAction,
     recordOpponentEvent,
@@ -4065,7 +4159,37 @@ export function SquadProvider({ children }: { children: ReactNode }) {
       formation,
     ],
   );
-  return <SquadContext.Provider value={value}>{children}</SquadContext.Provider>;
+  const currentValueRef = useRef(value);
+  currentValueRef.current = value;
+  const stableActionsRef = useRef<Record<string, (...args: any[]) => any> | null>(null);
+  if (!stableActionsRef.current) {
+    stableActionsRef.current = {};
+    Object.keys(value).forEach((key) => {
+      if (typeof value[key as keyof SquadContextValue] !== 'function') return;
+      stableActionsRef.current![key] = (...args: any[]) => {
+        const currentAction = currentValueRef.current[key as keyof SquadContextValue];
+        if (typeof currentAction !== 'function') {
+          throw new Error(`Squad action ${key} is unavailable.`);
+        }
+        return (currentAction as (...actionArgs: any[]) => any)(...args);
+      };
+    });
+  }
+  const selectorValue = useMemo(
+    () => ({ ...value, ...stableActionsRef.current }) as SquadContextValue,
+    [value],
+  );
+  const selectorStore = selectorStoreRef.current;
+  selectorStore.snapshot = selectorValue;
+  useEffect(() => {
+    [...selectorStore.listeners].forEach((listener) => listener());
+  }, [selectorStore, selectorValue]);
+
+  return (
+    <SquadSelectorStoreContext.Provider value={selectorStore}>
+      <SquadContext.Provider value={value}>{children}</SquadContext.Provider>
+    </SquadSelectorStoreContext.Provider>
+  );
 }
 
 export function useSquad() {
@@ -4074,35 +4198,88 @@ export function useSquad() {
   return context;
 }
 
+export function useSquadSelector<T>(selector: (value: SquadContextValue) => T): T {
+  const store = useContext(SquadSelectorStoreContext);
+  if (!store) throw new Error('useSquadSelector must be used inside SquadProvider');
+
+  const selectorRef = useRef(selector);
+  selectorRef.current = selector;
+  const selectedRef = useRef<{ initialized: boolean; value: T }>({
+    initialized: false,
+    value: undefined as T,
+  });
+
+  const getSnapshot = useCallback(() => {
+    const snapshot = store.snapshot;
+    if (!snapshot) throw new Error('Squad state is not ready.');
+    const next = selectorRef.current(snapshot);
+    if (
+      !selectedRef.current.initialized ||
+      !squadSelectionsEqual(selectedRef.current.value, next)
+    ) {
+      selectedRef.current = { initialized: true, value: next };
+    }
+    return selectedRef.current.value;
+  }, [store]);
+
+  const subscribe = useCallback((listener: () => void) =>
+    store.subscribe(() => {
+      const snapshot = store.snapshot;
+      if (!snapshot) return;
+      const next = selectorRef.current(snapshot);
+      if (
+        !selectedRef.current.initialized ||
+        !squadSelectionsEqual(selectedRef.current.value, next)
+      ) {
+        selectedRef.current = { initialized: true, value: next };
+        listener();
+      }
+    }), [store]);
+
+  return useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
+}
+
+export function useSquadSelection<Keys extends readonly (keyof SquadContextValue)[]>(
+  keys: Keys,
+): Pick<SquadContextValue, Keys[number]> {
+  return useSquadSelector((value) => Object.fromEntries(
+    keys.map((key) => [key, value[key]]),
+  ) as Pick<SquadContextValue, Keys[number]>);
+}
+
 export function useSquadDarkMode() {
-  return useContext(SquadContext)?.darkMode;
+  return useSquadSelector((context) => context.darkMode);
 }
 
 export function useSquadColorTheme() {
-  return useContext(SquadContext)?.colorTheme;
+  return useSquadSelector((context) => context.colorTheme);
 }
 
 export function useSquadTextSize() {
-  return useContext(SquadContext)?.textSize ?? DEFAULT_APP_TEXT_SIZE;
+  return useSquadSelector((context) => context.textSize ?? DEFAULT_APP_TEXT_SIZE);
 }
 
 export function useSquadButtonSpacing() {
-  return useContext(SquadContext)?.buttonSpacing ?? DEFAULT_APP_BUTTON_SPACING;
+  return useSquadSelector((context) => context.buttonSpacing ?? DEFAULT_APP_BUTTON_SPACING);
 }
 
 export function useSquadButtonAppearance() {
-  const context = useContext(SquadContext);
+  const context = useSquadSelector((value) => ({
+    buttonShape: value.buttonShape,
+    buttonTexture: value.buttonTexture,
+    buttonOutline: value.buttonOutline,
+  }));
   return {
-    shape: context?.buttonShape ?? DEFAULT_APP_BUTTON_SHAPE,
-    texture: context?.buttonTexture ?? DEFAULT_APP_BUTTON_TEXTURE,
-    outline: context?.buttonOutline ?? DEFAULT_APP_BUTTON_OUTLINE,
+    shape: context.buttonShape ?? DEFAULT_APP_BUTTON_SHAPE,
+    texture: context.buttonTexture ?? DEFAULT_APP_BUTTON_TEXTURE,
+    outline: context.buttonOutline ?? DEFAULT_APP_BUTTON_OUTLINE,
   };
 }
 
 export function useSquadInterfaceScale() {
-  return useContext(SquadContext)?.interfaceScale ?? DEFAULT_INTERFACE_SCALE;
+  return useSquadSelector((context) => context.interfaceScale ?? DEFAULT_INTERFACE_SCALE);
 }
 
 export function useSquadTabBarSpacing() {
-  return useContext(SquadContext)?.tabBarSpacing ?? DEFAULT_TAB_BAR_SPACING;
+  return useSquadSelector((context) => context.tabBarSpacing ?? DEFAULT_TAB_BAR_SPACING);
 }

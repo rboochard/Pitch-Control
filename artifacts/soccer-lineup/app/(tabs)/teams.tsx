@@ -9,14 +9,14 @@ import { TeamContextSwitcher } from '@/components/TeamContextSwitcher';
 import { AppText as Text } from '@/components/AppControls';
 import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
 import { useColors } from '@/hooks/useColors';
-import { useSquad } from '@/store/SquadContext';
+import { useSquadSelection } from '@/store/SquadContext';
 import { getScreenContentBottomPadding, MAX_SCREEN_CONTENT_WIDTH } from '@/constants/responsive';
 
 export default function TeamsScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const topInset = screenHeaderTopPadding(insets.top);
-  const { ready } = useSquad();
+  const { ready } = useSquadSelection(['ready'] as const);
   const { next } = useLocalSearchParams<{ next?: string }>();
   const [rosterModalMode, setRosterModalMode] = useState<'create' | 'add-season' | 'edit-season' | 'edit-identity' | null>(null);
 

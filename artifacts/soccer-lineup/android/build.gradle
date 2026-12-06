@@ -22,3 +22,41 @@ allprojects {
 
 apply plugin: "expo-root-project"
 apply plugin: "com.facebook.react.rootproject"
+
+def releaseSigningFile = rootProject.file("release-signing.properties")
+def releaseSigningProperties = new Properties()
+if (releaseSigningFile.exists()) {
+  releaseSigningFile.withInputStream { releaseSigningProperties.load(it) }
+}
+
+def readSigningValue = { String propertyName, String environmentName ->
+  releaseSigningProperties.getProperty(propertyName)?.trim() ?:
+    System.getenv(environmentName)?.trim()
+}
+def releaseStorePath = readSigningValue("storeFile", "PITCH_CONTROL_RELEASE_STORE_FILE")
+def releaseStorePassword = readSigningValue("storePassword", "PITCH_CONTROL_RELEASE_STORE_PASSWORD")
+def releaseKeyAlias = readSigningValue("keyAlias", "PITCH_CONTROL_RELEASE_KEY_ALIAS")
+def releaseKeyPassword = readSigningValue("keyPassword", "PITCH_CONTROL_RELEASE_KEY_PASSWORD")
+def releaseStore = releaseStorePath ? rootProject.file(releaseStorePath) : null
+def releaseSigningConfigured = releaseStore?.isFile() &&
+  releaseStorePassword && releaseKeyAlias && releaseKeyPassword
+
+ext.pitchControlReleaseSigning = [
+  configured: releaseSigningConfigured,
+  storeFile: releaseStore,
+  storePassword: releaseStorePassword,
+  keyAlias: releaseKeyAlias,
+  keyPassword: releaseKeyPassword,
+]
+
+gradle.taskGraph.whenReady { taskGraph ->
+  def releaseTasks = taskGraph.allTasks.any { task ->
+    task.name.toLowerCase(Locale.ROOT).contains("release")
+  }
+  if (releaseTasks && !releaseSigningConfigured) {
+    throw new GradleException(
+      "Release APKs require a private keystore shared by the phone and watch. " +
+        "Create android/release-signing.properties using the .example file as a guide."
+    )
+  }
+}

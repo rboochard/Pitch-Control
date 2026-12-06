@@ -18,6 +18,11 @@ private const val WATCH_EVENTS_KEY = "pending_events"
 private const val WATCH_CONTEXT_PATH = "/pitch-control/context"
 private const val WATCH_EVENTS_PREFIX = "/pitch-control/events/"
 private const val WATCH_PAYLOAD_KEY = "payload"
+private const val MAX_CONTEXT_BYTES = 256 * 1024
+private const val MAX_PENDING_EVENTS = 1000
+private const val MAX_PENDING_BYTES = 4 * 1024 * 1024
+private const val MAX_EVENT_BYTES = 16 * 1024
+private val EVENT_ID_PATTERN = Regex("[A-Za-z0-9_-]{1,100}")
 
 class PitchControlWearBridge(context: ReactApplicationContext) :
   ReactContextBaseJavaModule(context) {
@@ -26,6 +31,10 @@ class PitchControlWearBridge(context: ReactApplicationContext) :
 
   @ReactMethod
   fun syncContext(json: String, promise: Promise) {
+    if (json.toByteArray(Charsets.UTF_8).size > MAX_CONTEXT_BYTES) {
+      promise.reject("WEAR_CONTEXT_TOO_LARGE", "Watch context exceeds the supported size.")
+      return
+    }
     try {
       val request = PutDataMapRequest.create(WATCH_CONTEXT_PATH).apply {
         dataMap.putString(WATCH_PAYLOAD_KEY, json)
@@ -45,9 +54,23 @@ class PitchControlWearBridge(context: ReactApplicationContext) :
     try {
       val preferences = reactApplicationContext.getSharedPreferences(WATCH_PREFS, 0)
       val events = JSONArray()
-      preferences.getStringSet(WATCH_EVENTS_KEY, emptySet())
-        ?.mapNotNull { eventId -> preferences.getString(eventId, null) }
-        ?.sortedWith(
+      val ids = preferences.getStringSet(WATCH_EVENTS_KEY, emptySet())
+        ?.filter(EVENT_ID_PATTERN::matches)
+        ?.take(MAX_PENDING_EVENTS)
+        .orEmpty()
+      var totalBytes = 0
+      ids
+        .mapNotNull { eventId -> preferences.getString(eventId, null) }
+        .filter { payload ->
+          val size = payload.toByteArray(Charsets.UTF_8).size
+          if (size > MAX_EVENT_BYTES || totalBytes + size > MAX_PENDING_BYTES) {
+            false
+          } else {
+            totalBytes += size
+            true
+          }
+        }
+        .sortedWith(
           compareBy<String> { payload ->
             runCatching { org.json.JSONObject(payload).optString("recordedAt") }.getOrDefault("")
           }.thenBy { payload ->
@@ -63,7 +86,7 @@ class PitchControlWearBridge(context: ReactApplicationContext) :
 
   @ReactMethod
   fun acknowledgeEvent(eventId: String, promise: Promise) {
-    if (eventId.isBlank()) {
+    if (!EVENT_ID_PATTERN.matches(eventId)) {
       promise.reject("WEAR_ACK_INVALID", "Event ID is required.")
       return
     }
