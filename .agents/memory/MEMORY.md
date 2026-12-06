@@ -1,5 +1,6 @@
 - [Expo installs in this monorepo](expo-workspace-installs.md) — Replit's generic Node installer targets the workspace root; install Expo modules from the specific artifact to keep SDK alignment.
 - [Team ownership](team-ownership.md) — clubs contain teams and dated rosters; keep optional club contact numbers in the requested U.S. format.
+- [Team warmup defaults](team-warmup-defaults.md) — keep reusable pregame routines on the team and show them on its upcoming match.
 - [Stats presentation](stats-presentation.md) — use title-case headings, compact grouped stat rows, and a collapsed season selector.
 - [Expanded menu surfaces](expanded-menu-surfaces.md) — top-menu panels stay full width, with a shared 12px inset for their content and a full-width divider.
 - [Typography hierarchy](typography-hierarchy.md) — use 12px for compact controls and metadata, 14px for choices and compact card titles, and 18px for major section headings.

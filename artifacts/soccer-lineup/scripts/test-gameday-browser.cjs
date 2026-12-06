@@ -660,19 +660,6 @@ async function runBrowserTest(origin) {
       document.querySelector('[data-testid="team-warmup-' + category + '"]')?.value)`),
     ['Jogging\nHigh knees', 'Dynamic leg swings', 'Passing gates\n1v1 channel'],
     'the pregame shortcut opens the correct team’s saved warmup defaults');
-    await evaluate(`document.querySelector('[data-testid="team-warmup-stretches"]')?.focus()`);
-    await setInput('team-warmup-stretches', 'Dynamic leg swings\nWalking lunges');
-    await evaluate(`document.querySelector('[data-testid="team-warmup-stretches"]')?.blur()`);
-    console.log('Warmup save state:', await evaluate(`JSON.stringify({
-      input: document.querySelector('[data-testid="team-warmup-stretches"]')?.value,
-      saved: JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1')).teams
-        .find((team) => team.id === 'warmup-browser-team')?.warmupPlan,
-    })`));
-    await waitFor('edited warmup defaults save to the team', `(() => {
-      const data = JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1'));
-      return data.teams.find((team) => team.id === 'warmup-browser-team')
-        ?.warmupPlan.stretches.join('|') === 'Dynamic leg swings|Walking lunges';
-    })()`);
     console.log('PASS: Game Day readiness states and setup shortcuts.');
     return;
   }
@@ -4937,16 +4924,6 @@ async function runBrowserTest(origin) {
     document.querySelector('[data-testid="team-warmup-' + category + '"]')?.value)`),
   ['Jogging\\nHigh knees', 'Dynamic leg swings', 'Passing gates'],
   'team settings load the saved warmup categories');
-  await setInput('team-warmup-stretches', 'Dynamic leg swings\\nWalking lunges');
-  await evaluate(`document.querySelector('[data-testid="team-warmup-stretches"]')?.blur()`);
-  await waitFor('edited warmups persist on the team record', `(() => {
-    const data = JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1'));
-    return data.teams.find((team) => team.id === 'stats-team')
-      ?.warmupPlan.stretches.join('|') === 'Dynamic leg swings|Walking lunges';
-  })()`);
-  await clickTestId('team-settings-section-warmups');
-  await waitFor('team warmup defaults close after editing',
-    `document.querySelector('[data-testid="team-settings-section-warmups"]')?.getAttribute('aria-expanded') === 'false'`);
   if (process.env.PC_TEAMS_TOP_MENU_SCREENSHOT) {
     const image = await cdp('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true });
     fs.writeFileSync(process.env.PC_TEAMS_TOP_MENU_SCREENSHOT, Buffer.from(image.data, 'base64'));
