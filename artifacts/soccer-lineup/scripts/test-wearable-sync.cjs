@@ -327,6 +327,12 @@ const phoneBridge = fs.readFileSync(
   path.join(__dirname, "..", "android", "app", "src", "main", "java", "com", "pitchcontrol", "app", "PitchControlWearBridge.kt"),
   "utf8",
 );
+const phoneBridgeClass = phoneBridge.match(
+  /class PitchControlWearBridge[\s\S]*?(?=\nclass PitchControlWearPackage)/,
+)?.[0];
+assert.ok(phoneBridgeClass, "wear bridge class must remain present");
+assert.match(phoneBridgeClass, /companion object[\s\S]*const val ACTION_INBOX_CHANGED/);
+assert.match(phoneBridgeClass, /companion object[\s\S]*const val EVENT_INBOX_CHANGED/);
 assert.doesNotMatch(phoneMatchScreen, /\['card',\s*'Card'/);
 assert.doesNotMatch(watchScreen, /"event:card"\s+to/);
 assert.match(watchScreen, /"↔ Sub"/);

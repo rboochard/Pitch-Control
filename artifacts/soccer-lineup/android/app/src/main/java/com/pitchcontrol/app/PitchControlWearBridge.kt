@@ -175,6 +175,11 @@ class PitchControlWearBridge(context: ReactApplicationContext) :
       }
       .addOnFailureListener { error -> promise.reject("WEAR_ACK_FAILED", error) }
   }
+
+  companion object {
+    const val ACTION_INBOX_CHANGED = "com.pitchcontrol.app.WEAR_INBOX_CHANGED"
+    const val EVENT_INBOX_CHANGED = "wearableInboxChanged"
+  }
 }
 
 class PitchControlWearPackage : ReactPackage {
@@ -184,9 +189,4 @@ class PitchControlWearPackage : ReactPackage {
   override fun createViewManagers(
     context: ReactApplicationContext,
   ): List<ViewManager<*, *>> = emptyList()
-
-  companion object {
-    const val ACTION_INBOX_CHANGED = "com.pitchcontrol.app.WEAR_INBOX_CHANGED"
-    const val EVENT_INBOX_CHANGED = "wearableInboxChanged"
-  }
 }
