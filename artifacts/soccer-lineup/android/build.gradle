@@ -20,9 +20,6 @@ allprojects {
   }
 }
 
-apply plugin: "expo-root-project"
-apply plugin: "com.facebook.react.rootproject"
-
 def releaseSigningFile = rootProject.file("release-signing.properties")
 def releaseSigningProperties = new Properties()
 if (releaseSigningFile.exists()) {
@@ -48,6 +45,11 @@ ext.pitchControlReleaseSigning = [
   keyAlias: releaseKeyAlias,
   keyPassword: releaseKeyPassword,
 ]
+
+// Define this before applying the root plugins. React Native/Expo plugins may
+// configure Android subprojects while they are being applied.
+apply plugin: "expo-root-project"
+apply plugin: "com.facebook.react.rootproject"
 
 gradle.taskGraph.whenReady { taskGraph ->
   def releaseTasks = taskGraph.allTasks.any { task ->
