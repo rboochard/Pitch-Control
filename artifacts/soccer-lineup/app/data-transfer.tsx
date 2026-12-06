@@ -26,6 +26,7 @@ import { formatSeasonRosterPath, type OpponentRecord } from '@/data/organization
 import { exportRosterCsv, parseRosterCsv } from '@/data/rosterCsv';
 import {
   createBackupTransferFile,
+  createRedactedBackupTransferFile,
   createGamesTransferFile,
   createLineupsTransferFile,
   createPracticeTransferFile,
@@ -52,7 +53,10 @@ import demoClubArchive from '../test-data/pitch-control-club-demo.json';
 
 type Notice = { kind: 'success' | 'error'; text: string };
 
-async function pickTextFile(types: string[]) {
+const MAX_JSON_IMPORT_BYTES = 25 * 1024 * 1024;
+const MAX_CSV_IMPORT_BYTES = 5 * 1024 * 1024;
+
+async function pickTextFile(types: string[], maxBytes = MAX_JSON_IMPORT_BYTES) {
   const result = await DocumentPicker.getDocumentAsync({
     type: types,
     copyToCacheDirectory: true,
@@ -60,9 +64,23 @@ async function pickTextFile(types: string[]) {
   });
   if (result.canceled) return null;
   const asset = result.assets[0];
+  let fileSize = asset.size ?? asset.file?.size ?? null;
+  if (fileSize === null && Platform.OS !== 'web') {
+    const info = await FileSystem.getInfoAsync(asset.uri);
+    fileSize = info.exists && 'size' in info ? info.size ?? null : null;
+  }
+  if (fileSize === null || !Number.isFinite(fileSize)) {
+    throw new Error('The file size could not be verified, so it was not imported.');
+  }
+  if (fileSize > maxBytes) {
+    throw new Error(`This file is too large (maximum ${Math.floor(maxBytes / (1024 * 1024))} MB).`);
+  }
   const text = Platform.OS === 'web' && asset.file
     ? await asset.file.text()
     : await FileSystem.readAsStringAsync(asset.uri, { encoding: 'utf8' });
+  if (text.length > maxBytes) {
+    throw new Error(`This file is too large (maximum ${Math.floor(maxBytes / (1024 * 1024))} MB).`);
+  }
   return { text, name: asset.name };
 }
 
@@ -441,7 +459,10 @@ export default function DataTransferScreen({ embedded = false }: { embedded?: bo
     setBusy('roster-import');
     setNotice(null);
     try {
-      const file = await pickTextFile(['text/csv', 'text/comma-separated-values', 'application/vnd.ms-excel']);
+      const file = await pickTextFile(
+        ['text/csv', 'text/comma-separated-values', 'application/vnd.ms-excel'],
+        MAX_CSV_IMPORT_BYTES,
+      );
       if (file) {
         setRosterImportIssue(null);
         setPendingPlayers(parseRosterCsv(file.text));
@@ -835,7 +856,16 @@ export default function DataTransferScreen({ embedded = false }: { embedded?: bo
     createBackupTransferFile(makeBackupData()),
     'application/json',
     'public.json',
-    'Full device backup exported.',
+    'Full device backup exported. It includes player and coach contact details; store the file securely.',
+  );
+
+  const exportRedactedBackup = () => runExport(
+    'backup-redacted-export',
+    `pitch-control-redacted-backup-${new Date().toISOString().slice(0, 10)}.json`,
+    createRedactedBackupTransferFile(makeBackupData()),
+    'application/json',
+    'public.json',
+    'Redacted backup exported. Player and coach names and contact details were removed.',
   );
 
   const saveBackupToFolder = async () => {
@@ -1208,7 +1238,7 @@ export default function DataTransferScreen({ embedded = false }: { embedded?: bo
         <TransferSection
           title="Full device backup"
           summary="Full app data"
-          description="Includes saved rosters, seasons, matches, practices, lineups, and app settings. Pending watch events and wearable review history are not included. Restoring or loading the demo replaces all local data."
+          description="Includes saved rosters, seasons, matches, practices, lineups, and app settings, including player names and coach contact details. Native mobile storage is encrypted at rest; browser preview storage is browser-managed and is not app-encrypted. Keep full backups private. The redacted copy removes structured names, contacts, descriptions, and notes, so it is less useful for restoring."
           testID="transfer-section-full-device-backup"
         >
           {Platform.OS === 'android' ? (
@@ -1228,6 +1258,14 @@ export default function DataTransferScreen({ embedded = false }: { embedded?: bo
             disabled={!!busy || !wearableSyncSettingsReady}
             testID="export-full-backup"
             onPress={exportBackup}
+          />
+          <TransferButton
+            label="Export redacted copy"
+            icon="shield"
+            busy={busy === 'backup-redacted-export'}
+            disabled={!!busy || !wearableSyncSettingsReady}
+            testID="export-redacted-backup"
+            onPress={exportRedactedBackup}
           />
           <TransferButton
             label="Restore backup"

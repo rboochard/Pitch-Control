@@ -5,6 +5,7 @@ import com.google.android.gms.wearable.DataEventBuffer
 import com.google.android.gms.wearable.DataMapItem
 import com.google.android.gms.wearable.WearableListenerService
 import org.json.JSONObject
+import android.content.Intent
 
 private const val MAX_EVENT_BYTES = 16 * 1024
 private const val MAX_PENDING_EVENTS = 1000
@@ -25,6 +26,7 @@ class WearableInboxService : WearableListenerService() {
       preferences.getString(id, null)?.toByteArray(Charsets.UTF_8)?.size ?: 0
     }
     val editor = preferences.edit()
+    var inboxChanged = false
 
     try {
       for (event in events) {
@@ -49,6 +51,7 @@ class WearableInboxService : WearableListenerService() {
             editor.putString(eventId, payload)
             pendingBytes = newBytes
             eventIds.add(eventId)
+            inboxChanged = true
           }
           event.type == DataEvent.TYPE_DELETED && path.startsWith("/pitch-control/events/") -> {
             val eventId = path.removePrefix("/pitch-control/events/").takeIf { it.isNotBlank() }
@@ -59,11 +62,15 @@ class WearableInboxService : WearableListenerService() {
             editor.remove(eventId)
             pendingBytes = (pendingBytes - oldBytes).coerceAtLeast(0)
             eventIds.remove(eventId)
+            inboxChanged = true
           }
         }
       }
     } finally {
       editor.putStringSet("pending_events", eventIds).apply()
+      if (inboxChanged) {
+        sendBroadcast(Intent(PitchControlWearBridge.ACTION_INBOX_CHANGED).setPackage(packageName))
+      }
       events.release()
     }
   }

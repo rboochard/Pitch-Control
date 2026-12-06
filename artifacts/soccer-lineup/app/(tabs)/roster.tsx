@@ -15,6 +15,7 @@ import Animated, {
   cancelAnimation,
   interpolate,
   runOnJS,
+  useAnimatedReaction,
   useAnimatedStyle,
   useSharedValue,
   withTiming,
@@ -124,6 +125,7 @@ export default function RosterScreen() {
   const [incomingDetailsPlayer, setIncomingDetailsPlayer] = useState<Player | null>(null);
   const [reduceMotion, setReduceMotion] = useState(false);
   const detailsTransitionProgress = useSharedValue(0);
+  const detailsRevealMaxWidth = useSharedValue(0);
   const detailsPaneWidth = useSharedValue(0);
   const [detailsPaneMeasuredWidth, setDetailsPaneMeasuredWidth] = useState(0);
   const pickerWidthProgress = useSharedValue(0);
@@ -212,6 +214,7 @@ export default function RosterScreen() {
       setDisplayedDetailsPlayer(null);
       setIncomingDetailsPlayer(null);
       detailsTransitionProgress.value = 0;
+      detailsRevealMaxWidth.value = 0;
       return;
     }
 
@@ -224,10 +227,12 @@ export default function RosterScreen() {
       setDisplayedDetailsPlayer(selectedPlayer);
       setIncomingDetailsPlayer(null);
       detailsTransitionProgress.value = 0;
+      detailsRevealMaxWidth.value = 0;
     } else {
       incomingDetailsPlayerRef.current = selectedPlayer;
       setIncomingDetailsPlayer(selectedPlayer);
       detailsTransitionProgress.value = 0;
+      detailsRevealMaxWidth.value = 0;
       detailsTransitionProgress.value = withTiming(1, { duration: 400 }, (finished) => {
         if (finished) runOnJS(commitIncomingDetailsPlayer)(selectedPlayer.id);
       });
@@ -235,9 +240,21 @@ export default function RosterScreen() {
     return () => {
       cancelAnimation(detailsTransitionProgress);
     };
-  }, [selectedPlayer, reduceMotion, detailsTransitionProgress, commitIncomingDetailsPlayer]);
+  }, [
+    selectedPlayer,
+    reduceMotion,
+    detailsTransitionProgress,
+    detailsRevealMaxWidth,
+    commitIncomingDetailsPlayer,
+  ]);
+  useAnimatedReaction(
+    () => detailsTransitionProgress.value * detailsPaneWidth.value,
+    (nextWidth) => {
+      if (nextWidth > detailsRevealMaxWidth.value) detailsRevealMaxWidth.value = nextWidth;
+    },
+  );
   const incomingDetailsRevealStyle = useAnimatedStyle(() => ({
-    width: detailsTransitionProgress.value * detailsPaneWidth.value,
+    width: detailsRevealMaxWidth.value,
   }));
   const renderDetailsCard = (player: Player) => {
     const playerSeasonId = getPlayerStatsSeasonId(player, activeTeamId, savedTeams, seasons);

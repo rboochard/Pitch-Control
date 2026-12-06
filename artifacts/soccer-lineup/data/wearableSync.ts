@@ -117,6 +117,10 @@ const validSaveTypes = new Set<WearableEvent['saveType']>([
 const validTackleTypes = new Set<WearableEvent['tackleType']>([
   'standing', 'sliding', 'block', 'poke', 'other',
 ]);
+const MAX_INBOX_BYTES = 4 * 1024 * 1024;
+const MAX_INBOX_EVENTS = 1000;
+const MAX_EVENT_BYTES = 16 * 1024;
+const SAFE_EVENT_ID = /^[A-Za-z0-9_-]{1,100}$/;
 
 function optionalString(value: unknown, maxLength = 100): string | null {
   if (typeof value !== 'string') return null;
@@ -129,8 +133,7 @@ export function parseWearableEvent(value: unknown): WearableEvent | null {
   const candidate = value as Record<string, unknown>;
   if (
     typeof candidate.id !== 'string' ||
-    !candidate.id.trim() ||
-    candidate.id.length > 100 ||
+    !SAFE_EVENT_ID.test(candidate.id) ||
     typeof candidate.matchId !== 'string' ||
     !candidate.matchId.trim() ||
     typeof candidate.kind !== 'string' ||
@@ -243,6 +246,20 @@ export function parseWearableEvent(value: unknown): WearableEvent | null {
 }
 
 export function parseWearableInboxPayload(raw: string): ParsedWearableInbox {
+  if (raw.length > MAX_INBOX_BYTES) {
+    return {
+      events: [],
+      issues: [{
+        key: 'inbox-size-limit',
+        eventId: null,
+        kind: 'Watch inbox',
+        matchId: null,
+        recordedAt: null,
+        reason: 'The watch event inbox exceeds the safe size limit and was left untouched.',
+        summary: null,
+      }],
+    };
+  }
   let decoded: unknown;
   try {
     decoded = JSON.parse(raw);
@@ -276,12 +293,39 @@ export function parseWearableInboxPayload(raw: string): ParsedWearableInbox {
     };
   }
 
+  if (decoded.length > MAX_INBOX_EVENTS) {
+    return {
+      events: [],
+      issues: [{
+        key: 'inbox-count-limit',
+        eventId: null,
+        kind: 'Watch inbox',
+        matchId: null,
+        recordedAt: null,
+        reason: 'The watch event inbox contains too many items and was left untouched.',
+        summary: null,
+      }],
+    };
+  }
+
   const events: WearableEvent[] = [];
   const issues: WearableSyncIssue[] = [];
 
   decoded.forEach((entry, index) => {
     let payload = entry;
     if (typeof entry === 'string') {
+      if (entry.length > MAX_EVENT_BYTES) {
+        issues.push({
+          key: `oversized-${index}`,
+          eventId: null,
+          kind: 'Unknown event',
+          matchId: null,
+          recordedAt: null,
+          reason: 'This watch event is too large and was left untouched.',
+          summary: null,
+        });
+        return;
+      }
       try {
         payload = JSON.parse(entry) as unknown;
       } catch {

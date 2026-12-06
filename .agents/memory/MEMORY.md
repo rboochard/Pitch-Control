@@ -18,6 +18,7 @@
 - [Scoreboard side preferences](scoreboard-side-preferences.md) — use the shared label and side settings across phone, stats, watch, and wearable previews; default our team to the right.
 - [Match lineup plans](match-lineup-plans.md) — planned changes require manual confirmation; match-only snapshots preserve substitution history without cluttering saved lineups.
 - [Expo web modal tests](expo-web-modal-tests.md) — React Native Web modal content may remain queryable when hidden; browser checks should verify visibility, not just element presence.
+- [Wearable listener security](wear-listener-security.md) — Wear OS Data Layer listener services use Google Play services binding; don't add an invented manifest permission or deprecated bind action.
 - [Windows APK JDK selection](windows-apk-jdk.md) — use JDK 17 or 21 for native Android builds; JDK 25 can make Prefab/CMake tasks fail on a restricted-method warning.
 - [Browser test state seeding](browser-test-state-seeding.md) — inject changed localStorage fixtures before app boot; the mounted app can overwrite direct edits during navigation.
 - [Help control placement](help-control-placement.md) — use a compact “?” trigger inline after its related heading, not a separate help row.

@@ -46,6 +46,74 @@ import { RestartRuleSettings } from '@/components/RestartRuleSettings';
 import { WearLayoutEditor } from '@/components/WearLayoutEditor';
 import { InsetDivider } from '@/components/InsetDivider';
 
+const MAX_WEIGHT_PROFILE_BYTES = 1_000_000;
+
+async function readWeightProfileFile(asset: {
+  uri: string;
+  size?: number | null;
+  file?: Blob | null;
+}): Promise<string> {
+  let size = asset.size ?? asset.file?.size ?? null;
+  if (size === null && Platform.OS !== 'web') {
+    const info = await FileSystem.getInfoAsync(asset.uri);
+    size = info.exists && 'size' in info ? info.size ?? null : null;
+  }
+  if (size === null || !Number.isFinite(size)) {
+    throw new Error('The file size could not be verified, so it was not imported.');
+  }
+  if (size > MAX_WEIGHT_PROFILE_BYTES) {
+    throw new Error('The weight profile is too large (maximum 1 MB).');
+  }
+  const text = Platform.OS === 'web' && asset.file
+    ? await asset.file.text()
+    : await FileSystem.readAsStringAsync(asset.uri, { encoding: 'utf8' });
+  if (text.length > MAX_WEIGHT_PROFILE_BYTES) {
+    throw new Error('The weight profile is too large (maximum 1 MB).');
+  }
+  return text;
+}
+
+async function readResponseTextLimited(response: Response, maxBytes: number): Promise<string> {
+  const declaredLength = response.headers.get('content-length');
+  if (declaredLength !== null) {
+    const parsedLength = Number(declaredLength);
+    if (!Number.isFinite(parsedLength) || parsedLength < 0) {
+      throw new Error('The remote source returned an invalid file size.');
+    }
+    if (parsedLength > maxBytes) throw new Error('The weight profile is too large (maximum 1 MB).');
+  }
+
+  const reader = response.body?.getReader();
+  if (!reader) {
+    if (declaredLength === null) {
+      throw new Error('The remote source did not provide a verifiable file size.');
+    }
+    const text = await response.text();
+    if (text.length > maxBytes) throw new Error('The weight profile is too large (maximum 1 MB).');
+    return text;
+  }
+
+  const decoder = new TextDecoder('utf-8', { fatal: true });
+  let totalBytes = 0;
+  let text = '';
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      totalBytes += value.byteLength;
+      if (totalBytes > maxBytes) {
+        await reader.cancel();
+        throw new Error('The weight profile is too large (maximum 1 MB).');
+      }
+      text += decoder.decode(value, { stream: true });
+    }
+    text += decoder.decode();
+    return text;
+  } finally {
+    reader.releaseLock();
+  }
+}
+
 function stableJson(value: unknown): string {
   if (Array.isArray(value)) return `[${value.map(stableJson).join(',')}]`;
   if (value && typeof value === 'object') {
@@ -281,9 +349,7 @@ export default function SettingsScreen() {
       });
       if (result.canceled) return;
       const asset = result.assets[0];
-      const json = Platform.OS === 'web' && asset.file
-        ? await asset.file.text()
-        : await FileSystem.readAsStringAsync(asset.uri, { encoding: 'utf8' });
+      const json = await readWeightProfileFile(asset);
       const profile = parseTacticalWeightProfile(json);
       setPendingProfile(profile);
       setProfileNotice({ kind: 'success', text: `Validated ${profile.name} · v${profile.modelVersion}. Review it below before applying.` });
@@ -316,11 +382,7 @@ export default function SettingsScreen() {
       try {
         response = await fetch(url.toString(), { signal: controller.signal });
         if (!response.ok) throw new Error(`The remote source returned HTTP ${response.status}.`);
-        const declaredLength = Number(response.headers.get('content-length'));
-        if (Number.isFinite(declaredLength) && declaredLength > 1_000_000) {
-          throw new Error('The weight profile is too large (maximum 1 MB).');
-        }
-        json = await response.text();
+        json = await readResponseTextLimited(response, MAX_WEIGHT_PROFILE_BYTES);
       } finally {
         clearTimeout(timeout);
       }

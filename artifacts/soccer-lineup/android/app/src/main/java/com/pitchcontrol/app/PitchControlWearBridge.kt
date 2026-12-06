@@ -1,5 +1,10 @@
 package com.pitchcontrol.app
 
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.os.Build
 import android.net.Uri
 import com.facebook.react.ReactPackage
 import com.facebook.react.bridge.NativeModule
@@ -8,6 +13,7 @@ import com.facebook.react.bridge.ReactApplicationContext
 import com.facebook.react.bridge.ReactContextBaseJavaModule
 import com.facebook.react.bridge.ReactMethod
 import com.facebook.react.uimanager.ViewManager
+import com.facebook.react.modules.core.DeviceEventManagerModule
 import com.google.android.gms.wearable.DataClient
 import com.google.android.gms.wearable.PutDataMapRequest
 import com.google.android.gms.wearable.Wearable
@@ -27,7 +33,52 @@ private val EVENT_ID_PATTERN = Regex("[A-Za-z0-9_-]{1,100}")
 class PitchControlWearBridge(context: ReactApplicationContext) :
   ReactContextBaseJavaModule(context) {
 
+  private var inboxReceiverRegistered = false
+  private val inboxReceiver = object : BroadcastReceiver() {
+    override fun onReceive(context: Context?, intent: Intent?) {
+      if (reactApplicationContext.hasActiveReactInstance()) {
+        reactApplicationContext
+          .getJSModule(DeviceEventManagerModule.RCTDeviceEventEmitter::class.java)
+          .emit(EVENT_INBOX_CHANGED, null)
+      }
+    }
+  }
+
   override fun getName() = "PitchControlWearBridge"
+
+  override fun initialize() {
+    super.initialize()
+    val filter = IntentFilter(ACTION_INBOX_CHANGED)
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+      reactApplicationContext.registerReceiver(
+        inboxReceiver,
+        filter,
+        Context.RECEIVER_NOT_EXPORTED,
+      )
+    } else {
+      @Suppress("DEPRECATION")
+      reactApplicationContext.registerReceiver(inboxReceiver, filter)
+    }
+    inboxReceiverRegistered = true
+  }
+
+  override fun invalidate() {
+    if (inboxReceiverRegistered) {
+      reactApplicationContext.unregisterReceiver(inboxReceiver)
+      inboxReceiverRegistered = false
+    }
+    super.invalidate()
+  }
+
+  @ReactMethod
+  fun addListener(eventName: String) {
+    // Required by NativeEventEmitter.
+  }
+
+  @ReactMethod
+  fun removeListeners(count: Int) {
+    // Required by NativeEventEmitter.
+  }
 
   @ReactMethod
   fun syncContext(json: String, promise: Promise) {
@@ -54,30 +105,36 @@ class PitchControlWearBridge(context: ReactApplicationContext) :
     try {
       val preferences = reactApplicationContext.getSharedPreferences(WATCH_PREFS, 0)
       val events = JSONArray()
-      val ids = preferences.getStringSet(WATCH_EVENTS_KEY, emptySet())
-        ?.filter(EVENT_ID_PATTERN::matches)
-        ?.take(MAX_PENDING_EVENTS)
-        .orEmpty()
-      var totalBytes = 0
-      ids
-        .mapNotNull { eventId -> preferences.getString(eventId, null) }
-        .filter { payload ->
-          val size = payload.toByteArray(Charsets.UTF_8).size
-          if (size > MAX_EVENT_BYTES || totalBytes + size > MAX_PENDING_BYTES) {
-            false
-          } else {
-            totalBytes += size
-            true
-          }
-        }
-        .sortedWith(
-          compareBy<String> { payload ->
-            runCatching { org.json.JSONObject(payload).optString("recordedAt") }.getOrDefault("")
-          }.thenBy { payload ->
-            runCatching { org.json.JSONObject(payload).optString("id") }.getOrDefault("")
-          },
+      val ids = preferences.getStringSet(WATCH_EVENTS_KEY, emptySet()).orEmpty()
+      if (ids.size > MAX_PENDING_EVENTS || ids.any { !EVENT_ID_PATTERN.matches(it) }) {
+        promise.reject(
+          "WEAR_INBOX_TOO_LARGE",
+          "The watch event queue exceeds the safe item limit; events remain saved.",
         )
-        ?.forEach { payload -> events.put(payload) }
+        return
+      }
+      var totalBytes = 0
+      val payloads = mutableListOf<String>()
+      for (eventId in ids) {
+        val payload = preferences.getString(eventId, null) ?: continue
+        val size = payload.toByteArray(Charsets.UTF_8).size
+        if (size > MAX_EVENT_BYTES || totalBytes + size > MAX_PENDING_BYTES) {
+          promise.reject(
+            "WEAR_INBOX_TOO_LARGE",
+            "The watch event queue exceeds the safe data limit; events remain saved.",
+          )
+          return
+        }
+        totalBytes += size
+        payloads.add(payload)
+      }
+      payloads.sortedWith(
+        compareBy<String> { payload ->
+          runCatching { org.json.JSONObject(payload).optString("recordedAt") }.getOrDefault("")
+        }.thenBy { payload ->
+          runCatching { org.json.JSONObject(payload).optString("id") }.getOrDefault("")
+        },
+      ).forEach { payload -> events.put(payload) }
       promise.resolve(events.toString())
     } catch (error: Exception) {
       promise.reject("WEAR_PENDING_EVENTS", error)
@@ -127,4 +184,9 @@ class PitchControlWearPackage : ReactPackage {
   override fun createViewManagers(
     context: ReactApplicationContext,
   ): List<ViewManager<*, *>> = emptyList()
+
+  companion object {
+    const val ACTION_INBOX_CHANGED = "com.pitchcontrol.app.WEAR_INBOX_CHANGED"
+    const val EVENT_INBOX_CHANGED = "wearableInboxChanged"
+  }
 }

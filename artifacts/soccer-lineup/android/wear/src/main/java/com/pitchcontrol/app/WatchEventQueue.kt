@@ -338,9 +338,15 @@ class WatchEventQueue(context: Context) {
     if (retryIds.isEmpty()) return
     lastRetryAtElapsedMs = now
 
+    var attemptedBytes = 0
     retryIds.forEach { id ->
       val rawEvent = preferences.getString(id, null) ?: return@forEach
-      if (rawEvent.toByteArray(Charsets.UTF_8).size > MAX_EVENT_BYTES) return@forEach
+      val payloadBytes = rawEvent.toByteArray(Charsets.UTF_8).size
+      if (
+        payloadBytes > MAX_EVENT_BYTES ||
+        attemptedBytes + payloadBytes > MAX_PENDING_BYTES
+      ) return@forEach
+      attemptedBytes += payloadBytes
       publishEvent(id, rawEvent)
     }
   }

@@ -32,6 +32,7 @@ export const TRANSFER_FORMATS = {
 } as const;
 
 const TRANSFER_VERSION = 1;
+const MAX_TRANSFER_IMPORT_CHARS = 25 * 1024 * 1024;
 
 export interface GamesTransferFile {
   format: typeof TRANSFER_FORMATS.games;
@@ -173,6 +174,7 @@ export function createPracticeTransferFile(
 }
 
 export function parsePracticeTransferFile(json: string): PracticeTransferFile {
+  assertTransferSize(json);
   let parsed: unknown;
   try {
     parsed = JSON.parse(json);
@@ -227,6 +229,7 @@ export function createLineupsTransferFile(
 }
 
 export function parseLineupsTransferFile(json: string): LineupsTransferFile {
+  assertTransferSize(json);
   let parsed: unknown;
   try {
     parsed = JSON.parse(json);
@@ -277,7 +280,48 @@ export function createBackupTransferFile(data: Record<string, unknown>): string 
   }, null, 2);
 }
 
+const REDACTED_PII_FIELDS = new Set([
+  'firstName',
+  'lastName',
+  'nickname',
+  'playerName',
+  'scorerName',
+  'assisterName',
+  'fromPlayerName',
+  'toPlayerName',
+  'turnoverLostPlayerName',
+  'playerOffName',
+  'playerOnName',
+  'opponentPlayerName',
+  'fouledPlayerName',
+  'restartTakerName',
+  'contactName',
+  'contactPhone',
+  'contactEmail',
+  'coachName',
+  'coachPhone',
+  'coachEmail',
+  'notes',
+  'description',
+]);
+
+function redactBackupPii(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(redactBackupPii);
+  if (!value || typeof value !== 'object') return value;
+  return Object.fromEntries(Object.entries(value as Record<string, unknown>).map(([key, child]) => [
+    key,
+    REDACTED_PII_FIELDS.has(key) && typeof child === 'string'
+      ? ''
+      : redactBackupPii(child),
+  ]));
+}
+
+export function createRedactedBackupTransferFile(data: Record<string, unknown>): string {
+  return createBackupTransferFile(redactBackupPii(data) as Record<string, unknown>);
+}
+
 function parseEnvelope(json: string, format: string): Record<string, unknown> {
+  assertTransferSize(json);
   let value: unknown;
   try {
     value = JSON.parse(json);
@@ -294,6 +338,12 @@ function parseEnvelope(json: string, format: string): Record<string, unknown> {
   return record;
 }
 
+function assertTransferSize(json: string): void {
+  if (json.length > MAX_TRANSFER_IMPORT_CHARS) {
+    throw new Error('This data file is too large (maximum 25 MB).');
+  }
+}
+
 export function parseGamesTransferFile(json: string): GamesTransferFile {
   const record = parseEnvelope(json, TRANSFER_FORMATS.games);
   if (!Array.isArray(record.matches)) {
@@ -303,6 +353,9 @@ export function parseGamesTransferFile(json: string): GamesTransferFile {
     throw new Error('This match file contains no matches.');
   }
   const rawMatches = record.matches as unknown[];
+  if (rawMatches.length > 5000) {
+    throw new Error('This match archive contains too many matches (maximum 5,000).');
+  }
   const missingDetails = rawMatches.some((match) => {
     if (!match || typeof match !== 'object' || Array.isArray(match)) return true;
     const item = match as Record<string, unknown>;
@@ -584,6 +637,14 @@ export function parseSeasonsTransferFile(json: string): SeasonsTransferFile {
   }
   if (!Array.isArray(record.clubs) || !Array.isArray(record.teams) || !Array.isArray(record.seasons)) {
     throw new Error('The season file is missing its club, team, or season records.');
+  }
+  if (
+    record.rosters.length > 2000 ||
+    record.clubs.length > 2000 ||
+    record.teams.length > 5000 ||
+    record.seasons.length > 5000
+  ) {
+    throw new Error('This season archive contains too many records.');
   }
   return {
     format: TRANSFER_FORMATS.seasons,
@@ -945,7 +1006,10 @@ function csvPercentage(
 }
 
 function csvCell(value: string | number): string {
-  const text = String(value);
+  const rawText = String(value);
+  const text = typeof value === 'string' && /^[\u0000-\u0020\uFEFF]*[=+\-@]/.test(rawText)
+    ? `'${rawText}`
+    : rawText;
   return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
 }
 

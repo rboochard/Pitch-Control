@@ -2311,6 +2311,8 @@ async function runBrowserTest(origin) {
   await clickTestId('lineup-field-fit-width');
   await waitFor('Width fit expands the upright field to the available pane width',
     `document.querySelector('[data-testid="phase-pitch-attack"]')?.getBoundingClientRect().width > ${heightFitFieldWidth + 60}`);
+  await waitFor('Width fit is persisted after the coalesced save',
+    `JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1')).lineupDisplay.fieldFit === 'width'`);
   assert.equal(await evaluate(`JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1')).lineupDisplay.fieldFit`),
     'width', 'Width fit is saved with the device-wide lineup display preferences');
   await clickTestId('lineup-field-fit-height');
@@ -3579,11 +3581,12 @@ async function runBrowserTest(origin) {
   await waitFor('the selected saved lineup is stored for this match', `(() => {
     const match = JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1')).matches
       .find((item) => item.id === 'match-browser-test');
+    const status = document.querySelector('[data-testid="gameday-pregame-status"]')?.innerText ?? '';
     return !document.querySelector('[data-testid="gameday-starting-lineup-picker"]') &&
       match.lineupPlans?.some((plan) => plan.timing === 'start' && plan.name === 'Browser Starting Lineup') &&
       match.starterAssignments?.st === 'starter' &&
       document.querySelector('[data-testid="gameday-starting-lineup-toggle"]')?.innerText.includes('Set for kickoff') &&
-      document.querySelector('[data-testid="gameday-pregame-status"]')?.innerText.includes('Ready to start') &&
+      (status.includes('Lineup applied') || status.includes('Ready to start')) &&
       !!document.querySelector('[data-testid="gameday-pregame-lineup"]') &&
       !document.querySelector('[data-testid="gameday-required-lineup"]');
   })()`);
@@ -3830,6 +3833,13 @@ async function runBrowserTest(origin) {
 
   const recordFoul = async ({ side, category, infraction, description }) => {
     const startedAt = Date.now();
+    const previousFoulCount = await evaluate(`(() => {
+      const saved = JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1'));
+      const match = saved.matches.find((item) => item.id === saved.activeMatchId);
+      return ${JSON.stringify(side)} === 'us'
+        ? match.actions.filter((event) => event.type === 'foul').length
+        : match.opponentEvents.filter((event) => event.type === 'foul').length;
+    })()`);
     await evaluate(`(() => {
       window.__foulEntryTimestamps = [];
       if (!window.__originalToISOString) {
@@ -3881,7 +3891,7 @@ async function runBrowserTest(origin) {
       const events = ${JSON.stringify(side)} === 'us'
         ? match.actions.filter((event) => event.type === 'foul')
         : match.opponentEvents.filter((event) => event.type === 'foul');
-      return events.length ? events[events.length - 1] : false;
+      return events.length > ${previousFoulCount} ? events[events.length - 1] : false;
     })()`);
     assert.equal(storedEvent.infractionType, infraction,
       `${side} foul stores the exact ${infraction} infraction ID`);

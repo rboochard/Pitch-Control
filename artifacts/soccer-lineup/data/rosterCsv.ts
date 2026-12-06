@@ -47,7 +47,10 @@ export const ROSTER_CSV_HEADERS = CSV_COLUMNS.map(({ header }) => header);
 const VALID_POSITIONS = new Set(POSITION_OPTIONS.map(({ code }) => code));
 
 function escapeCell(value: string): string {
-  return /[",\r\n]/.test(value) ? `"${value.replaceAll('"', '""')}"` : value;
+  const safeValue = /^[\u0000-\u0020\uFEFF]*[=+\-@]/.test(value) ? `'${value}` : value;
+  return /[",\r\n]/.test(safeValue)
+    ? `"${safeValue.replaceAll('"', '""')}"`
+    : safeValue;
 }
 
 export function exportRosterCsv(players: Player[]): string {
@@ -68,6 +71,9 @@ export function exportRosterCsv(players: Player[]): string {
 }
 
 function parseRecords(csv: string): string[][] {
+  if (csv.length > 5 * 1024 * 1024) {
+    throw new Error('The roster CSV is too large (maximum 5 MB).');
+  }
   const input = csv.replace(/^\uFEFF/, '');
   const rows: string[][] = [];
   let row: string[] = [];
@@ -87,6 +93,7 @@ function parseRecords(csv: string): string[][] {
       } else {
         cell += character;
       }
+      if (cell.length > 2000) throw new Error('The CSV contains a cell that is too long.');
       continue;
     }
     if (character === '"') {
@@ -98,16 +105,29 @@ function parseRecords(csv: string): string[][] {
     } else if (character === '\n' || character === '\r') {
       row.push(cell);
       cell = '';
-      if (row.some((value) => value.trim() !== '')) rows.push(row);
+      if (row.some((value) => value.trim() !== '')) {
+        if (row.length > 250) throw new Error('The roster CSV contains too many columns.');
+        rows.push(row);
+        if (rows.length > 1001) {
+          throw new Error('The roster CSV contains too many rows (maximum 1,000 players).');
+        }
+      }
       row = [];
       if (character === '\r' && input[index + 1] === '\n') index += 1;
     } else {
       cell += character;
     }
+    if (cell.length > 2000) throw new Error('The CSV contains a cell that is too long.');
   }
   if (inQuotes) throw new Error('The CSV ends inside a quoted value.');
   row.push(cell);
-  if (row.some((value) => value.trim() !== '')) rows.push(row);
+  if (row.some((value) => value.trim() !== '')) {
+    if (row.length > 250) throw new Error('The roster CSV contains too many columns.');
+    rows.push(row);
+  }
+  if (rows.length > 1001) {
+    throw new Error('The roster CSV contains too many rows (maximum 1,000 players).');
+  }
   return rows;
 }
 

@@ -49,6 +49,19 @@ const nativeInbox = parseWearableInboxPayload(JSON.stringify([JSON.stringify(sho
 assert.equal(nativeInbox.events.length, 1);
 assert.equal(nativeInbox.events[0].id, shot.id);
 assert.deepEqual(nativeInbox.issues, []);
+assert.equal(parseWearableEvent({
+  ...shot,
+  id: '../outside',
+}), null, 'watch event ids cannot escape their event key namespace');
+const oversizedInbox = parseWearableInboxPayload(' '.repeat(4 * 1024 * 1024 + 1));
+assert.equal(oversizedInbox.events.length, 0);
+assert.match(oversizedInbox.issues[0].reason, /safe size limit/);
+const tooManyEvents = parseWearableInboxPayload(JSON.stringify(Array(1001).fill(JSON.stringify(shot))));
+assert.equal(tooManyEvents.events.length, 0);
+assert.match(tooManyEvents.issues[0].reason, /too many items/);
+const oversizedEvent = parseWearableInboxPayload(JSON.stringify([' '.repeat(16 * 1024 + 1)]));
+assert.equal(oversizedEvent.events.length, 0);
+assert.match(oversizedEvent.issues[0].reason, /too large/);
 const malformedNativeInbox = parseWearableInboxPayload(JSON.stringify([
   JSON.stringify({
     id: "malformed-watch-event",
@@ -325,11 +338,18 @@ assert.match(squadContext, /parseWearableInboxPayload\(raw\)/);
 assert.match(squadContext, /applyWearableEventOnce\(/);
 assert.match(squadContext, /WEARABLE_AUTO_IMPORT_PAUSED_KEY/);
 assert.match(squadContext, /wearableSyncPaused\s*\|\|/);
-assert.match(squadContext, /wearableSyncPaused\s*\?\s*30_000\s*:\s*1_500/);
+assert.match(squadContext, /wearableSyncPaused\s*\?\s*30_000\s*:\s*10_000/);
+assert.match(squadContext, /new NativeEventEmitter\(NativeModules\.PitchControlWearBridge\)/);
+assert.match(squadContext, /AppState\.currentState !== 'active'/);
+assert.match(squadContext, /dataRef\.current\.matches\.find/);
 assert.match(squadContext, /if \(cancelled \|\| wearableSyncPaused\) break/);
 assert.match(phoneMatchScreen, /gameday-watch-sync-issues/);
 assert.match(phoneBridge, /DataClient\.FILTER_LITERAL/);
 assert.match(phoneBridge, /deletedCount == 0 && wasTrackedLocally/);
+assert.match(phoneBridge, /RECEIVER_NOT_EXPORTED/);
+assert.match(phoneBridge, /MAX_PENDING_BYTES/);
+assert.match(watchScreen, /registerOnSharedPreferenceChangeListener\(contextPreferenceListener\)/);
+assert.match(watchScreen, /refreshCachedClock\(\)\s*$/m);
 assert.match(watchScreen, /roundUsActionLabelView = label\("US ▾"/);
 assert.match(watchScreen, /setOnClickListener \{ showMatchPicker\(\) \}/);
 assert.match(watchScreen, /contentWidth \* 0\.55f/);

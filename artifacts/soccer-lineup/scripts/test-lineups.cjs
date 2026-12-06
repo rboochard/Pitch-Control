@@ -230,6 +230,7 @@ const {
   createSeasonsTransferFile,
   parseSeasonsTransferFile,
   createBackupTransferFile,
+  createRedactedBackupTransferFile,
   parseBackupTransferFile,
   buildBackupRestorePreview,
   createPlayerStatsCsv,
@@ -2905,6 +2906,18 @@ const backupExport = parseBackupTransferFile(createBackupTransferFile({
 }));
 assert.equal(backupExport.data.savedTeams.length, 1);
 assert.equal(backupExport.data.nextGameNumber, 8, 'full backups retain the game number sequence');
+const redactedBackup = JSON.parse(createRedactedBackupTransferFile({
+  savedTeams: [{
+    players: [{ firstName: 'Youth', lastName: 'Player', nickname: 'Ace' }],
+    matches: [{ actions: [{ playerName: 'Youth Player', notes: 'Name in free text' }] }],
+  }],
+  teams: [{ coachName: 'Coach', coachPhone: '555-010-1234', coachEmail: 'coach@example.org' }],
+})).data;
+assert.equal(redactedBackup.savedTeams[0].players[0].firstName, '');
+assert.equal(redactedBackup.savedTeams[0].players[0].nickname, '');
+assert.equal(redactedBackup.savedTeams[0].matches[0].actions[0].playerName, '');
+assert.equal(redactedBackup.savedTeams[0].matches[0].actions[0].notes, '');
+assert.equal(redactedBackup.teams[0].coachEmail, '');
 const completeBackup = parseBackupTransferFile(createBackupTransferFile({
   practiceSessions: [{ id: 'practice-root-backup', title: 'Root practice snapshot' }],
   showMinuteSubstitutionPlanning: true,
@@ -3105,6 +3118,21 @@ const statsCsv = createPlayerStatsCsv(
   ],
 );
 assert.match(statsCsv, /Season total/);
+const formulaStatsRoster = {
+  ...statsRosterA,
+  name: 'Formula-safe roster',
+  seasonId: season.id,
+  players: statsRosterA.players.map((player) => player.id === seasonPlayer.id
+    ? { ...player, nickname: '=1+1' }
+    : player),
+};
+const formulaStatsCsv = createPlayerStatsCsv(
+  [season],
+  [formulaStatsRoster],
+  [{ id: 'club-north', name: 'North United', abbreviation: 'NUSC' }],
+  [{ id: 'team-girls', clubId: 'club-north', name: 'U10 Girls', abbreviation: '10G' }],
+);
+assert.ok(formulaStatsCsv.includes(",'=1+1"), 'stats CSV prefixes formula-like player names');
 for (const header of [
   'Shots',
   'Shots on target',
@@ -3294,6 +3322,16 @@ console.log('PASS: immutable match plans, starting/halftime scheduling, formatio
   assert.equal(normalized.coachPositions.join(), 'CB');
   assert.equal(withPositionEligibility({ ...createPlayer(), primaryPosition: 'GK' }).goalkeeper, true);
   assert.equal(parseRosterCsv(exportRosterCsv([primary]))[0].primaryPosition, 'CM');
+  const formulaPlayer = {
+    ...createPlayer('csv-formula'),
+    firstName: '=HYPERLINK("https://example.invalid","open")',
+    nickname: '\t@SUM(1+1)',
+  };
+  const safeCsv = exportRosterCsv([formulaPlayer]);
+  assert.ok(safeCsv.includes("'=HYPERLINK("), 'roster CSV prefixes formula-like names');
+  assert.ok(safeCsv.includes("'\t@SUM("), 'roster CSV prefixes formulas after control whitespace');
+  assert.throws(() => parseRosterCsv('First Name\n' + 'a'.repeat(5 * 1024 * 1024 + 1)), /too large/);
+  assert.throws(() => parseRosterCsv(`First Name\n${'a'.repeat(2001)}\n`), /cell that is too long/);
   assert.equal(parseRosterCsv('First Name\nAlex\n')[0].primaryPosition, null);
   assert.equal(parseRosterCsv('First Name,Primary Position\nAlex,GK\n')[0].goalkeeper, true);
   assert.throws(() => parseRosterCsv('First Name,Primary Position\nAlex,CM|ST\n'), /only one primary/);

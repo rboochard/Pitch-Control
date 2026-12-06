@@ -1,5 +1,9 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { AppState, Appearance, NativeModules, Platform } from 'react-native';
+import {
+  loadLocalDataSnapshot,
+  persistLocalDataSnapshot,
+} from '@/data/localDataPersistence';
+import { AppState, Appearance, NativeEventEmitter, NativeModules, Platform } from 'react-native';
 import React, {
   createContext,
   useCallback,
@@ -169,7 +173,6 @@ import {
   type WearableLayout,
 } from '@/data/wearableLayout';
 
-const STORAGE_KEY = 'soccer-lineup.local-data.v1';
 interface SquadSnapshot extends LineupState {
   tactics: TacticalSettings;
   phases: PhaseSettings;
@@ -815,10 +818,11 @@ export function SquadProvider({ children }: { children: ReactNode }) {
     setDataState(nextData);
   };
   const persistDataSnapshot = (snapshot: SquadData): Promise<void> => {
-    const serialized = JSON.stringify(snapshot);
     const write = persistenceQueueRef.current
       .catch(() => undefined)
-      .then(() => AsyncStorage.setItem(STORAGE_KEY, serialized));
+      .then(async () => {
+        await persistLocalDataSnapshot(snapshot as unknown as Record<string, unknown>);
+      });
     persistenceQueueRef.current = write.then(
       () => undefined,
       () => undefined,
@@ -863,14 +867,14 @@ export function SquadProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     let active = true;
-    AsyncStorage.getItem(STORAGE_KEY)
-      .then((raw) => {
+    loadLocalDataSnapshot()
+      .then(async (loaded) => {
         if (!active) return;
-        if (!raw) {
+        if (!loaded) {
           if (Platform.OS !== 'web') Appearance.setColorScheme('dark');
           return;
         }
-        const saved = JSON.parse(raw) as Record<string, unknown>;
+        const saved = loaded;
         const customFormations = registerCustomFormations(saved.customFormations);
         const upgradePalette = saved.kitPaletteVersion !== 1;
         let legacyModelProfile = DEFAULT_WEIGHT_PROFILE;
@@ -3469,12 +3473,33 @@ export function SquadProvider({ children }: { children: ReactNode }) {
         : match),
     }));
 
+  const wearableActionHandlersRef = useRef({
+    addGoal,
+    addMatchAction,
+    recordOpponentEvent,
+    recordSubstitutions,
+    resumeMatchClock,
+    selectMatch,
+    stopMatchClock,
+  });
+  wearableActionHandlersRef.current = {
+    addGoal,
+    addMatchAction,
+    recordOpponentEvent,
+    recordSubstitutions,
+    resumeMatchClock,
+    selectMatch,
+    stopMatchClock,
+  };
+
+  const watchSavedTeamName = data.savedTeams.find((item) =>
+    item.id === data.activeTeamId || item.teamId === data.activeTeamId,
+  )?.name;
+  const watchTeam = data.teams.find((item) => item.id === data.activeTeamId);
+  const watchTeamName = watchTeam?.name ?? watchSavedTeamName ?? 'Our Team';
+  const watchTeamAbbreviation = watchTeam?.abbreviation ?? '';
+
   const wearableContextJson = useMemo(() => {
-    const match = data.matches.find((item) => item.id === data.activeMatchId) ?? null;
-    const savedTeam = data.savedTeams.find((item) =>
-      item.id === data.activeTeamId || item.teamId === data.activeTeamId,
-    );
-    const activeTeam = data.teams.find((item) => item.id === data.activeTeamId);
     const toWatchMatch = (item: GameDayMatch) => {
       const onField = getMatchOnField(item);
       const currentKeeperId = onField.find((entry) => entry.positionCode === 'GK')?.playerId ?? null;
@@ -3513,15 +3538,18 @@ export function SquadProvider({ children }: { children: ReactNode }) {
         })),
       };
     };
-    const matchList = data.matches
-      .filter((item) => item.id === data.activeMatchId || isMatchInProgress(item.status) || item.status === 'scheduled')
-      .slice(-100);
+    const activeMatches = data.matches.filter((item) => item.id === data.activeMatchId);
+    const otherMatches = data.matches.filter((item) =>
+      item.id !== data.activeMatchId &&
+      (isMatchInProgress(item.status) || item.status === 'scheduled'),
+    );
+    const matchList = [...activeMatches, ...otherMatches.slice(-99)];
     const watchMatches = matchList.map(toWatchMatch);
     const selectedWatchMatch = watchMatches.find((item) => item.id === data.activeMatchId) ?? null;
     return JSON.stringify({
       version: 3,
-      teamName: activeTeam?.name ?? savedTeam?.name ?? 'Our Team',
-      teamAbbreviation: activeTeam?.abbreviation ?? '',
+      teamName: watchTeamName,
+      teamAbbreviation: watchTeamAbbreviation,
       scoreboardLabelMode: data.scoreboardLabelMode,
       ourScoreSide: data.ourScoreSide,
       wearableLayout: data.wearableLayout,
@@ -3533,13 +3561,12 @@ export function SquadProvider({ children }: { children: ReactNode }) {
   }, [
     data.matches,
     data.activeMatchId,
-    data.savedTeams,
-    data.activeTeamId,
-    data.teams,
     data.players,
     data.scoreboardLabelMode,
     data.ourScoreSide,
     data.wearableLayout,
+    watchTeamName,
+    watchTeamAbbreviation,
   ]);
 
   useEffect(() => {
@@ -3551,11 +3578,31 @@ export function SquadProvider({ children }: { children: ReactNode }) {
     } | undefined;
     if (!bridge?.syncContext || !bridge.getPendingEvents || !bridge.acknowledgeEvent) return;
 
+    const eventEmitter = new NativeEventEmitter(NativeModules.PitchControlWearBridge);
     let cancelled = false;
     const publishContext = async () => {
       if (wearableContextPublishInFlightRef.current) return;
       const json = wearableContextJson;
-      if (json.length > 256_000) return;
+      if (json.length > 256_000) {
+        const issue: WearableSyncIssue = {
+          key: 'wearable-context-size-limit',
+          eventId: null,
+          kind: 'Watch context',
+          matchId: null,
+          recordedAt: null,
+          reason: 'This roster and match context is too large to send to the watch. Reduce the number of saved players or matches on this team.',
+          summary: null,
+        };
+        setWearableSyncIssues((previous) =>
+          previous.some((item) => item.key === issue.key)
+            ? previous
+            : [...previous.slice(-99), issue],
+        );
+        return;
+      }
+      setWearableSyncIssues((previous) =>
+        previous.filter((item) => item.key !== 'wearable-context-size-limit'),
+      );
       if (json === wearablePublishedContextRef.current) return;
       wearableContextPublishInFlightRef.current = true;
       try {
@@ -3569,7 +3616,8 @@ export function SquadProvider({ children }: { children: ReactNode }) {
     };
 
     const importEvent = (event: WearableEvent): string | null => {
-      const match = data.matches.find((item) => item.id === event.matchId);
+      const actionHandlers = wearableActionHandlersRef.current;
+      const match = dataRef.current.matches.find((item) => item.id === event.matchId);
       if (!match) return 'The watch event is waiting for its match to be available on this phone.';
       const recordedAt = event.recordedAt;
       const recordedMs = new Date(recordedAt).getTime();
@@ -3581,7 +3629,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
         match.substitutions.some((entry) => entry.id === id) ||
         match.opponentEvents.some((entry) => entry.id === id);
       const ownPlayer = (id: string | null) => id
-        ? data.players.find((player) => player.id === id &&
+        ? dataRef.current.players.find((player) => player.id === id &&
           !match.absentPlayerIds.includes(player.id))
         : undefined;
       const opponentDetails = (playerName: string | null = event.opponentPlayerName) => ({
@@ -3592,7 +3640,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
         id: string,
         playerId: string,
         extra: Partial<NewMatchAction> = {},
-      ) => hasId(id) ? null : addMatchAction(
+      ) => hasId(id) ? null : actionHandlers.addMatchAction(
         match.id,
         { type, playerId, ...extra } as NewMatchAction,
         recordedAt,
@@ -3602,7 +3650,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
         type: OpponentMatchEvent['type'],
         id: string,
         details: Parameters<typeof recordOpponentEvent>[4] = {},
-      ) => hasId(id) ? null : recordOpponentEvent(
+      ) => hasId(id) ? null : actionHandlers.recordOpponentEvent(
         match.id,
         type,
         recordedAt,
@@ -3614,7 +3662,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
       const recordGoal = (
         scorerId: string,
         assisterId: string | null = event.assisterPlayerId,
-      ) => hasId(baseId) ? null : addGoal(
+      ) => hasId(baseId) ? null : actionHandlers.addGoal(
         match.id,
         scorerId,
         assisterId,
@@ -3629,14 +3677,14 @@ export function SquadProvider({ children }: { children: ReactNode }) {
 
       if (event.kind === 'clock') {
         if (event.clockAction === 'pause') {
-          stopMatchClock(match.id, event.clockReason ?? 'other', recordedMs);
+          actionHandlers.stopMatchClock(match.id, event.clockReason ?? 'other', recordedMs);
         } else {
-          resumeMatchClock(match.id, recordedMs);
+          actionHandlers.resumeMatchClock(match.id, recordedMs);
         }
         return null;
       }
       if (event.kind === 'match-selection') {
-        selectMatch(match.id);
+        actionHandlers.selectMatch(match.id);
         return null;
       }
       if (!isMatchInProgress(match.status) && match.status !== 'ended') {
@@ -3650,7 +3698,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
         if (!event.playerOnId || !ownPlayer(event.playerOnId)) {
           return 'Choose an available player entering the match in the watch app.';
         }
-        return recordSubstitutions(
+        return actionHandlers.recordSubstitutions(
           match.id,
           [{ playerOffId: event.playerOffId, playerOnId: event.playerOnId }],
           recordedMs,
@@ -3663,7 +3711,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
         const receiver = ownPlayer(event.toPlayerId);
         if (!passer || !receiver) return 'Choose the passer and receiver from this roster.';
         if (passer.id === receiver.id) return 'The passer and receiver must be different players.';
-        return hasId(baseId) ? null : addMatchAction(
+        return hasId(baseId) ? null : actionHandlers.addMatchAction(
           match.id,
           { type: 'good-pass', fromPlayerId: passer.id, toPlayerId: receiver.id },
           recordedAt,
@@ -3683,7 +3731,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
           });
         }
         if (!ownPlayer(event.actorPlayerId)) return 'Choose the player who committed the foul.';
-        return hasId(baseId) ? null : addMatchAction(
+          return hasId(baseId) ? null : actionHandlers.addMatchAction(
           match.id,
           {
             type: 'foul',
@@ -3835,6 +3883,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
 
     const poll = async () => {
       if (
+        AppState.currentState !== 'active' ||
         wearableSyncPaused ||
         !wearableSyncReviewReady ||
         wearablePollInFlightRef.current
@@ -3847,7 +3896,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
         const reviewItems = [
           ...parsedInbox.issues.map((issue) => ({ ...issue, canImport: false })),
           ...parsedInbox.events.map((event): WearableSyncIssue => {
-            const match = data.matches.find((item) => item.id === event.matchId);
+            const match = dataRef.current.matches.find((item) => item.id === event.matchId);
             const needsStartedMatch = event.kind !== 'clock' && event.kind !== 'match-selection';
             const reason = !match
               ? 'This event’s match is not available on the phone.'
@@ -3863,7 +3912,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
               reason,
               canImport: true,
               summary: summarizeWearableEvent(event, (playerId) => {
-                const player = data.players.find((item) => item.id === playerId);
+                const player = dataRef.current.players.find((item) => item.id === playerId);
                 return player
                   ? player.nickname.trim() || player.firstName.trim() || player.lastName.trim() || 'Player'
                   : 'Unknown player';
@@ -3887,7 +3936,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
           !wearableReviewApprovedIdsRef.current.has(event.id),
         );
         const skippedItems: WearableSyncIssue[] = skippedBacklogEvents.map((event) => {
-          const match = data.matches.find((item) => item.id === event.matchId);
+          const match = dataRef.current.matches.find((item) => item.id === event.matchId);
           return {
             key: event.id,
             eventId: event.id,
@@ -3897,7 +3946,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
             reason: 'Left queued during review. Select it if you want to import it.',
             canImport: true,
             summary: summarizeWearableEvent(event, (playerId) => {
-              const player = data.players.find((item) => item.id === playerId);
+              const player = dataRef.current.players.find((item) => item.id === playerId);
               return player
                 ? player.nickname.trim() || player.firstName.trim() || player.lastName.trim() || 'Player'
                 : 'Unknown player';
@@ -3935,7 +3984,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
                   recordedAt: event.recordedAt,
                   reason: error,
                   summary: summarizeWearableEvent(event, (playerId) => {
-                    const player = data.players.find((item) => item.id === playerId);
+                    const player = dataRef.current.players.find((item) => item.id === playerId);
                     return player
                       ? player.nickname.trim() || player.firstName.trim() || player.lastName.trim() || 'Player'
                       : 'Unknown player';
@@ -3971,7 +4020,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
                   ? `The phone could not save this event: ${error.message}`
                   : 'The phone could not save this event.',
               summary: summarizeWearableEvent(event, (playerId) => {
-                const player = data.players.find((item) => item.id === playerId);
+                const player = dataRef.current.players.find((item) => item.id === playerId);
                 return player
                   ? player.nickname.trim() || player.firstName.trim() || player.lastName.trim() || 'Player'
                   : 'Unknown player';
@@ -4006,30 +4055,38 @@ export function SquadProvider({ children }: { children: ReactNode }) {
       }
     };
 
-    void publishContext();
-    if (!wearableSyncPaused) void poll();
-    const intervalMs = wearableSyncPaused ? 30_000 : 10_000;
-    const timer = setInterval(() => {
+    const appStateSubscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active') {
+        void publishContext();
+        if (!wearableSyncPaused) void poll();
+      }
+    });
+    const inboxSubscription = eventEmitter.addListener('wearableInboxChanged', () => {
+      if (AppState.currentState === 'active' && !wearableSyncPaused) void poll();
+    });
+    if (AppState.currentState === 'active') {
       void publishContext();
       if (!wearableSyncPaused) void poll();
+    }
+    const intervalMs = wearableSyncPaused ? 30_000 : 10_000;
+    const timer = setInterval(() => {
+      if (AppState.currentState === 'active') {
+        void publishContext();
+        if (!wearableSyncPaused) void poll();
+      }
     }, intervalMs);
     return () => {
       cancelled = true;
       clearInterval(timer);
+      appStateSubscription.remove();
+      inboxSubscription.remove();
     };
   }, [
     ready,
     wearableSyncPaused,
     wearableSyncReviewReady,
     wearableSyncReviewAccepted,
-    data,
     wearableContextJson,
-    addGoal,
-    addMatchAction,
-    recordOpponentEvent,
-    resumeMatchClock,
-    selectMatch,
-    stopMatchClock,
   ]);
 
   const formation = FORMATIONS.find((item) => item.id === data.formationId) ?? FORMATIONS[0];

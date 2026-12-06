@@ -20,7 +20,6 @@ import android.graphics.drawable.RippleDrawable
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
-import android.os.SystemClock
 import android.view.Gravity
 import android.view.KeyEvent
 import android.view.View
@@ -44,10 +43,17 @@ private const val MUTED = 0xFFA2B1A5.toInt()
 private const val WARNING = 0xFF49371F.toInt()
 
 class WatchActivity : Activity() {
-  private val contextRefreshIntervalMillis = 10_000L
   private val queue by lazy { WatchEventQueue(this) }
+  private val contextPreferences by lazy {
+    getSharedPreferences(WatchEventQueue.storeName, MODE_PRIVATE)
+  }
   private val handler = Handler(Looper.getMainLooper())
-  private var lastContextRefreshAtElapsedMs = 0L
+  private val contextPreferenceListener =
+    android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+      if (key == WatchEventQueue.contextPreferenceKey) {
+        handler.post { refreshContext() }
+      }
+    }
   private val mappedButtonActions = listOf(
     "none" to "No action",
     "match-picker" to "Choose match",
@@ -103,15 +109,14 @@ class WatchActivity : Activity() {
 
   private val refreshRunnable = object : Runnable {
     override fun run() {
-      if (
-        SystemClock.elapsedRealtime() - lastContextRefreshAtElapsedMs >=
-        contextRefreshIntervalMillis
-      ) {
-        refreshContext()
-      } else {
-        refreshCachedClock()
-      }
+      refreshCachedClock()
       handler.postDelayed(this, nextClockRefreshDelayMillis())
+    }
+  }
+  private val retryPendingRunnable = object : Runnable {
+    override fun run() {
+      queue.retryPendingEvents()
+      handler.postDelayed(this, 15_000L)
     }
   }
 
@@ -123,12 +128,18 @@ class WatchActivity : Activity() {
 
   override fun onResume() {
     super.onResume()
+    contextPreferences.registerOnSharedPreferenceChangeListener(contextPreferenceListener)
     handler.removeCallbacks(refreshRunnable)
+    handler.removeCallbacks(retryPendingRunnable)
+    refreshContext()
     handler.post(refreshRunnable)
+    handler.post(retryPendingRunnable)
   }
 
   override fun onPause() {
     handler.removeCallbacks(refreshRunnable)
+    handler.removeCallbacks(retryPendingRunnable)
+    contextPreferences.unregisterOnSharedPreferenceChangeListener(contextPreferenceListener)
     super.onPause()
   }
 
@@ -723,7 +734,6 @@ class WatchActivity : Activity() {
   }
 
   private fun refreshContext() {
-    lastContextRefreshAtElapsedMs = SystemClock.elapsedRealtime()
     queue.retryPendingEvents()
     val nextContext = queue.readContext()
     matchContext = nextContext

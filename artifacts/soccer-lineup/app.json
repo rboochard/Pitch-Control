@@ -25,7 +25,7 @@
     },
     "android": {
       "adaptiveIcon": {
-          "foregroundImage": "./assets/images/soccer-tactics-icon-phone.png",
+        "foregroundImage": "./assets/images/soccer-tactics-icon-phone.png",
         "backgroundColor": "#f5efdc"
       },
       "package": "com.pitchcontrol.app",
@@ -52,7 +52,8 @@
           "hidden": true
         }
       ],
-      "@react-native-community/datetimepicker"
+      "@react-native-community/datetimepicker",
+      "expo-secure-store"
     ],
     "experiments": {
       "typedRoutes": true,
