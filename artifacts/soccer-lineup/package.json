@@ -17,6 +17,8 @@
     "test:gameday-browser": "node scripts/test-gameday-browser.cjs",
     "test:bundle-serving": "node scripts/test-bundle-serving.cjs",
     "test:wear-sync": "node scripts/test-wearable-sync.cjs",
+    "test:performance-diagnostics": "node scripts/test-performance-diagnostics.cjs",
+    "benchmark:local-data": "node scripts/benchmark-local-data.cjs",
     "test:theme-contrast": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types scripts/test-theme-contrast.mjs"
   },
   "devDependencies": {

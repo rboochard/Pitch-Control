@@ -3,6 +3,12 @@ import {
   loadLocalDataSnapshot,
   persistLocalDataSnapshot,
 } from '@/data/localDataPersistence';
+import {
+  performanceNow,
+  recordCoalescedPersistenceUpdate,
+  recordStartupReady,
+  recordWearablePoll,
+} from '@/data/performanceDiagnostics';
 import { AppState, Appearance, NativeEventEmitter, NativeModules, Platform } from 'react-native';
 import React, {
   createContext,
@@ -622,6 +628,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
   const persistenceQueueRef = useRef<Promise<void>>(Promise.resolve());
   const persistenceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pendingSnapshotRef = useRef<SquadData | null>(null);
+  const startupStartedAtRef = useRef(performanceNow());
   const flushPendingSnapshotRef = useRef<() => void>(() => undefined);
   const selectorStoreRef = useRef<SquadSelectorStore | null>(null);
   if (!selectorStoreRef.current) {
@@ -652,6 +659,10 @@ export function SquadProvider({ children }: { children: ReactNode }) {
   const [wearableSyncReviewRequired, setWearableSyncReviewRequired] = useState(false);
   const [wearableSyncReviewItems, setWearableSyncReviewItems] = useState<WearableSyncIssue[]>([]);
   const storageBlocked = useRef(false);
+
+  useEffect(() => {
+    if (ready) recordStartupReady(performanceNow() - startupStartedAtRef.current);
+  }, [ready]);
 
   useEffect(() => {
     let active = true;
@@ -1029,7 +1040,10 @@ export function SquadProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!ready || storageBlocked.current) return;
     pendingSnapshotRef.current = data;
-    if (persistenceTimerRef.current) clearTimeout(persistenceTimerRef.current);
+    if (persistenceTimerRef.current) {
+      recordCoalescedPersistenceUpdate();
+      clearTimeout(persistenceTimerRef.current);
+    }
     persistenceTimerRef.current = setTimeout(() => {
       persistenceTimerRef.current = null;
       flushPendingSnapshotRef.current();
@@ -3888,11 +3902,23 @@ export function SquadProvider({ children }: { children: ReactNode }) {
         !wearableSyncReviewReady ||
         wearablePollInFlightRef.current
       ) return;
+      const pollStartedAt = performanceNow();
+      let queueSize = 0;
+      let oldestEventAgeMs = 0;
+      let failed = false;
       wearablePollInFlightRef.current = true;
       try {
         const raw = await bridge.getPendingEvents!();
         if (cancelled || wearableSyncPaused) return;
         const parsedInbox = parseWearableInboxPayload(raw);
+        queueSize = parsedInbox.events.length;
+        const oldestEventAt = parsedInbox.events.reduce(
+          (oldest, event) => Math.min(oldest, Date.parse(event.recordedAt)),
+          Number.POSITIVE_INFINITY,
+        );
+        oldestEventAgeMs = Number.isFinite(oldestEventAt)
+          ? Math.max(0, Date.now() - oldestEventAt)
+          : 0;
         const reviewItems = [
           ...parsedInbox.issues.map((issue) => ({ ...issue, canImport: false })),
           ...parsedInbox.events.map((event): WearableSyncIssue => {
@@ -4035,6 +4061,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
           JSON.stringify(previous) === JSON.stringify(nextIssues) ? previous : nextIssues,
         );
       } catch (error) {
+        failed = true;
         const issue: WearableSyncIssue = {
           key: 'inbox-read-error',
           eventId: null,
@@ -4052,6 +4079,12 @@ export function SquadProvider({ children }: { children: ReactNode }) {
         );
       } finally {
         wearablePollInFlightRef.current = false;
+        recordWearablePoll({
+          durationMs: performanceNow() - pollStartedAt,
+          queueSize,
+          oldestEventAgeMs,
+          failed,
+        });
       }
     };
 

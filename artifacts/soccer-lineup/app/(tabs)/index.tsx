@@ -17,6 +17,7 @@ import { AppPressable as Pressable, AppText as Text } from '@/components/AppCont
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { usePitchColors as useColors } from '@/hooks/usePitchColors';
 import { useSquadSelection } from '@/store/SquadContext';
+import { usePerformanceScreenCommit } from '@/data/performanceDiagnostics';
 import {
   FORMATIONS,
   autoFillLineup,
@@ -81,6 +82,7 @@ function displayName(player: Player) {
 }
 
 export default function LineupScreen() {
+  usePerformanceScreenCommit('Lineup');
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const { width: windowWidth, height: windowHeight } = useWindowDimensions();

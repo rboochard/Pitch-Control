@@ -40,7 +40,7 @@ import {
 } from '@/components/TopMenuRow';
 import { ExpandedMenuContent } from '@/components/ExpandedMenuContent';
 import { RosterDisclosureHeader } from '@/components/RosterDisclosureHeader';
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import DataTransferScreen from '../data-transfer';
 import { RestartRuleSettings } from '@/components/RestartRuleSettings';
 import { WearLayoutEditor } from '@/components/WearLayoutEditor';
@@ -740,6 +740,23 @@ export default function SettingsScreen() {
           }
         }}
       >
+        <View style={[styles.diagnosticsLink, { backgroundColor: colors.card, borderColor: colors.border }]}>
+          <View style={styles.diagnosticsLinkCopy}>
+            <Text style={[styles.settingTitle, { color: colors.foreground }]}>Performance diagnostics</Text>
+            <Text style={[styles.description, { color: colors.mutedForeground }]}>
+              View local startup, save, screen, and watch-sync measurements.
+            </Text>
+          </View>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Open performance diagnostics"
+            onPress={() => router.push('/diagnostics')}
+            style={[styles.profileButton, { backgroundColor: colors.secondary, borderColor: colors.border }]}
+            testID="open-performance-diagnostics"
+          >
+            <Text style={[styles.profileButtonText, { color: colors.secondaryForeground }]}>Open</Text>
+          </Pressable>
+        </View>
         <DataTransferScreen embedded />
         </View>
       </ExpandedMenuContent>
@@ -1223,6 +1240,8 @@ const styles = StyleSheet.create({
   helpButton: { width: 24, height: 24, alignItems: 'center', justifyContent: 'center' },
   profileActions: { flexDirection: 'row', flexWrap: 'wrap', gap: 7 },
   profileButton: { minHeight: TOP_MENU_CONTROL_MIN_HEIGHT, paddingHorizontal: 13, justifyContent: 'center', alignItems: 'center', borderWidth: 1, borderRadius: TOP_MENU_CONTROL_RADIUS },
+  diagnosticsLink: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderWidth: 1, borderRadius: 12 },
+  diagnosticsLinkCopy: { flex: 1, minWidth: 0, gap: 4 },
   profileButtonText: { fontSize: TEXT_SIZE.button, fontWeight: TEXT_WEIGHT.bold },
   remoteProfile: { gap: 6 },
   ageProfiles: { gap: 6 },

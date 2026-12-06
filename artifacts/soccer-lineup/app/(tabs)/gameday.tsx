@@ -53,6 +53,7 @@ import {
 import { getFieldKitOptions, getKitForChoice, type KitChoice } from '@/data/kit';
 import { FORMATIONS, formationDisplayName } from '@/data/squad';
 import { getMatchTeamStats } from '@/data/playerStats';
+import { usePerformanceScreenCommit } from '@/data/performanceDiagnostics';
 import {
   getAvailableMatchPlayers,
   getMatchElapsedSeconds,
@@ -290,6 +291,7 @@ const MatchClockText = React.memo(function MatchClockText({
 });
 
 export default function GameDayScreen() {
+  usePerformanceScreenCommit('Game Day');
   const colors = useColors();
   const { width: viewportWidth, height: viewportHeight } = useWindowDimensions();
   const wideWorkspace = isWideWorkspace(viewportWidth, viewportHeight);

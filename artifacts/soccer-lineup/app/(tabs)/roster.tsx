@@ -48,6 +48,7 @@ import { useSquadSelection, useSquadButtonSpacing, useSquadInterfaceScale } from
 import { getRatingColor, getRatingBadgeColor, getRosterDarkRatingColor, ratingScale } from '@/constants/ratingScale';
 import { ROSTER_RATING_GROUPS, rosterPlayerName, type RosterDisplay } from '@/data/rosterDisplay';
 import { getPlayerStatsSeasonId } from '@/data/playerStats';
+import { usePerformanceScreenCommit } from '@/data/performanceDiagnostics';
 import {
   RATING_ATTRIBUTES,
   CATEGORY_LABELS,
@@ -66,6 +67,7 @@ function getDisplayName(player: Player) {
 }
 
 export default function RosterScreen() {
+  usePerformanceScreenCommit('Roster');
   const colors = useColors();
   const { width: viewportWidth, height: viewportHeight } = useWindowDimensions();
   const wideWorkspace = isWideWorkspace(viewportWidth, viewportHeight);

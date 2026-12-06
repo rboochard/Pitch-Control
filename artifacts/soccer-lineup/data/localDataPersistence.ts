@@ -2,6 +2,14 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Crypto from 'expo-crypto';
 import { Platform } from 'react-native';
 import { decryptLocalData, encryptLocalData } from './localDataEncryption';
+import {
+  performanceNow,
+  recordPersistenceFailure,
+  recordPersistenceMeasurement,
+  recordStartupFailure,
+  recordStartupMeasurement,
+  utf8ByteLength,
+} from './performanceDiagnostics';
 
 const LEGACY_STORAGE_KEY = 'soccer-lineup.local-data.v1';
 const MANIFEST_STORAGE_KEY = 'soccer-lineup.local-data.v2.manifest';
@@ -40,6 +48,14 @@ type SliceCache = {
 type PersistenceCache = {
   manifest: StorageManifest;
   slices: Map<string, SliceCache>;
+};
+type PersistStats = {
+  bytesWritten: number;
+  serializationMs: number;
+  encryptionMs: number;
+  storageWriteMs: number;
+  slicesWritten: number;
+  slicesSkipped: number;
 };
 
 let persistenceCache: PersistenceCache | null = null;
@@ -133,14 +149,24 @@ async function putSlice(
   revision: string,
   writes: Array<[string, string]>,
   nextCache: Map<string, SliceCache>,
+  stats: PersistStats,
 ) {
   const previous = persistenceCache?.slices.get(name);
   if (previous && sameReferences(previous.refs, refs)) {
+    stats.slicesSkipped += 1;
     nextCache.set(name, previous);
     return previous.key;
   }
   const key = `${STORAGE_PREFIX}${revision}.${name}`;
-  writes.push([key, await encryptLocalData(JSON.stringify(value), key)]);
+  const serializationStartedAt = performanceNow();
+  const plaintext = JSON.stringify(value);
+  stats.serializationMs += performanceNow() - serializationStartedAt;
+  const encryptionStartedAt = performanceNow();
+  const encrypted = await encryptLocalData(plaintext, key);
+  stats.encryptionMs += performanceNow() - encryptionStartedAt;
+  stats.bytesWritten += utf8ByteLength(encrypted);
+  stats.slicesWritten += 1;
+  writes.push([key, encrypted]);
   nextCache.set(name, { refs, key });
   return key;
 }
@@ -172,10 +198,15 @@ function installCache(data: DataRecord, manifest: StorageManifest, teams: TeamRe
   persistenceCache = { manifest, slices };
 }
 
-export async function loadLocalDataSnapshot(): Promise<DataRecord | null> {
+async function readLocalDataSnapshot(): Promise<{
+  data: DataRecord;
+  storedBytes: number;
+} | null> {
   if (Platform.OS === 'web') {
     const raw = await AsyncStorage.getItem(LEGACY_STORAGE_KEY);
-    return raw ? parseJsonObject(await decryptLocalData(raw), 'team data') : null;
+    return raw
+      ? { data: parseJsonObject(await decryptLocalData(raw), 'team data'), storedBytes: utf8ByteLength(raw) }
+      : null;
   }
 
   const rawManifest = await AsyncStorage.getItem(MANIFEST_STORAGE_KEY);
@@ -218,6 +249,8 @@ export async function loadLocalDataSnapshot(): Promise<DataRecord | null> {
     }
     const sliceKeys = requiredSliceNames.map((name) => manifest.slices[name]);
     const storedSlices = new Map(await AsyncStorage.multiGet(sliceKeys));
+    const storedBytes = utf8ByteLength(rawManifest) + [...storedSlices.values()]
+      .reduce((sum, value) => sum + (value ? utf8ByteLength(value) : 0), 0);
     const readSlice = async (name: string, label: string) => {
       const raw = storedSlices.get(manifest.slices[name]);
       if (!raw) throw new Error(`Saved ${label} is missing.`);
@@ -241,20 +274,46 @@ export async function loadLocalDataSnapshot(): Promise<DataRecord | null> {
       savedTeams: teams,
     };
     installCache(data, manifest, teams);
-    return data;
+    return { data, storedBytes };
   }
 
   const legacyRaw = await AsyncStorage.getItem(LEGACY_STORAGE_KEY);
   if (!legacyRaw) return null;
-  return parseJsonObject(await decryptLocalData(legacyRaw), 'team data');
+  return {
+    data: parseJsonObject(await decryptLocalData(legacyRaw), 'team data'),
+    storedBytes: utf8ByteLength(legacyRaw),
+  };
 }
 
-export async function persistLocalDataSnapshot(data: DataRecord) {
-  if (Platform.OS === 'web') {
-    await AsyncStorage.setItem(
-      LEGACY_STORAGE_KEY,
-      await encryptLocalData(JSON.stringify(data)),
+export async function loadLocalDataSnapshot(): Promise<DataRecord | null> {
+  const startedAt = performanceNow();
+  try {
+    const result = await readLocalDataSnapshot();
+    recordStartupMeasurement(
+      result?.data ?? null,
+      performanceNow() - startedAt,
+      result?.storedBytes ?? 0,
     );
+    return result?.data ?? null;
+  } catch (error) {
+    recordStartupFailure();
+    throw error;
+  }
+}
+
+async function writeLocalDataSnapshot(data: DataRecord, stats: PersistStats) {
+  if (Platform.OS === 'web') {
+    const serializationStartedAt = performanceNow();
+    const plaintext = JSON.stringify(data);
+    stats.serializationMs = performanceNow() - serializationStartedAt;
+    const encryptionStartedAt = performanceNow();
+    const encrypted = await encryptLocalData(plaintext);
+    stats.encryptionMs = performanceNow() - encryptionStartedAt;
+    stats.bytesWritten = utf8ByteLength(encrypted);
+    stats.slicesWritten = 1;
+    const storageWriteStartedAt = performanceNow();
+    await AsyncStorage.setItem(LEGACY_STORAGE_KEY, encrypted);
+    stats.storageWriteMs = performanceNow() - storageWriteStartedAt;
     return;
   }
 
@@ -275,6 +334,7 @@ export async function persistLocalDataSnapshot(data: DataRecord) {
     revision,
     writes,
     nextCache,
+    stats,
   );
   slices['active-core'] = await putSlice(
     'active-core',
@@ -283,6 +343,7 @@ export async function persistLocalDataSnapshot(data: DataRecord) {
     revision,
     writes,
     nextCache,
+    stats,
   );
   slices['active-history'] = await putSlice(
     'active-history',
@@ -291,6 +352,7 @@ export async function persistLocalDataSnapshot(data: DataRecord) {
     revision,
     writes,
     nextCache,
+    stats,
   );
 
   const manifestTeams: StorageManifest['teams'] = [];
@@ -304,6 +366,7 @@ export async function persistLocalDataSnapshot(data: DataRecord) {
       revision,
       writes,
       nextCache,
+      stats,
     );
     slices[`team-${hash}-history`] = await putSlice(
       `team-${hash}-history`,
@@ -312,16 +375,26 @@ export async function persistLocalDataSnapshot(data: DataRecord) {
       revision,
       writes,
       nextCache,
+      stats,
     );
   }
 
   const previousManifest = persistenceCache?.manifest;
   const manifest: StorageManifest = { version: 2, slices, teams: manifestTeams };
+  if (writes.length === 0 && previousManifest) {
+    persistenceCache = { manifest: previousManifest, slices: nextCache };
+    return;
+  }
+  const manifestSerializationStartedAt = performanceNow();
+  const manifestJson = JSON.stringify(manifest);
+  stats.serializationMs += performanceNow() - manifestSerializationStartedAt;
+  const manifestEncryptionStartedAt = performanceNow();
+  const encryptedManifest = await encryptLocalData(manifestJson, MANIFEST_STORAGE_KEY);
+  stats.encryptionMs += performanceNow() - manifestEncryptionStartedAt;
+  stats.bytesWritten += utf8ByteLength(encryptedManifest);
+  const storageWriteStartedAt = performanceNow();
   if (writes.length) await AsyncStorage.multiSet(writes);
-  await AsyncStorage.setItem(
-    MANIFEST_STORAGE_KEY,
-    await encryptLocalData(JSON.stringify(manifest), MANIFEST_STORAGE_KEY),
-  );
+  await AsyncStorage.setItem(MANIFEST_STORAGE_KEY, encryptedManifest);
   persistenceCache = { manifest, slices: nextCache };
 
   const retainedKeys = new Set(Object.values(slices));
@@ -339,5 +412,33 @@ export async function persistLocalDataSnapshot(data: DataRecord) {
     await AsyncStorage.removeItem(LEGACY_STORAGE_KEY);
   } catch {
     // Legacy cleanup is safe to retry; the v2 manifest is already committed.
+  }
+  stats.storageWriteMs = performanceNow() - storageWriteStartedAt;
+}
+
+export async function persistLocalDataSnapshot(data: DataRecord) {
+  const startedAt = performanceNow();
+  const stats: PersistStats = {
+    bytesWritten: 0,
+    serializationMs: 0,
+    encryptionMs: 0,
+    storageWriteMs: 0,
+    slicesWritten: 0,
+    slicesSkipped: 0,
+  };
+  try {
+    await writeLocalDataSnapshot(data, stats);
+    recordPersistenceMeasurement({
+      durationMs: performanceNow() - startedAt,
+      bytesWritten: stats.bytesWritten,
+      serializationMs: stats.serializationMs,
+      encryptionMs: stats.encryptionMs,
+      storageWriteMs: stats.storageWriteMs,
+      slicesWritten: stats.slicesWritten,
+      slicesSkipped: stats.slicesSkipped,
+    });
+  } catch (error) {
+    recordPersistenceFailure();
+    throw error;
   }
 }

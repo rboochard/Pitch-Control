@@ -5,6 +5,7 @@
 - [Typography hierarchy](typography-hierarchy.md) — use 12px for compact controls and metadata, 14px for choices and compact card titles, and 18px for major section headings.
 - [Expo web capability gaps](expo-web-capabilities.md) — native Alert and appearance overrides need explicit handling in the browser preview.
 - [Supported platforms](supported-platforms.md) — Android is priority and core workflows must run offline; keep Chrome support and optional network features nonessential.
+- [Diagnostics privacy](performance-diagnostics.md) — keep performance measurements local and aggregate; never add automatic telemetry or player-level diagnostics.
 - [Attribute recommendations](attribute-recommendations.md) — practice trends may suggest coach-approved rating changes; position and formation advice stays advisory.
 - [Player editor density](editor-density.md) — compact positions, collapsible summaries, bold headings, and category-average navigation preserve readable evaluation controls.
 - [Expo ref interoperability](expo-ref-interop.md) — callback adapters avoid incompatible React ref cleanup types across dependency boundaries.
