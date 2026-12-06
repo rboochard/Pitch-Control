@@ -1385,6 +1385,15 @@ export default function GameDayScreen() {
   const captainSummary = selectedCaptainIds.map(captainNameForId).join(' · ');
   const topInset = screenHeaderTopPadding(insets.top);
   const bottomInset = getScreenContentBottomPadding(Platform.OS === 'web', insets.bottom);
+  const matchSheetMaxHeight = Math.max(
+    0,
+    Math.min(
+      viewportHeight * 0.9,
+      viewportHeight - insets.top - insets.bottom - 24,
+    ),
+  );
+  // Reserve the sheet border/padding, title row, and gap above its scroll area.
+  const matchDetailsScrollMaxHeight = Math.max(0, matchSheetMaxHeight - 70);
   const formationOptions = FORMATIONS.filter((formation) => !formation.legacy);
   const goalBreakdown = useMemo(() => {
     const scorers = new Map<string, number>();
@@ -3775,7 +3784,17 @@ export default function GameDayScreen() {
             >
               <View style={styles.modalOverlay}>
                 <Pressable accessibilityLabel="Close match manager" onPress={() => { setManageMatchVisible(false); setIsAddingMatch(false); }} style={StyleSheet.absoluteFill} />
-                <View style={[styles.matchSheet, { backgroundColor: colors.background, borderColor: colors.border }]}>
+                <View
+                  testID="gameday-match-manager"
+                  style={[
+                    styles.matchSheet,
+                    {
+                      backgroundColor: colors.background,
+                      borderColor: colors.border,
+                      maxHeight: matchSheetMaxHeight,
+                    },
+                  ]}
+                >
                   <View style={styles.sheetHeader}>
                     <Text style={[styles.cardTitle, { color: colors.foreground }]}>{isAddingMatch ? 'Add Match' : 'Edit Match'}</Text>
                     <Pressable accessibilityLabel="Close match manager" onPress={() => { setManageMatchVisible(false); setIsAddingMatch(false); }} hitSlop={8}>
@@ -3784,8 +3803,12 @@ export default function GameDayScreen() {
                   </View>
                   <KeyboardAwareScrollViewCompat
                     keyboardShouldPersistTaps="handled"
-                    style={styles.manageMatchScroll}
+                    style={[
+                      styles.manageMatchScroll,
+                      { maxHeight: matchDetailsScrollMaxHeight },
+                    ]}
                     contentContainerStyle={styles.manageMatchContent}
+                    testID="gameday-match-manager-scroll"
                   >
                 <View style={[compactCardStyle(styles.card), { backgroundColor: colors.card, borderColor: colors.border }]}>
                   <Pressable
@@ -5271,7 +5294,7 @@ const styles = StyleSheet.create({
   requiredSetupText: { fontSize: TEXT_SIZE.caption, lineHeight: 16 },
   requiredSetupButton: { minHeight: 36, borderRadius: 9, paddingHorizontal: 8, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 2 },
   requiredSetupButtonText: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
-  preMatchReadinessCard: { width: '100%', padding: 10, gap: 9 },
+  preMatchReadinessCard: { width: '100%', borderWidth: 1, borderRadius: 18, padding: 10, gap: 9 },
   preMatchReadinessHeader: { minHeight: 28, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   preMatchReadinessTitleGroup: { minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 7 },
   preMatchReadinessTitle: { fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.bold },
@@ -5403,7 +5426,7 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     backgroundColor: MODAL_SCRIM_COLOR,
   },
-  matchSheet: { width: '100%', maxWidth: 480, maxHeight: '90%', borderWidth: 1, borderRadius: 22, paddingTop: 10, paddingHorizontal: 14, paddingBottom: 10 },
+  matchSheet: { width: '100%', maxWidth: 480, borderWidth: 1, borderRadius: 22, paddingTop: 10, paddingHorizontal: 14, paddingBottom: 10 },
   startingLineupPickerSheet: { maxWidth: 420 },
   quickChoiceOverlay: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 18, backgroundColor: MODAL_SCRIM_COLOR },
   quickChoiceCard: { width: '100%', maxWidth: 460, borderWidth: 1, borderRadius: 20, paddingTop: 10, paddingHorizontal: 14, paddingBottom: 16 },
@@ -5424,7 +5447,7 @@ const styles = StyleSheet.create({
   matchOption: { minHeight: 56, borderWidth: 1, borderRadius: 12, marginBottom: 8, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 10 },
   manageMatchButton: { minHeight: 44, borderWidth: 1, borderRadius: 12, marginTop: 10, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
   manageMatchText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold },
-  manageMatchScroll: { flexGrow: 0, maxHeight: '86%', marginTop: 6 },
+  manageMatchScroll: { flexGrow: 0, marginTop: 6 },
   manageMatchContent: { gap: 10, paddingBottom: 10 },
   card: { borderWidth: 1, borderRadius: 18, padding: CARD_SPACING.standard.padding, gap: CARD_SPACING.standard.gap },
   cardHeader: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 4 },

@@ -479,6 +479,30 @@ async function runBrowserTest(origin) {
     await clickTestId('gameday-pregame-kickoff');
     await waitForVisibleTestId('gameday-date', 'the kickoff item opens match details');
     await waitForVisibleTestId('gameday-time', 'the kickoff item expands the time field');
+    const shortMatchSheetBounds = await evaluate(`(() => {
+      const sheet = document.querySelector('[data-testid="gameday-match-manager"]');
+      const scroll = document.querySelector('[data-testid="gameday-match-manager-scroll"]');
+      const done = document.querySelector('[data-testid="gameday-match-details-done"]');
+      if (!sheet || !scroll || !done) return null;
+      scroll.scrollTop = scroll.scrollHeight;
+      const sheetRect = sheet.getBoundingClientRect();
+      const scrollRect = scroll.getBoundingClientRect();
+      const doneRect = done.getBoundingClientRect();
+      return {
+        sheetTop: sheetRect.top,
+        sheetBottom: sheetRect.bottom,
+        viewportHeight: window.innerHeight,
+        scrollBottom: scrollRect.bottom,
+        doneBottom: doneRect.bottom,
+        scrollHeight: scroll.scrollHeight,
+        clientHeight: scroll.clientHeight,
+      };
+    })()`);
+    assert.ok(shortMatchSheetBounds && shortMatchSheetBounds.sheetTop >= 0 &&
+      shortMatchSheetBounds.sheetBottom <= shortMatchSheetBounds.viewportHeight,
+    `the edit-match sheet stays inside the phone viewport: ${JSON.stringify(shortMatchSheetBounds)}`);
+    assert.ok(shortMatchSheetBounds.doneBottom <= shortMatchSheetBounds.scrollBottom + 1,
+      `the bottom edit action is reachable on a phone viewport: ${JSON.stringify(shortMatchSheetBounds)}`);
     await clickTestId('gameday-match-details-done');
     await waitForHiddenTestId('gameday-date', 'match details close after editing kickoff');
 
@@ -502,11 +526,48 @@ async function runBrowserTest(origin) {
     });
     await waitFor('the readiness panel reflows at wide width',
       `document.querySelector('[data-testid="gameday-pregame-readiness"]')?.getBoundingClientRect().width > 200`);
+    const readinessCardSurface = await evaluate(`(() => {
+      const card = document.querySelector('[data-testid="gameday-pregame-readiness"]');
+      const style = card ? getComputedStyle(card) : null;
+      return style ? { borderWidth: style.borderTopWidth, borderRadius: style.borderTopLeftRadius } : null;
+    })()`);
+    assert.equal(readinessCardSurface.borderWidth, '1px',
+      'the pregame readiness box uses the same visible outline as other cards');
+    assert.ok(parseFloat(readinessCardSurface.borderRadius) >= 16,
+      `the pregame readiness box uses the shared rounded-card shape: ${JSON.stringify(readinessCardSurface)}`);
     if (process.env.PC_PREGAME_READINESS_SCREENSHOT) {
       await evaluate(`document.querySelector('[data-testid="gameday-pregame-readiness"]')?.scrollIntoView({ block: 'center' })`);
       const screenshot = await cdp('Page.captureScreenshot', { format: 'jpeg', quality: 90 });
       fs.writeFileSync(process.env.PC_PREGAME_READINESS_SCREENSHOT, Buffer.from(screenshot.data, 'base64'));
     }
+    await clickTestId('gameday-pregame-kickoff');
+    await waitForVisibleTestId('gameday-date', 'the kickoff item opens match details at wide height');
+    const matchSheetBounds = await evaluate(`(() => {
+      const sheet = document.querySelector('[data-testid="gameday-match-manager"]');
+      const rect = sheet?.getBoundingClientRect();
+      return rect ? { top: rect.top, bottom: rect.bottom, viewportHeight: window.innerHeight } : null;
+    })()`);
+    assert.ok(matchSheetBounds && matchSheetBounds.top >= 0 &&
+      matchSheetBounds.bottom <= matchSheetBounds.viewportHeight,
+    `the edit-match sheet stays inside the short viewport: ${JSON.stringify(matchSheetBounds)}`);
+    const matchSheetScrollBounds = await evaluate(`(() => {
+      const scroll = document.querySelector('[data-testid="gameday-match-manager-scroll"]');
+      const done = document.querySelector('[data-testid="gameday-match-details-done"]');
+      if (!scroll || !done) return null;
+      scroll.scrollTop = scroll.scrollHeight;
+      const scrollRect = scroll.getBoundingClientRect();
+      const doneRect = done.getBoundingClientRect();
+      return {
+        scrollHeight: scroll.scrollHeight,
+        clientHeight: scroll.clientHeight,
+        scrollBottom: scrollRect.bottom,
+        doneBottom: doneRect.bottom,
+      };
+    })()`);
+    assert.ok(matchSheetScrollBounds &&
+      matchSheetScrollBounds.doneBottom <= matchSheetScrollBounds.scrollBottom + 1,
+    `the edit-match form scrolls through its bottom action: ${JSON.stringify(matchSheetScrollBounds)}`);
+    await clickTestId('gameday-match-details-done');
     await clickTestId('gameday-clock-action');
     await waitFor('the readiness panel leaves the screen after kickoff', `(() =>
       JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1')).matches
