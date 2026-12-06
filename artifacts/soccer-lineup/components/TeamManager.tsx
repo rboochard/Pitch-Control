@@ -25,6 +25,8 @@ import {
   compactVenueAddress,
   formatSeasonRosterPath,
   getTeamVenueAddress,
+  normalizeTeamWarmupPlan,
+  TEAM_WARMUP_CATEGORIES,
   type SeasonRosterInput,
   type TeamRecord,
 } from '@/data/organizations';
@@ -76,9 +78,58 @@ const FOOT_FIT_OPTIONS: { id: FootFitPreference; label: string; accessibilityLab
   { id: 'opposite-side', label: 'Opposite', accessibilityLabel: 'Opposite-side foot' },
   { id: 'neutral', label: 'No pref.', accessibilityLabel: 'No foot preference' },
 ];
-type TeamSettingsSection = 'kits' | 'venue' | 'match' | 'players';
+type TeamSettingsSection = 'kits' | 'venue' | 'match' | 'players' | 'warmups';
 type TeamDetailSection = 'kits';
 type TeamEntityMenu = 'club' | 'team' | 'season';
+
+function TeamWarmupCategoryInput({
+  teamId,
+  category,
+  activities,
+  onSave,
+}: {
+  teamId: string;
+  category: (typeof TEAM_WARMUP_CATEGORIES)[number];
+  activities: string[];
+  onSave: (teamId: string, category: (typeof TEAM_WARMUP_CATEGORIES)[number]['id'], text: string) => void;
+}) {
+  const colors = useColors();
+  const [draft, setDraft] = useState(activities.join('\n'));
+  return (
+    <View style={styles.warmupCategory}>
+      <Text style={[styles.warmupCategoryLabel, { color: colors.foreground }]}>
+        {category.label}
+      </Text>
+      <TextInput
+        accessibilityLabel={`Default ${category.label.toLowerCase()}, one activity per line`}
+        value={draft}
+        multiline
+        numberOfLines={3}
+        maxLength={2000}
+        onChangeText={setDraft}
+        onBlur={() => onSave(teamId, category.id, draft)}
+        placeholder="One activity per line"
+        placeholderTextColor={colors.mutedForeground}
+        selectTextOnFocus={false}
+        style={[
+          styles.warmupInput,
+          {
+            backgroundColor: colors.secondary,
+            borderColor: colors.border,
+            color: colors.foreground,
+          },
+        ]}
+        testID={`team-warmup-${category.id}`}
+      />
+    </View>
+  );
+}
+
+function warmupPlanSummary(team: TeamRecord | undefined): string {
+  const plan = normalizeTeamWarmupPlan(team?.warmupPlan);
+  const count = TEAM_WARMUP_CATEGORIES.reduce((total, category) => total + plan[category.id].length, 0);
+  return count ? `${count} warm-up ${count === 1 ? 'activity' : 'activities'}` : 'No defaults saved';
+}
 
 export function TeamManager({
   rosterModalMode,
@@ -112,6 +163,7 @@ export function TeamManager({
     setTeamRatingsEnabled,
     setTeamFootFitPreferences,
     setTeamHalfLengthMinutes,
+    setTeamWarmupPlan,
   } = useSquad();
   const [agePickerOpen, setAgePickerOpen] = useState(false);
   const [editingRosterId, setEditingRosterId] = useState<string | null>(null);
@@ -131,6 +183,13 @@ export function TeamManager({
     if (next !== 'team') setOpenTeamDetailSections(new Set());
   };
   useEffect(() => {
+    if (routeParams.openSetup === 'warmups') {
+      setOpenEntityMenu('team');
+      setLastSelectedEntityMenu('team');
+      setOpenSettingsSections((current) => new Set([...current, 'warmups']));
+      router.setParams({ openSetup: undefined });
+      return;
+    }
     if (routeParams.openSetup !== 'season' && routeParams.openSetup !== 'team') return;
     if (routeParams.openSetup === 'team') setRosterModalMode('create');
     if (routeParams.openSetup === 'season' && activeTeamId) {
@@ -306,6 +365,37 @@ export function TeamManager({
       testID={`team-settings-section-${section}`}
     />
   );
+  const renderWarmupSettings = (team: TeamRecord | undefined) => {
+    if (!team) return null;
+    const plan = normalizeTeamWarmupPlan(team.warmupPlan);
+    const activityCount = TEAM_WARMUP_CATEGORIES.reduce(
+      (total, category) => total + plan[category.id].length,
+      0,
+    );
+    return (
+      <View style={styles.warmupEditor} testID="team-warmup-editor">
+        <Text style={[styles.hint, { color: colors.mutedForeground }]}>
+          Set the team’s usual pregame routine. Enter one activity per line; changes save when you leave a field.
+        </Text>
+        {TEAM_WARMUP_CATEGORIES.map((category) => (
+          <TeamWarmupCategoryInput
+            key={`${team.id}:${category.id}:${plan[category.id].join('\n')}`}
+            teamId={team.id}
+            category={category}
+            activities={plan[category.id]}
+            onSave={(teamId, categoryId, text) => {
+              const nextPlan = normalizeTeamWarmupPlan(team.warmupPlan);
+              nextPlan[categoryId] = text.split(/\r?\n/).map((activity) => activity.trim());
+              setTeamWarmupPlan(teamId, nextPlan);
+            }}
+          />
+        ))}
+        <Text style={[styles.hint, { color: colors.mutedForeground }]} testID="team-warmup-count">
+          {activityCount ? `${activityCount} default ${activityCount === 1 ? 'activity' : 'activities'}` : 'No defaults saved yet'}
+        </Text>
+      </View>
+    );
+  };
   const agePickerPalette = nestedSubmenuTogglePalette(colors, agePickerOpen);
   const helpText = help === 'age' && selectedAgeProfile
     ? `${selectedAgeProfile.description} This profile applies only to this season roster.`
@@ -893,6 +983,19 @@ export function TeamManager({
                     ))}
                   </View> : null}
                 </View> : null}
+              </View>
+              <InsetDivider testID="team-settings-divider-warmups" />
+              <View style={styles.settingsGroup} testID="team-settings-group-warmups">
+                {settingsSectionHeader(
+                  'warmups',
+                  'Pregame warmups',
+                  warmupPlanSummary(activeSquad),
+                )}
+                {openSettingsSections.has('warmups') ? (
+                  <View style={styles.settingsGroupContent}>
+                    {renderWarmupSettings(activeSquad)}
+                  </View>
+                ) : null}
               </View>
           </View>
         </View>
@@ -1526,6 +1629,19 @@ export function TeamManager({
         </View> : null}
               </View> : null}
             </View>
+            <InsetDivider testID="team-settings-divider-warmups" />
+            <View style={styles.settingsGroup} testID="team-settings-group-warmups">
+              {settingsSectionHeader(
+                'warmups',
+                'Pregame warmups',
+                warmupPlanSummary(activeSquad),
+              )}
+              {openSettingsSections.has('warmups') ? (
+                <View style={styles.settingsGroupContent}>
+                  {renderWarmupSettings(activeSquad)}
+                </View>
+              ) : null}
+            </View>
         </View>
       ) : null}
       {mode === 'settings' && !activeRoster ? (
@@ -1727,6 +1843,10 @@ const styles = StyleSheet.create({
   settingsGroup: { width: '100%', gap: 6 },
   settingsGroupContent: { width: '100%', gap: 8 },
   settingSection: { width: '100%', gap: 8 },
+  warmupEditor: { width: '100%', gap: 10 },
+  warmupCategory: { width: '100%', gap: 5 },
+  warmupCategoryLabel: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },
+  warmupInput: { minHeight: 76, borderWidth: 1, borderRadius: 11, paddingHorizontal: 10, paddingVertical: 8, fontSize: TEXT_SIZE.body, lineHeight: 20, textAlignVertical: 'top' },
   teamKitPreview: { flexDirection: 'row', alignItems: 'center', gap: 1, flexShrink: 1 },
   teamKitPreviewMore: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.semibold, marginHorizontal: 2 },
   menuButtonDisabled: { opacity: 0.45 },

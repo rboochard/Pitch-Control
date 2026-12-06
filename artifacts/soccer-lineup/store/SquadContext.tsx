@@ -118,6 +118,7 @@ import {
   normalizeClubContactEmail,
   normalizeOpponents,
   normalizeOrganizationData,
+  normalizeTeamWarmupPlan,
   normalizeUsPhoneNumber,
   normalizeTeamAbbreviation,
   seasonNameForStartDate,
@@ -127,6 +128,7 @@ import {
   type SeasonRecord,
   type SeasonRosterInput,
   type TeamRecord,
+  type TeamWarmupPlan,
 } from '@/data/organizations';
 import {
   DEFAULT_APP_BUTTON_SPACING,
@@ -308,6 +310,7 @@ interface SquadContextValue extends SquadData {
   setTeamRatingsEnabled: (teamId: string, enabled: boolean) => void;
   setTeamFootFitPreferences: (teamId: string, preferences: FootFitPreferences) => void;
   setTeamHalfLengthMinutes: (teamId: string, minutes: number | null) => void;
+  setTeamWarmupPlan: (teamId: string, warmupPlan: TeamWarmupPlan) => void;
   setTeamHomeVenue: (teamId: string, address: string, mapsUrl: string) => string | null;
   saveOpponent: (input: OpponentInput) => { opponent: OpponentRecord | null; error: string | null };
   loadTeam: (teamId: string) => void;
@@ -1303,6 +1306,16 @@ export function SquadProvider({ children }: { children: ReactNode }) {
         : team),
     }));
   };
+  const setTeamWarmupPlan = (teamId: string, warmupPlan: TeamWarmupPlan) => {
+    beginEdit();
+    const normalizedWarmupPlan = normalizeTeamWarmupPlan(warmupPlan);
+    setData((previous) => ({
+      ...previous,
+      teams: previous.teams.map((team) => team.id === teamId
+        ? { ...team, warmupPlan: normalizedWarmupPlan }
+        : team),
+    }));
+  };
   const setTeamHomeVenue = (teamId: string, address: string, mapsUrl: string): string | null => {
     const normalizedMapsUrl = normalizeGoogleMapsUrl(mapsUrl);
     if (mapsUrl.trim() && !normalizedMapsUrl) {
@@ -1621,6 +1634,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
         coachPhone: normalizeUsPhoneNumber(input.teamCoachPhone ?? currentTeam?.coachPhone ?? ''),
         coachEmail: normalizeClubContactEmail(input.teamCoachEmail ?? currentTeam?.coachEmail ?? ''),
         halfLengthMinutes: currentTeam?.halfLengthMinutes ?? null,
+        warmupPlan: normalizeTeamWarmupPlan(currentTeam?.warmupPlan),
       };
       const teams = currentTeam
         ? previous.teams.map((item) => item.id === teamId ? team : item)
@@ -4185,6 +4199,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
       setTeamRatingsEnabled,
       setTeamFootFitPreferences,
       setTeamHalfLengthMinutes,
+      setTeamWarmupPlan,
       setTeamHomeVenue,
       saveOpponent,
       loadTeam,

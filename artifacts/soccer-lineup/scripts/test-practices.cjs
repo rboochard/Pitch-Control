@@ -39,6 +39,7 @@ const {
   mergePracticeSessions,
   normalizePracticeSessions,
 } = loadTypeScript('data/practices.ts');
+const { normalizeOrganizationData } = loadTypeScript('data/organizations.ts');
 const clubDemoArchive = require('../test-data/pitch-control-club-demo.json');
 const {
   createBackupTransferFile,
@@ -195,6 +196,53 @@ assert.equal(
   2,
   'standalone practice files preserve player skill progress',
 );
+
+const warmupPlan = {
+  calisthenics: ['Jogging', 'High knees'],
+  stretches: ['Dynamic leg swings'],
+  warmupDrills: ['Passing gates', '1v1 channel'],
+};
+const warmupOrganization = normalizeOrganizationData({
+  clubs: [{ id: 'warmup-club', name: 'Warmup Club', abbreviation: 'WUC' }],
+  teams: [{
+    id: 'warmup-team',
+    clubId: 'warmup-club',
+    name: 'Warmup Team',
+    abbreviation: 'WUT',
+    warmupPlan: {
+      ...warmupPlan,
+      calisthenics: ['Jogging', ' jogging ', '', 42],
+      warmupDrills: ['Passing gates', '1v1 channel', 'passing gates'],
+    },
+  }],
+  seasons: [],
+}, []);
+assert.deepEqual(
+  JSON.parse(JSON.stringify(warmupOrganization.teams[0].warmupPlan)),
+  { ...warmupPlan, calisthenics: ['Jogging'], warmupDrills: ['Passing gates', '1v1 channel'] },
+  'team warmups normalize bounded text, discard blanks, and deduplicate without losing their categories',
+);
+const legacyWarmupOrganization = normalizeOrganizationData({
+  clubs: [{ id: 'warmup-club', name: 'Warmup Club', abbreviation: 'WUC' }],
+  teams: [{ id: 'legacy-warmup-team', clubId: 'warmup-club', name: 'Legacy Team' }],
+  seasons: [],
+}, []);
+assert.deepEqual(
+  JSON.parse(JSON.stringify(legacyWarmupOrganization.teams[0].warmupPlan)),
+  { calisthenics: [], stretches: [], warmupDrills: [] },
+  'older team records safely migrate with no default warmups',
+);
+const warmupSeasonArchive = parseSeasonsTransferFile(createSeasonsTransferFile({
+  clubs: warmupOrganization.clubs,
+  teams: warmupOrganization.teams,
+  seasons: [{ id: 'warmup-season', name: 'Fall 2026', startDate: '2026-08-01', endDate: '2026-11-30' }],
+  rosters: [{ id: 'warmup-roster', name: 'Warmup Team · Fall 2026' }],
+}));
+assert.deepEqual(
+  JSON.parse(JSON.stringify(warmupSeasonArchive.teams[0].warmupPlan)),
+  JSON.parse(JSON.stringify(warmupOrganization.teams[0].warmupPlan)),
+  'season exports include team warmup defaults',
+);
 assert.throws(
   () => parsePracticeTransferFile(JSON.stringify({
     format: 'pitch-control-practices',
@@ -209,11 +257,18 @@ assert.throws(
 const backup = parseBackupTransferFile(createBackupTransferFile({
   savedTeams: [rosterA, rosterB],
   practiceSessions: [firstSession],
+  clubs: warmupOrganization.clubs,
+  teams: warmupOrganization.teams,
 }));
 assert.equal(
   normalizePracticeSessions(backup.data.savedTeams[0].practiceSessions)[0].id,
   'practice-2026-11-18',
   'full backups preserve practice records in saved team snapshots',
+);
+assert.deepEqual(
+  JSON.parse(JSON.stringify(backup.data.teams[0].warmupPlan)),
+  JSON.parse(JSON.stringify(warmupOrganization.teams[0].warmupPlan)),
+  'full backups preserve team warmup defaults',
 );
 
 const transferScreen = fs.readFileSync(path.resolve(__dirname, '../app/data-transfer.tsx'), 'utf8');

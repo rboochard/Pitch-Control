@@ -41,7 +41,13 @@ import { InsetDivider } from '@/components/InsetDivider';
 import { RosterDisclosureHeader } from '@/components/RosterDisclosureHeader';
 import { TEXT_ROLE_FONT_FAMILY, TEXT_ROLE_SIZE, TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
 import { APP_ICON_REGISTRY } from '@/constants/iconRegistry';
-import { formatSeasonRosterPath, generateTeamAbbreviation, googleMapsUrlForVenue, type OpponentRecord } from '@/data/organizations';
+import {
+  formatSeasonRosterPath,
+  generateTeamAbbreviation,
+  googleMapsUrlForVenue,
+  TEAM_WARMUP_CATEGORIES,
+  type OpponentRecord,
+} from '@/data/organizations';
 import { lineupPlayerName } from '@/data/lineupDisplay';
 import {
   getScoreboardSides,
@@ -2525,6 +2531,13 @@ export default function GameDayScreen() {
     const kickoffDate = activeMatch.date ? formatIsoDate(activeMatch.date, dateFormat) : 'Date not set';
     const kickoffTime = activeMatch.time || 'Time not set';
     const kickoffSummary = `${kickoffDate}, ${kickoffTime}`;
+    const warmupSections = TEAM_WARMUP_CATEGORIES
+      .map((category) => ({
+        ...category,
+        activities: activeSquad?.warmupPlan?.[category.id] ?? [],
+      }))
+      .filter((category) => category.activities.length > 0);
+    const hasWarmups = warmupSections.length > 0;
     const lineupWarningTitle = startingLineupPreview.length > 0 && !hasStartingLineupSelection
       ? 'Starting lineup not applied'
       : startingLineupHasUnavailablePlayer
@@ -2698,6 +2711,55 @@ export default function GameDayScreen() {
               {formattedPeriodLength} min each
             </Text>
           </Pressable>
+        </View>
+        <View
+          style={[
+            styles.preMatchWarmups,
+            { backgroundColor: colors.secondary, borderColor: colors.border },
+          ]}
+          testID="gameday-pregame-warmups"
+        >
+          <View style={styles.preMatchWarmupsHeader}>
+            <View style={styles.preMatchReadinessTitleGroup}>
+              <Feather name="activity" size={15} color={colors.primary} />
+              <Text style={[styles.preMatchWarmupsTitle, { color: colors.foreground }]}>Warmups</Text>
+            </View>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Edit team warmup defaults"
+              onPress={() => router.push({ pathname: '/teams', params: { openSetup: 'warmups' } })}
+              style={styles.preMatchWarmupsEdit}
+              testID="gameday-edit-team-warmups"
+            >
+              <Text style={[styles.preMatchWarmupsEditText, { color: colors.primary }]}>Edit team defaults</Text>
+              <Feather name="chevron-right" size={14} color={colors.primary} />
+            </Pressable>
+          </View>
+          {hasWarmups ? (
+            <View style={styles.preMatchWarmupSections}>
+              {warmupSections.map((section) => (
+                <View key={section.id} style={styles.preMatchWarmupCategory} testID={`gameday-warmup-${section.id}`}>
+                  <Text style={[styles.preMatchWarmupCategoryLabel, { color: colors.mutedForeground }]}>
+                    {section.label}
+                  </Text>
+                  <View style={styles.preMatchWarmupActivities}>
+                    {section.activities.map((activity, index) => (
+                      <View key={`${section.id}-${index}`} style={styles.preMatchWarmupActivity}>
+                        <View style={[styles.preMatchWarmupBullet, { backgroundColor: colors.primary }]} />
+                        <Text style={[styles.preMatchWarmupActivityText, { color: colors.foreground }]}>
+                          {activity}
+                        </Text>
+                      </View>
+                    ))}
+                  </View>
+                </View>
+              ))}
+            </View>
+          ) : (
+            <Text style={[styles.preMatchWarmupsEmpty, { color: colors.mutedForeground }]} testID="gameday-warmups-empty">
+              No defaults yet. Set the team’s calisthenics, stretches, and warm-up drills here.
+            </Text>
+          )}
         </View>
       </View>
     );
@@ -5306,6 +5368,19 @@ const styles = StyleSheet.create({
   preMatchReadinessLabel: { flex: 1, minWidth: 0, fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.semibold },
   preMatchReadinessValue: { fontSize: TEXT_SIZE.small, lineHeight: 17, fontWeight: TEXT_WEIGHT.bold },
   preMatchReadinessMeta: { fontSize: TEXT_SIZE.caption, lineHeight: 14 },
+  preMatchWarmups: { width: '100%', borderWidth: 1, borderRadius: 11, padding: 9, gap: 8 },
+  preMatchWarmupsHeader: { minHeight: 26, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  preMatchWarmupsTitle: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold },
+  preMatchWarmupsEdit: { minHeight: 30, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 2, paddingHorizontal: 4 },
+  preMatchWarmupsEditText: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.semibold },
+  preMatchWarmupSections: { gap: 7 },
+  preMatchWarmupCategory: { gap: 3 },
+  preMatchWarmupCategoryLabel: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
+  preMatchWarmupActivities: { gap: 3 },
+  preMatchWarmupActivity: { flexDirection: 'row', alignItems: 'flex-start', gap: 7 },
+  preMatchWarmupBullet: { width: 5, height: 5, borderRadius: 3, marginTop: 6 },
+  preMatchWarmupActivityText: { flex: 1, fontSize: TEXT_SIZE.small, lineHeight: 18 },
+  preMatchWarmupsEmpty: { fontSize: TEXT_SIZE.caption, lineHeight: 17 },
   matchMenuContentInset: { width: '100%', paddingVertical: 10, gap: 10 },
   matchMenuMatchOptions: { gap: 8 },
   matchMenuSummary: { flexDirection: 'row', alignItems: 'center', gap: 8 },

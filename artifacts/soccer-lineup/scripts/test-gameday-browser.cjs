@@ -457,6 +457,46 @@ async function runBrowserTest(origin) {
   await cdp('Emulation.setDeviceMetricsOverride', {
     width: 400, height: 720, deviceScaleFactor: 1, mobile: true,
   });
+  if (process.env.PC_PREGAME_READINESS_ONLY === '1') {
+    const teamId = 'warmup-browser-team';
+    const rosterId = 'warmup-browser-roster';
+    testData.clubs = [{ id: 'warmup-browser-club', name: 'Warmup Browser Club', abbreviation: 'WBC' }];
+    testData.teams = [{
+      id: teamId,
+      clubId: 'warmup-browser-club',
+      name: 'Warmup Browser Team',
+      abbreviation: 'WBT',
+      includeRatings: true,
+      preferOppositeFootForBacks: false,
+      footFitPreferences: {
+        backs: { left: 'neutral', right: 'neutral' },
+        wideMidfielders: { left: 'neutral', right: 'neutral' },
+        wingers: { left: 'neutral', right: 'neutral' },
+      },
+      homeVenueAddress: '',
+      homeVenueMapsUrl: '',
+      warmupPlan: {
+        calisthenics: ['Jogging', 'High knees'],
+        stretches: ['Dynamic leg swings'],
+        warmupDrills: ['Passing gates', '1v1 channel'],
+      },
+    }];
+    testData.seasons = [{
+      id: 'warmup-browser-season',
+      name: 'Fall 2026',
+      startDate: '2026-08-01',
+      endDate: '2026-11-30',
+    }];
+    testData.savedTeams = [{
+      ...testData,
+      id: rosterId,
+      name: 'Warmup Browser Team · Fall 2026',
+      clubId: 'warmup-browser-club',
+      teamId,
+      seasonId: 'warmup-browser-season',
+    }];
+    testData.activeTeamId = rosterId;
+  }
   await cdp('Page.addScriptToEvaluateOnNewDocument', {
     source: `localStorage.setItem('soccer-lineup.local-data.v1', ${JSON.stringify(JSON.stringify(testData))});`,
   });
@@ -471,10 +511,16 @@ async function runBrowserTest(origin) {
       kickoff: !!document.querySelector('[data-testid="gameday-pregame-kickoff"]'),
       format: !!document.querySelector('[data-testid="gameday-pregame-format"]'),
       goalkeeper: !!document.querySelector('[data-testid="gameday-pregame-goalkeeper"]'),
+      warmups: document.querySelector('[data-testid="gameday-pregame-warmups"]')?.innerText,
     }))()`);
     assert.match(initialReadiness.status, /Needs lineup/);
     assert.match(initialReadiness.warning, /Apply the current lineup or choose a saved lineup/);
     assert.ok(initialReadiness.kickoff && initialReadiness.format && initialReadiness.goalkeeper);
+    assert.match(initialReadiness.warmups, /Calisthenics[\s\S]*Jogging[\s\S]*Stretches[\s\S]*Dynamic leg swings[\s\S]*Warm-up drills[\s\S]*Passing gates/);
+    assert.ok(await evaluate(`!!document.querySelector('[data-testid="gameday-warmup-calisthenics"]') &&
+      !!document.querySelector('[data-testid="gameday-warmup-stretches"]') &&
+      !!document.querySelector('[data-testid="gameday-warmup-warmupDrills"]')`),
+    'the pregame card displays each configured warmup category');
 
     await clickTestId('gameday-pregame-kickoff');
     await waitForVisibleTestId('gameday-date', 'the kickoff item opens match details');
@@ -604,6 +650,28 @@ async function runBrowserTest(origin) {
         match.startingLineup.length === 2 &&
         match.lineupPlans.some((plan) => plan.timing === 'start') &&
         !!document.querySelector('[data-testid="gameday-pregame-readiness"]');
+    })()`);
+    await clickTestId('gameday-edit-team-warmups');
+    await waitFor('the pregame warmup action opens the team defaults editor',
+      `location.pathname === '/teams' &&
+      document.querySelector('[data-testid="team-settings-section-warmups"]')?.getAttribute('aria-expanded') === 'true' &&
+      !!document.querySelector('[data-testid="team-warmup-editor"]')`);
+    assert.deepEqual(await evaluate(`['calisthenics', 'stretches', 'warmupDrills'].map((category) =>
+      document.querySelector('[data-testid="team-warmup-' + category + '"]')?.value)`),
+    ['Jogging\nHigh knees', 'Dynamic leg swings', 'Passing gates\n1v1 channel'],
+    'the pregame shortcut opens the correct team’s saved warmup defaults');
+    await evaluate(`document.querySelector('[data-testid="team-warmup-stretches"]')?.focus()`);
+    await setInput('team-warmup-stretches', 'Dynamic leg swings\nWalking lunges');
+    await evaluate(`document.querySelector('[data-testid="team-warmup-stretches"]')?.blur()`);
+    console.log('Warmup save state:', await evaluate(`JSON.stringify({
+      input: document.querySelector('[data-testid="team-warmup-stretches"]')?.value,
+      saved: JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1')).teams
+        .find((team) => team.id === 'warmup-browser-team')?.warmupPlan,
+    })`));
+    await waitFor('edited warmup defaults save to the team', `(() => {
+      const data = JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1'));
+      return data.teams.find((team) => team.id === 'warmup-browser-team')
+        ?.warmupPlan.stretches.join('|') === 'Dynamic leg swings|Walking lunges';
     })()`);
     console.log('PASS: Game Day readiness states and setup shortcuts.');
     return;
@@ -4599,6 +4667,11 @@ async function runBrowserTest(origin) {
       coachName: 'Riley Coach',
       coachPhone: '555-010-3030',
       coachEmail: 'riley@example.org',
+      warmupPlan: {
+        calisthenics: ['Jogging', 'High knees'],
+        stretches: ['Dynamic leg swings'],
+        warmupDrills: ['Passing gates'],
+      },
     }, {
       id: 'stats-team-reserve',
       clubId: 'stats-club',
@@ -4841,9 +4914,10 @@ async function runBrowserTest(origin) {
     `location.pathname === '/teams' &&
     !!document.querySelector('[data-testid="team-settings"]') &&
     !!document.querySelector('[data-testid="team-settings-section-match"]') &&
-    !!document.querySelector('[data-testid="team-settings-section-players"]')`);
+    !!document.querySelector('[data-testid="team-settings-section-players"]') &&
+    !!document.querySelector('[data-testid="team-settings-section-warmups"]')`);
   assert.equal(await evaluate(`[
-    'match', 'players'
+    'match', 'players', 'warmups'
   ].every((section) => document.querySelector('[data-testid="team-settings-section-' + section + '"]')
     ?.getAttribute('aria-expanded') === 'false')`), true,
     'Match timing and Player evaluation start closed as peer dropdowns');
@@ -4857,6 +4931,22 @@ async function runBrowserTest(origin) {
   await waitFor('Team menu shows coach contact, kit, and venue details',
     `!!document.querySelector('[data-testid="team-coach-contact-section"]') &&
     !!document.querySelector('[data-testid="team-venue-card"]')`);
+  await clickTestId('team-settings-section-warmups');
+  await waitFor('team warmup defaults open for editing', `!!document.querySelector('[data-testid="team-warmup-editor"]')`);
+  assert.deepEqual(await evaluate(`['calisthenics', 'stretches', 'warmupDrills'].map((category) =>
+    document.querySelector('[data-testid="team-warmup-' + category + '"]')?.value)`),
+  ['Jogging\\nHigh knees', 'Dynamic leg swings', 'Passing gates'],
+  'team settings load the saved warmup categories');
+  await setInput('team-warmup-stretches', 'Dynamic leg swings\\nWalking lunges');
+  await evaluate(`document.querySelector('[data-testid="team-warmup-stretches"]')?.blur()`);
+  await waitFor('edited warmups persist on the team record', `(() => {
+    const data = JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1'));
+    return data.teams.find((team) => team.id === 'stats-team')
+      ?.warmupPlan.stretches.join('|') === 'Dynamic leg swings|Walking lunges';
+  })()`);
+  await clickTestId('team-settings-section-warmups');
+  await waitFor('team warmup defaults close after editing',
+    `document.querySelector('[data-testid="team-settings-section-warmups"]')?.getAttribute('aria-expanded') === 'false'`);
   if (process.env.PC_TEAMS_TOP_MENU_SCREENSHOT) {
     const image = await cdp('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true });
     fs.writeFileSync(process.env.PC_TEAMS_TOP_MENU_SCREENSHOT, Buffer.from(image.data, 'base64'));

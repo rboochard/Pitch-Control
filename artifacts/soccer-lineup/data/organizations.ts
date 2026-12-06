@@ -14,6 +14,45 @@ export interface ClubRecord {
   contactEmail?: string;
 }
 
+export type TeamWarmupCategory = 'calisthenics' | 'stretches' | 'warmupDrills';
+
+export interface TeamWarmupPlan {
+  calisthenics: string[];
+  stretches: string[];
+  warmupDrills: string[];
+}
+
+export const TEAM_WARMUP_CATEGORIES: {
+  id: TeamWarmupCategory;
+  label: string;
+}[] = [
+  { id: 'calisthenics', label: 'Calisthenics' },
+  { id: 'stretches', label: 'Stretches' },
+  { id: 'warmupDrills', label: 'Warm-up drills' },
+];
+
+export function normalizeTeamWarmupPlan(value: unknown): TeamWarmupPlan {
+  const record = value && typeof value === 'object' && !Array.isArray(value)
+    ? value as Partial<Record<TeamWarmupCategory, unknown>>
+    : {};
+  const normalizeActivities = (activities: unknown): string[] => {
+    if (!Array.isArray(activities)) return [];
+    const seen = new Set<string>();
+    return activities.slice(0, 20).flatMap((activity) => {
+      const name = cleanText(activity, 100);
+      const key = name.toLocaleLowerCase();
+      if (!name || seen.has(key)) return [];
+      seen.add(key);
+      return [name];
+    });
+  };
+  return {
+    calisthenics: normalizeActivities(record.calisthenics),
+    stretches: normalizeActivities(record.stretches),
+    warmupDrills: normalizeActivities(record.warmupDrills),
+  };
+}
+
 export interface TeamRecord {
   id: string;
   clubId: string;
@@ -29,6 +68,7 @@ export interface TeamRecord {
   coachEmail?: string;
   /** Per-half override; null/undefined uses the current age-group default. */
   halfLengthMinutes?: number | null;
+  warmupPlan: TeamWarmupPlan;
 }
 
 export interface OpponentRecord {
@@ -390,6 +430,7 @@ function normalizeTeams(value: unknown): TeamRecord[] {
         (raw.halfLengthMinutes as number) <= 60
         ? raw.halfLengthMinutes as number
         : null,
+      warmupPlan: normalizeTeamWarmupPlan(raw.warmupPlan),
     }];
   });
 }
@@ -463,6 +504,7 @@ export function normalizeOrganizationData(
           footFitPreferences: normalizeFootFitPreferences(null),
           homeVenueAddress: '',
           homeVenueMapsUrl: '',
+          warmupPlan: normalizeTeamWarmupPlan(null),
         });
         referencedTeamIds.add(teamId);
       }

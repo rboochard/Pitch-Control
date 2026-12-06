@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useLocalSearchParams } from 'expo-router';
-import { ActivityIndicator, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Platform, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SCREEN_STACK_GAP, ScreenContextRow, ScreenHeader, ScreenHeaderActionButton, ScreenHeaderContextGroup, screenHeaderTopPadding } from '@/components/ScreenHeader';
 import { CalendarShortcut } from '@/components/SettingsShortcut';
@@ -11,6 +11,7 @@ import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
 import { useColors } from '@/hooks/useColors';
 import { useSquadSelection } from '@/store/SquadContext';
 import { getScreenContentBottomPadding, MAX_SCREEN_CONTENT_WIDTH } from '@/constants/responsive';
+import { KeyboardAwareScrollViewCompat } from '@/components/KeyboardAwareScrollViewCompat';
 
 export default function TeamsScreen() {
   const colors = useColors();
@@ -21,7 +22,7 @@ export default function TeamsScreen() {
   const [rosterModalMode, setRosterModalMode] = useState<'create' | 'add-season' | 'edit-season' | 'edit-identity' | null>(null);
 
   return (
-    <ScrollView
+    <KeyboardAwareScrollViewCompat
       style={[
         styles.screen,
         {
@@ -37,6 +38,8 @@ export default function TeamsScreen() {
           paddingBottom: getScreenContentBottomPadding(Platform.OS === 'web', insets.bottom),
         },
       ]}
+      keyboardShouldPersistTaps="handled"
+      bottomOffset={24}
       showsVerticalScrollIndicator={false}
     >
       <ScreenHeaderContextGroup>
@@ -71,7 +74,7 @@ export default function TeamsScreen() {
           <Text style={[styles.loadingText, { color: colors.mutedForeground }]}>Loading teams…</Text>
         </View>
       )}
-    </ScrollView>
+    </KeyboardAwareScrollViewCompat>
   );
 }
 
