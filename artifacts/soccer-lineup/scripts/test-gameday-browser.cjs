@@ -570,10 +570,17 @@ async function runBrowserTest(origin) {
     { route: '/', buttons: ['lineup-control-formation', 'lineup-control-tactics', 'lineup-control-display'] },
     { route: '/stats', buttons: ['stats-menu-report', 'stats-menu-filters'] },
     { route: '/gameday', buttons: ['gameday-menu-lineup', 'gameday-menu-events', 'gameday-menu-display'] },
-    { route: '/settings', buttons: ['settings-category-theme', 'settings-category-layout', 'settings-category-match', 'settings-category-team', 'settings-category-data'] },
+    { route: '/settings', buttons: ['settings-category-theme', 'settings-category-layout', 'settings-category-match', 'settings-category-team', 'settings-category-data', 'settings-category-diagnostics'] },
   ]) {
     await cdp('Page.navigate', { url: `${origin}${page.route}` });
     await waitFor(`${page.route} toolbar`, `!!document.querySelector('[data-testid="${page.buttons[0]}"]')`);
+    if (page.route === '/settings') {
+      await clickTestId('settings-category-diagnostics');
+      await waitFor('Settings diagnostics category', `!!document.querySelector('[data-testid="diagnostics-startup"]')`);
+      assert.equal(await evaluate(`!!document.querySelector('[data-testid="settings-data-content"]')`), false,
+        'Diagnostics has a dedicated Settings category instead of appearing under Data');
+      await clickTestId('settings-category-theme');
+    }
     if (['/roster', '/', '/stats', '/gameday'].includes(page.route)) {
       const headerContextGap = await evaluate(`(() => {
         const header = document.querySelector('[data-testid="screen-header"]')?.getBoundingClientRect();

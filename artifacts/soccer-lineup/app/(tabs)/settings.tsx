@@ -45,6 +45,7 @@ import DataTransferScreen from '../data-transfer';
 import { RestartRuleSettings } from '@/components/RestartRuleSettings';
 import { WearLayoutEditor } from '@/components/WearLayoutEditor';
 import { InsetDivider } from '@/components/InsetDivider';
+import DiagnosticsScreen from '../diagnostics';
 
 const MAX_WEIGHT_PROFILE_BYTES = 1_000_000;
 
@@ -131,6 +132,7 @@ const SETTINGS_CATEGORIES = [
   { id: 'match', label: 'Match', icon: APP_ICON_REGISTRY.settingsCategories.match },
   { id: 'team', label: 'Team', icon: APP_ICON_REGISTRY.settingsCategories.team },
   { id: 'data', label: 'Data', icon: APP_ICON_REGISTRY.settingsCategories.data },
+  { id: 'diagnostics', label: 'Diagnostics', icon: APP_ICON_REGISTRY.settingsCategories.diagnostics },
 ] as const;
 type SettingsCategory = (typeof SETTINGS_CATEGORIES)[number]['id'];
 
@@ -249,7 +251,7 @@ export default function SettingsScreen() {
   const [profileBusy, setProfileBusy] = useState<'export' | 'import' | 'remote' | null>(null);
   const [profileNotice, setProfileNotice] = useState<{ kind: 'success' | 'error'; text: string } | null>(null);
   const [activeSettingsCategory, setActiveSettingsCategory] = useState<SettingsCategory | null>(
-    shouldExpandData ? 'data' : 'theme',
+    expand === 'diagnostics' ? 'diagnostics' : shouldExpandData ? 'data' : 'theme',
   );
   const [expandedSections, setExpandedSections] = useState({
     appearance: true,
@@ -422,7 +424,7 @@ export default function SettingsScreen() {
         leftAction={<SettingsBackButton returnTo={returnTo} />}
         rightAction={<InfoButton label="About settings" onPress={() => showHelp(
           'Settings',
-          'Choose Theme, Layout, Match, Team, or Data. Each section contains related app settings.',
+          'Choose Theme, Layout, Match, Team, Data, or Diagnostics. Each section contains related app settings.',
         )} testID="settings-help" />}
       />
 
@@ -740,25 +742,14 @@ export default function SettingsScreen() {
           }
         }}
       >
-        <View style={[styles.diagnosticsLink, { backgroundColor: colors.card, borderColor: colors.border }]}>
-          <View style={styles.diagnosticsLinkCopy}>
-            <Text style={[styles.settingTitle, { color: colors.foreground }]}>Performance diagnostics</Text>
-            <Text style={[styles.description, { color: colors.mutedForeground }]}>
-              View local startup, save, screen, and watch-sync measurements.
-            </Text>
-          </View>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Open performance diagnostics"
-            onPress={() => router.push('/diagnostics')}
-            style={[styles.profileButton, { backgroundColor: colors.secondary, borderColor: colors.border }]}
-            testID="open-performance-diagnostics"
-          >
-            <Text style={[styles.profileButtonText, { color: colors.secondaryForeground }]}>Open</Text>
-          </Pressable>
-        </View>
         <DataTransferScreen embedded />
         </View>
+      </ExpandedMenuContent>
+      ) : null}
+
+      {activeSettingsCategory === 'diagnostics' ? (
+      <ExpandedMenuContent insetContent style={styles.settingsMenuContent} testID="settings-diagnostics-content">
+        <DiagnosticsScreen embedded />
       </ExpandedMenuContent>
       ) : null}
 
@@ -1240,8 +1231,6 @@ const styles = StyleSheet.create({
   helpButton: { width: 24, height: 24, alignItems: 'center', justifyContent: 'center' },
   profileActions: { flexDirection: 'row', flexWrap: 'wrap', gap: 7 },
   profileButton: { minHeight: TOP_MENU_CONTROL_MIN_HEIGHT, paddingHorizontal: 13, justifyContent: 'center', alignItems: 'center', borderWidth: 1, borderRadius: TOP_MENU_CONTROL_RADIUS },
-  diagnosticsLink: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderWidth: 1, borderRadius: 12 },
-  diagnosticsLinkCopy: { flex: 1, minWidth: 0, gap: 4 },
   profileButtonText: { fontSize: TEXT_SIZE.button, fontWeight: TEXT_WEIGHT.bold },
   remoteProfile: { gap: 6 },
   ageProfiles: { gap: 6 },

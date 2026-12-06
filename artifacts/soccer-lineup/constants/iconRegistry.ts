@@ -34,6 +34,7 @@ export const APP_ICON_REGISTRY = {
     match: FEATURE_ICONS.matches,
     team: FEATURE_ICONS.teams,
     data: 'archive',
+    diagnostics: 'activity',
   },
   teamContext: {
     team: FEATURE_ICONS.teams,

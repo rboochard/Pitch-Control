@@ -1,6 +1,6 @@
 # Performance diagnostics
 
-Open **Settings → Data → Performance diagnostics** to see measurements for the current app session.
+Open the **Diagnostics** category in Settings to see measurements for the current app session.
 
 The diagnostics stay in memory on the device and reset when the app closes. They record durations, byte counts, record counts, screen commit counts, and wearable queue counts only. They do not retain names, IDs, notes, contacts, event details, or location, and they do not send analytics online.
 

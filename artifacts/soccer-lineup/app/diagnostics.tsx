@@ -56,7 +56,7 @@ function MetricCard({
   );
 }
 
-export default function DiagnosticsScreen() {
+export default function DiagnosticsScreen({ embedded = false }: { embedded?: boolean }) {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const diagnostics = usePerformanceDiagnostics();
@@ -71,6 +71,106 @@ export default function DiagnosticsScreen() {
   const wearable = diagnostics.wearable;
   const waitingLabel = diagnostics.startupFailures > 0 ? 'Failed' : 'Waiting for load';
 
+  const content = (
+    <>
+      {!embedded && <ScreenHeader title="Diagnostics" navigationMenu={false} />}
+      <View style={[styles.notice, { backgroundColor: colors.secondary, borderColor: colors.border }]}>
+        <Feather name="shield" size={17} color={colors.primary} />
+        <Text style={[styles.noticeText, { color: colors.secondaryForeground }]}>
+          These counters stay in memory on this device and reset when the app closes. No player names,
+          contact details, match notes, or event contents are collected or sent online.
+        </Text>
+      </View>
+
+      <MetricCard
+        title="Current dataset"
+        testID="diagnostics-current-data"
+        rows={[
+          ['Saved teams', String(currentCounts.teamCount)],
+          ['Active team players', String(currentCounts.activePlayerCount)],
+          ['Active team matches', String(currentCounts.activeMatchCount)],
+          ['Active team practices', String(currentCounts.activePracticeCount)],
+        ]}
+      />
+
+      <MetricCard
+        title="Launch snapshot"
+        testID="diagnostics-startup"
+        rows={[
+          ['Storage read', startup ? formatDuration(startup.storageReadMs) : waitingLabel],
+          ['App ready', startup?.readyDurationMs === null || !startup
+            ? waitingLabel
+            : formatDuration(startup.readyDurationMs)],
+          ['Stored data read', startup ? formatBytes(startup.storageBytes) : '—'],
+          ['Saved teams', startup ? String(startup.teamCount) : '—'],
+          ['Active team players', startup ? String(startup.activePlayerCount) : '—'],
+          ['Active team matches', startup ? String(startup.activeMatchCount) : '—'],
+          ['Active team practices', startup ? String(startup.activePracticeCount) : '—'],
+          ['Read failures', String(diagnostics.startupFailures)],
+        ]}
+      />
+
+      <MetricCard
+        title="Local saves"
+        testID="diagnostics-persistence"
+        rows={[
+          ['Completed saves', String(persistence.saves)],
+          ['Save failures', String(persistence.failures)],
+          ['Updates combined', String(persistence.coalescedUpdates)],
+          ['Last save time', formatDuration(persistence.lastDurationMs)],
+          ['Slowest save', formatDuration(persistence.maxDurationMs)],
+          ['Last serialized', formatDuration(persistence.lastSerializationMs)],
+          ['Last encrypted', formatDuration(persistence.lastEncryptionMs)],
+          ['Last storage write', formatDuration(persistence.lastStorageWriteMs)],
+          ['Last bytes written', formatBytes(persistence.lastBytesWritten)],
+          ['Total bytes written', formatBytes(persistence.totalBytesWritten)],
+          ['Last changed data sections', String(persistence.lastSlicesWritten)],
+          ['Last unchanged sections', String(persistence.lastSlicesSkipped)],
+        ]}
+      />
+
+      <MetricCard
+        title="Screen activity"
+        testID="diagnostics-screen-activity"
+        rows={[
+          ['Lineup screen commits', String(diagnostics.screenCommits.Lineup)],
+          ['Roster screen commits', String(diagnostics.screenCommits.Roster)],
+          ['Game Day screen commits', String(diagnostics.screenCommits['Game Day'])],
+        ]}
+      />
+
+      <MetricCard
+        title="Watch sync"
+        testID="diagnostics-watch-sync"
+        rows={[
+          ['Inbox checks', String(wearable.polls)],
+          ['Inbox read failures', String(wearable.failures)],
+          ['Events observed across checks', String(wearable.totalEventsSeen)],
+          ['Current queue size', String(wearable.lastQueueSize)],
+          ['Largest queue seen', String(wearable.largestQueueSize)],
+          ['Oldest queued event', wearable.oldestEventAgeMs > 0
+            ? formatAge(wearable.oldestEventAgeMs)
+            : '—'],
+          ['Last check duration', formatDuration(wearable.lastPollDurationMs)],
+        ]}
+      />
+
+      <Pressable
+        accessibilityRole="button"
+        onPress={resetPerformanceCounters}
+        style={[styles.resetButton, { backgroundColor: colors.secondary, borderColor: colors.border }]}
+        testID="diagnostics-reset"
+      >
+        <Feather name="rotate-ccw" size={16} color={colors.foreground} />
+        <Text style={[styles.resetText, { color: colors.foreground }]}>Reset counters</Text>
+      </Pressable>
+    </>
+  );
+
+  if (embedded) {
+    return <View style={styles.embeddedContent} testID="performance-diagnostics-screen">{content}</View>;
+  }
+
   return (
     <View style={[styles.screen, { backgroundColor: colors.background }]}>
       <ScrollView
@@ -84,98 +184,7 @@ export default function DiagnosticsScreen() {
         ]}
         testID="performance-diagnostics-screen"
       >
-        <ScreenHeader title="Diagnostics" navigationMenu={false} />
-
-        <View style={[styles.notice, { backgroundColor: colors.secondary, borderColor: colors.border }]}>
-          <Feather name="shield" size={17} color={colors.primary} />
-          <Text style={[styles.noticeText, { color: colors.secondaryForeground }]}>
-            These counters stay in memory on this device and reset when the app closes. No player names,
-            contact details, match notes, or event contents are collected or sent online.
-          </Text>
-        </View>
-
-        <MetricCard
-          title="Current dataset"
-          testID="diagnostics-current-data"
-          rows={[
-            ['Saved teams', String(currentCounts.teamCount)],
-            ['Active team players', String(currentCounts.activePlayerCount)],
-            ['Active team matches', String(currentCounts.activeMatchCount)],
-            ['Active team practices', String(currentCounts.activePracticeCount)],
-          ]}
-        />
-
-        <MetricCard
-          title="Launch snapshot"
-          testID="diagnostics-startup"
-          rows={[
-            ['Storage read', startup ? formatDuration(startup.storageReadMs) : waitingLabel],
-            ['App ready', startup?.readyDurationMs === null || !startup
-              ? waitingLabel
-              : formatDuration(startup.readyDurationMs)],
-            ['Stored data read', startup ? formatBytes(startup.storageBytes) : '—'],
-            ['Saved teams', startup ? String(startup.teamCount) : '—'],
-            ['Active team players', startup ? String(startup.activePlayerCount) : '—'],
-            ['Active team matches', startup ? String(startup.activeMatchCount) : '—'],
-            ['Active team practices', startup ? String(startup.activePracticeCount) : '—'],
-            ['Read failures', String(diagnostics.startupFailures)],
-          ]}
-        />
-
-        <MetricCard
-          title="Local saves"
-          testID="diagnostics-persistence"
-          rows={[
-            ['Completed saves', String(persistence.saves)],
-            ['Save failures', String(persistence.failures)],
-            ['Updates combined', String(persistence.coalescedUpdates)],
-            ['Last save time', formatDuration(persistence.lastDurationMs)],
-            ['Slowest save', formatDuration(persistence.maxDurationMs)],
-            ['Last serialized', formatDuration(persistence.lastSerializationMs)],
-            ['Last encrypted', formatDuration(persistence.lastEncryptionMs)],
-            ['Last storage write', formatDuration(persistence.lastStorageWriteMs)],
-            ['Last bytes written', formatBytes(persistence.lastBytesWritten)],
-            ['Total bytes written', formatBytes(persistence.totalBytesWritten)],
-            ['Last changed data sections', String(persistence.lastSlicesWritten)],
-            ['Last unchanged sections', String(persistence.lastSlicesSkipped)],
-          ]}
-        />
-
-        <MetricCard
-          title="Screen activity"
-          testID="diagnostics-screen-activity"
-          rows={[
-            ['Lineup screen commits', String(diagnostics.screenCommits.Lineup)],
-            ['Roster screen commits', String(diagnostics.screenCommits.Roster)],
-            ['Game Day screen commits', String(diagnostics.screenCommits['Game Day'])],
-          ]}
-        />
-
-        <MetricCard
-          title="Watch sync"
-          testID="diagnostics-watch-sync"
-          rows={[
-            ['Inbox checks', String(wearable.polls)],
-            ['Inbox read failures', String(wearable.failures)],
-            ['Events observed across checks', String(wearable.totalEventsSeen)],
-            ['Current queue size', String(wearable.lastQueueSize)],
-            ['Largest queue seen', String(wearable.largestQueueSize)],
-            ['Oldest queued event', wearable.oldestEventAgeMs > 0
-              ? formatAge(wearable.oldestEventAgeMs)
-              : '—'],
-            ['Last check duration', formatDuration(wearable.lastPollDurationMs)],
-          ]}
-        />
-
-        <Pressable
-          accessibilityRole="button"
-          onPress={resetPerformanceCounters}
-          style={[styles.resetButton, { backgroundColor: colors.secondary, borderColor: colors.border }]}
-          testID="diagnostics-reset"
-        >
-          <Feather name="rotate-ccw" size={16} color={colors.foreground} />
-          <Text style={[styles.resetText, { color: colors.foreground }]}>Reset counters</Text>
-        </Pressable>
+        {content}
       </ScrollView>
     </View>
   );
@@ -190,6 +199,7 @@ const styles = StyleSheet.create({
     paddingBottom: 112,
     gap: 12,
   },
+  embeddedContent: { gap: 12 },
   notice: {
     flexDirection: 'row',
     alignItems: 'flex-start',
