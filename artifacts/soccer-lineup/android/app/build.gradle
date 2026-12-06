@@ -104,23 +104,14 @@ android {
             keyAlias 'androiddebugkey'
             keyPassword 'android'
         }
-        if (rootProject.ext.pitchControlReleaseSigning.configured) {
-            release {
-                storeFile rootProject.ext.pitchControlReleaseSigning.storeFile
-                storePassword rootProject.ext.pitchControlReleaseSigning.storePassword
-                keyAlias rootProject.ext.pitchControlReleaseSigning.keyAlias
-                keyPassword rootProject.ext.pitchControlReleaseSigning.keyPassword
-            }
-        }
     }
     buildTypes {
         debug {
             signingConfig signingConfigs.debug
         }
         release {
-            if (rootProject.ext.pitchControlReleaseSigning.configured) {
-                signingConfig signingConfigs.release
-            }
+            // Keep the existing sideload signing identity for app updates.
+            signingConfig signingConfigs.debug
             def enableShrinkResources = findProperty('android.enableShrinkResourcesInReleaseBuilds') ?: 'true'
             shrinkResources enableShrinkResources.toBoolean()
             minifyEnabled enableMinifyInReleaseBuilds

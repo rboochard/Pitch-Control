@@ -24,14 +24,6 @@ android {
             keyAlias 'androiddebugkey'
             keyPassword 'android'
         }
-        if (rootProject.ext.pitchControlReleaseSigning.configured) {
-            release {
-                storeFile rootProject.ext.pitchControlReleaseSigning.storeFile
-                storePassword rootProject.ext.pitchControlReleaseSigning.storePassword
-                keyAlias rootProject.ext.pitchControlReleaseSigning.keyAlias
-                keyPassword rootProject.ext.pitchControlReleaseSigning.keyPassword
-            }
-        }
     }
 
     buildTypes {
@@ -39,9 +31,8 @@ android {
             signingConfig signingConfigs.debug
         }
         release {
-            if (rootProject.ext.pitchControlReleaseSigning.configured) {
-                signingConfig signingConfigs.release
-            }
+            // Use the same shared debug key as the phone for Wear OS communication.
+            signingConfig signingConfigs.debug
             minifyEnabled true
             shrinkResources true
             proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"

@@ -3,7 +3,7 @@ $ErrorActionPreference = 'Stop'
 $artifactRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $androidRoot = Join-Path $artifactRoot 'android'
 $gradleWrapper = Join-Path $androidRoot 'gradlew.bat'
-$signingFile = Join-Path $androidRoot 'release-signing.properties'
+$debugKeystore = Join-Path $androidRoot 'app\debug.keystore'
 
 if (-not (Get-Command java -ErrorAction SilentlyContinue)) {
   throw 'Java is required. Install JDK 21 (preferred) or JDK 17, then reopen PowerShell.'
@@ -20,29 +20,8 @@ if ($drive.Free -lt 20GB) {
   throw "Keep at least 20 GB free on drive $driveName`: before building both APKs. Available: $freeGiB GB."
 }
 
-if (-not (Test-Path $signingFile -PathType Leaf)) {
-  throw "Create $signingFile from release-signing.properties.example before building a release."
-}
-$signing = @{}
-Get-Content $signingFile | ForEach-Object {
-  $line = $_.Trim()
-  if ($line -and -not $line.StartsWith('#') -and $line.Contains('=')) {
-    $separator = $line.IndexOf('=')
-    $signing[$line.Substring(0, $separator).Trim()] = $line.Substring($separator + 1).Trim()
-  }
-}
-foreach ($requiredKey in @('storeFile', 'storePassword', 'keyAlias', 'keyPassword')) {
-  if (-not $signing[$requiredKey] -or $signing[$requiredKey].StartsWith('REPLACE_')) {
-    throw "The local signing file is missing a real value for $requiredKey."
-  }
-}
-$keystorePath = if ([System.IO.Path]::IsPathRooted($signing['storeFile'])) {
-  $signing['storeFile']
-} else {
-  Join-Path $androidRoot $signing['storeFile']
-}
-if (-not (Test-Path $keystorePath -PathType Leaf)) {
-  throw "The private keystore listed in the local signing file was not found."
+if (-not (Test-Path $debugKeystore -PathType Leaf)) {
+  throw "The shared sideload keystore is missing: $debugKeystore. Restore the original android/app/debug.keystore; do not generate a replacement."
 }
 
 Push-Location $androidRoot

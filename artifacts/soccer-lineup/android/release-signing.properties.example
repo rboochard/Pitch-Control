@@ -1,6 +1,0 @@
-# Copy this file to release-signing.properties and fill it in locally.
-# Keep the private keystore and real properties file out of Git and shared folders.
-storeFile=release/pitch-control-release.jks
-storePassword=REPLACE_WITH_YOUR_PRIVATE_PASSWORD
-keyAlias=pitch-control
-keyPassword=REPLACE_WITH_YOUR_PRIVATE_PASSWORD
