@@ -241,19 +241,35 @@ async function runScenario(scenario) {
     assert.equal(storage.writes.slicePairs, 1, 'a global setting change writes only the global slice');
   }
 
+  // One goal, as the app saves it: the match changes in the live list and in
+  // the saved team copy, and the team record gets a new updatedAt.
   const team = data.savedTeams[0];
   const updatedTeam = {
     ...team,
+    updatedAt: new Date(Date.now() + 1000).toISOString(),
     matches: team.matches.map((match, index) =>
       index === 0 ? { ...match, elapsedSeconds: match.elapsedSeconds + 1 } : match,
     ),
   };
-  data = { ...data, savedTeams: [updatedTeam, ...data.savedTeams.slice(1)] };
+  data = {
+    ...data,
+    matches: data.matches.map((match, index) =>
+      index === 0 ? { ...match, elapsedSeconds: match.elapsedSeconds + 1 } : match,
+    ),
+    savedTeams: [updatedTeam, ...data.savedTeams.slice(1)],
+  };
   storage.resetWrites();
   startedAt = performance.now();
   await persistence.persistLocalDataSnapshot(data);
-  const teamHistoryWriteMs = performance.now() - startedAt;
-  assert.equal(storage.writes.slicePairs, 1, 'one saved team history change writes one slice');
+  const goalWriteMs = performance.now() - startedAt;
+  const goalSlices = storage.writes.slicePairs;
+  const goalManifests = storage.writes.manifestWrites;
+  assert.equal(
+    goalSlices,
+    4,
+    'a goal rewrites the live match, the saved copy, the team record and the settings index',
+  );
+  assert.equal(goalManifests, 1, 'a goal rewrites the manifest');
 
   return {
     scenario: scenario.name,
@@ -266,9 +282,9 @@ async function runScenario(scenario) {
     startupLoadMedianMs: round(median(loadSamples)),
     unchangedSaveMs: round(unchangedWriteMs),
     settingsSaveMedianMs: round(median(settingSamples)),
-    savedTeamHistorySaveMs: round(teamHistoryWriteMs),
+    goalSaveMs: round(goalWriteMs),
     writtenSlicesAfterSettingChange: 1,
-    writtenSlicesAfterHistoryChange: 1,
+    writtenSlicesAfterGoalChange: goalSlices,
   };
 }
 

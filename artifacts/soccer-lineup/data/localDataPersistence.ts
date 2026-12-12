@@ -36,10 +36,18 @@ const SNAPSHOT_KEY_SET = new Set<string>(SNAPSHOT_KEYS);
 
 type DataRecord = Record<string, unknown>;
 type TeamRecord = DataRecord & { id: string };
+type TeamManifestEntry = {
+  id: string;
+  hash: string;
+  // Version 3 keeps one slice per match, in this order. Version 2 has no list.
+  matchIds?: string[];
+};
 type StorageManifest = {
-  version: 2;
+  // 2 = whole match history in one slice, 3 = one slice per match.
+  version: 2 | 3;
   slices: Record<string, string>;
-  teams: Array<{ id: string; hash: string }>;
+  teams: TeamManifestEntry[];
+  activeMatchIds?: string[];
 };
 type SliceCache = {
   refs: unknown[];
@@ -64,6 +72,41 @@ const teamHashCache = new Map<string, string>();
 
 function sameReferences(left: unknown[], right: unknown[]) {
   return left.length === right.length && left.every((value, index) => Object.is(value, right[index]));
+}
+
+/** The cached slice, when every value in it is still the same object. */
+function reusableSlice(name: string, refs: unknown[]) {
+  const previous = persistenceCache?.slices.get(name);
+  return previous && sameReferences(previous.refs, refs) ? previous : null;
+}
+
+function activeMatchSliceName(id: string) {
+  return `active-match.${encodeURIComponent(id)}`;
+}
+
+function teamMatchSliceName(hash: string, id: string) {
+  return `team-${hash}-match.${encodeURIComponent(id)}`;
+}
+
+function listMatches(source: DataRecord): DataRecord[] {
+  const value = source.matches;
+  if (!Array.isArray(value)) return [];
+  return value.filter((item): item is DataRecord =>
+    Boolean(item && typeof item === 'object' && !Array.isArray(item)),
+  );
+}
+
+function listPractices(source: DataRecord): unknown[] {
+  return Array.isArray(source.practiceSessions) ? source.practiceSessions : [];
+}
+
+/** Match ids name their slice, so they must be unique inside one container. */
+function matchIdAt(match: DataRecord, index: number, used: Set<string>) {
+  const rawId = typeof match.id === 'string' && match.id ? match.id : `index-${index}`;
+  let id = rawId;
+  for (let suffix = 2; used.has(id); suffix += 1) id = `${rawId}#${suffix}`;
+  used.add(id);
+  return id;
 }
 
 function metadataForTeams(teams: TeamRecord[]) {
@@ -112,11 +155,8 @@ function teamCore(team: TeamRecord) {
   return core;
 }
 
-function historySlice(source: DataRecord) {
-  return {
-    matches: Array.isArray(source.matches) ? source.matches : [],
-    practiceSessions: Array.isArray(source.practiceSessions) ? source.practiceSessions : [],
-  };
+function practicesSlice(source: DataRecord) {
+  return { practiceSessions: listPractices(source) };
 }
 
 function coreRefs(core: DataRecord) {
@@ -151,8 +191,8 @@ async function putSlice(
   nextCache: Map<string, SliceCache>,
   stats: PersistStats,
 ) {
-  const previous = persistenceCache?.slices.get(name);
-  if (previous && sameReferences(previous.refs, refs)) {
+  const previous = reusableSlice(name, refs);
+  if (previous) {
     stats.slicesSkipped += 1;
     nextCache.set(name, previous);
     return previous.key;
@@ -171,6 +211,37 @@ async function putSlice(
   return key;
 }
 
+/** Writes one slice per match, so an edit to one match only rewrites that slice. */
+async function putMatchSlices(
+  matches: DataRecord[],
+  nameFor: (id: string) => string,
+  slices: Record<string, string>,
+  revision: string,
+  writes: Array<[string, string]>,
+  nextCache: Map<string, SliceCache>,
+  stats: PersistStats,
+): Promise<string[]> {
+  const ids: string[] = [];
+  const used = new Set<string>();
+  for (let index = 0; index < matches.length; index += 1) {
+    const match = matches[index];
+    const id = matchIdAt(match, index, used);
+    const name = nameFor(id);
+    // Check the cache inline: a save usually touches one match, and an
+    // unchanged match should not pay for an async call at all.
+    const previous = reusableSlice(name, [match]);
+    if (previous) {
+      stats.slicesSkipped += 1;
+      nextCache.set(name, previous);
+      slices[name] = previous.key;
+    } else {
+      slices[name] = await putSlice(name, [match], match, revision, writes, nextCache, stats);
+    }
+    ids.push(id);
+  }
+  return ids;
+}
+
 function parseJsonObject(raw: string, label: string): DataRecord {
   const parsed: unknown = JSON.parse(raw);
   if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
@@ -181,21 +252,54 @@ function parseJsonObject(raw: string, label: string): DataRecord {
 
 function installCache(data: DataRecord, manifest: StorageManifest, teams: TeamRecord[]) {
   const slices = new Map<string, SliceCache>();
-  const hashesById = new Map(manifest.teams.map(({ id, hash }) => [id, hash]));
+  const entriesById = new Map(manifest.teams.map((entry) => [entry.id, entry]));
   const save = (name: string, refs: unknown[]) => {
     const key = manifest.slices[name];
     if (key) slices.set(name, { refs, key });
   };
   save('global', globalRefs(data, teams));
   save('active-core', coreRefs(activeCore(data)));
-  save('active-history', historyRefs(data));
+  if (manifest.version === 2) {
+    save('active-history', historyRefs(data));
+  } else {
+    save('active-practices', [data.practiceSessions]);
+    listMatches(data).forEach((match, index) => {
+      const id = manifest.activeMatchIds?.[index];
+      if (id) save(activeMatchSliceName(id), [match]);
+    });
+  }
   for (const team of teams) {
-    const hash = hashesById.get(team.id);
-    if (!hash) continue;
-    save(`team-${hash}-core`, coreRefs(teamCore(team)));
-    save(`team-${hash}-history`, historyRefs(team));
+    const entry = entriesById.get(team.id);
+    if (!entry) continue;
+    save(`team-${entry.hash}-core`, coreRefs(teamCore(team)));
+    if (manifest.version === 2) {
+      save(`team-${entry.hash}-history`, historyRefs(team));
+    } else {
+      save(`team-${entry.hash}-practices`, [team.practiceSessions]);
+      listMatches(team).forEach((match, index) => {
+        const id = entry.matchIds?.[index];
+        if (id) save(teamMatchSliceName(entry.hash, id), [match]);
+      });
+    }
   }
   persistenceCache = { manifest, slices };
+}
+
+function mustGet(values: Map<string, DataRecord>, name: string, label: string): DataRecord {
+  const value = values.get(name);
+  if (!value) throw new Error(`Saved ${label} is missing.`);
+  return value;
+}
+
+/** The writer must never store a list that this check would reject. */
+function isMatchIdList(value: unknown): value is string[] {
+  if (!Array.isArray(value)) return false;
+  const seen = new Set<string>();
+  for (const id of value) {
+    if (typeof id !== 'string' || !id || seen.has(id)) return false;
+    seen.add(id);
+  }
+  return true;
 }
 
 async function readLocalDataSnapshot(): Promise<{
@@ -216,11 +320,10 @@ async function readLocalDataSnapshot(): Promise<{
       'storage index',
     ) as unknown as StorageManifest;
     if (
-      manifest.version !== 2 ||
+      (manifest.version !== 2 && manifest.version !== 3) ||
       !manifest.slices ||
       typeof manifest.slices !== 'object' ||
-      !Array.isArray(manifest.teams) ||
-      manifest.teams.length > 5000
+      !Array.isArray(manifest.teams)
     ) {
       throw new Error('Saved storage index is invalid.');
     }
@@ -231,7 +334,6 @@ async function readLocalDataSnapshot(): Promise<{
       if (
         !entry ||
         typeof entry.id !== 'string' ||
-        entry.id.length > 500 ||
         typeof entry.hash !== 'string' ||
         !/^[a-f0-9]{64}$/i.test(entry.hash) ||
         seenTeamIds.has(entry.id)
@@ -240,6 +342,77 @@ async function readLocalDataSnapshot(): Promise<{
       }
       seenTeamIds.add(entry.id);
     }
+
+    if (manifest.version === 3) {
+      if (!isMatchIdList(manifest.activeMatchIds)) {
+        throw new Error('Saved match index is invalid.');
+      }
+      for (const entry of teamEntries) {
+        if (!isMatchIdList(entry.matchIds)) {
+          throw new Error('Saved match index is invalid.');
+        }
+      }
+      const activeMatchIds = manifest.activeMatchIds;
+      const requiredSliceNames = ['global', 'active-core', 'active-practices'];
+      const labels = new Map<string, string>([
+        ['global', 'app settings'],
+        ['active-core', 'active team'],
+        ['active-practices', 'active practice sessions'],
+      ]);
+      for (const id of activeMatchIds) {
+        const name = activeMatchSliceName(id);
+        requiredSliceNames.push(name);
+        labels.set(name, 'match');
+      }
+      for (const entry of teamEntries) {
+        const coreName = `team-${entry.hash}-core`;
+        const practicesName = `team-${entry.hash}-practices`;
+        requiredSliceNames.push(coreName, practicesName);
+        labels.set(coreName, 'saved team');
+        labels.set(practicesName, 'saved team practice sessions');
+        for (const id of entry.matchIds ?? []) {
+          const name = teamMatchSliceName(entry.hash, id);
+          requiredSliceNames.push(name);
+          labels.set(name, 'saved team match');
+        }
+      }
+      if (requiredSliceNames.some((name) => typeof manifest.slices[name] !== 'string')) {
+        throw new Error('Saved storage index is missing a data section.');
+      }
+      const sliceKeys = requiredSliceNames.map((name) => manifest.slices[name]);
+      const storedSlices = new Map(await AsyncStorage.multiGet(sliceKeys));
+      const storedBytes = utf8ByteLength(rawManifest) + [...storedSlices.values()]
+        .reduce((sum, value) => sum + (value ? utf8ByteLength(value) : 0), 0);
+      const decoded = new Map<string, DataRecord>();
+      await Promise.all(requiredSliceNames.map(async (name) => {
+        const key = manifest.slices[name];
+        const raw = storedSlices.get(key);
+        if (!raw) throw new Error(`Saved ${labels.get(name) ?? 'data'} is missing.`);
+        decoded.set(
+          name,
+          parseJsonObject(await decryptLocalData(raw, key), labels.get(name) ?? 'data'),
+        );
+      }));
+
+      const teams: TeamRecord[] = teamEntries.map((entry) => ({
+        ...mustGet(decoded, `team-${entry.hash}-core`, 'saved team'),
+        ...mustGet(decoded, `team-${entry.hash}-practices`, 'saved team practice sessions'),
+        matches: (entry.matchIds ?? []).map((id) =>
+          mustGet(decoded, teamMatchSliceName(entry.hash, id), 'saved team match'),
+        ),
+        id: entry.id,
+      }) as TeamRecord);
+      const data = {
+        ...mustGet(decoded, 'global', 'app settings'),
+        ...mustGet(decoded, 'active-core', 'active team'),
+        ...mustGet(decoded, 'active-practices', 'active practice sessions'),
+        matches: manifest.activeMatchIds.map((id) => mustGet(decoded, activeMatchSliceName(id), 'match')),
+        savedTeams: teams,
+      };
+      installCache(data, manifest, teams);
+      return { data, storedBytes };
+    }
+
     const requiredSliceNames = ['global', 'active-core', 'active-history'];
     for (const entry of teamEntries) {
       requiredSliceNames.push(`team-${entry.hash}-core`, `team-${entry.hash}-history`);
@@ -324,10 +497,17 @@ async function writeLocalDataSnapshot(data: DataRecord, stats: PersistStats) {
     return;
   }
 
+  // A repeated team id would make the saved index ambiguous and unreadable,
+  // so keep the first team only.
+  const seenTeamIds = new Set<string>();
   const teams = Array.isArray(data.savedTeams)
-    ? data.savedTeams.filter((team): team is TeamRecord =>
-        Boolean(team && typeof team === 'object' && typeof (team as TeamRecord).id === 'string'),
-      )
+    ? data.savedTeams.filter((team): team is TeamRecord => {
+        if (!team || typeof team !== 'object') return false;
+        const id = (team as TeamRecord).id;
+        if (typeof id !== 'string' || seenTeamIds.has(id)) return false;
+        seenTeamIds.add(id);
+        return true;
+      })
     : [];
   const revision = await nextRevision();
   const writes: Array<[string, string]> = [];
@@ -352,20 +532,28 @@ async function writeLocalDataSnapshot(data: DataRecord, stats: PersistStats) {
     nextCache,
     stats,
   );
-  slices['active-history'] = await putSlice(
-    'active-history',
-    historyRefs(data),
-    historySlice(data),
+  slices['active-practices'] = await putSlice(
+    'active-practices',
+    [data.practiceSessions],
+    practicesSlice(data),
+    revision,
+    writes,
+    nextCache,
+    stats,
+  );
+  const activeMatchIds = await putMatchSlices(
+    listMatches(data),
+    activeMatchSliceName,
+    slices,
     revision,
     writes,
     nextCache,
     stats,
   );
 
-  const manifestTeams: StorageManifest['teams'] = [];
+  const manifestTeams: TeamManifestEntry[] = [];
   for (const team of teams) {
     const hash = await teamHash(team.id);
-    manifestTeams.push({ id: team.id, hash });
     slices[`team-${hash}-core`] = await putSlice(
       `team-${hash}-core`,
       coreRefs(teamCore(team)),
@@ -375,26 +563,40 @@ async function writeLocalDataSnapshot(data: DataRecord, stats: PersistStats) {
       nextCache,
       stats,
     );
-    slices[`team-${hash}-history`] = await putSlice(
-      `team-${hash}-history`,
-      historyRefs(team),
-      historySlice(team),
+    slices[`team-${hash}-practices`] = await putSlice(
+      `team-${hash}-practices`,
+      [team.practiceSessions],
+      practicesSlice(team),
       revision,
       writes,
       nextCache,
       stats,
     );
+    const matchIds = await putMatchSlices(
+      listMatches(team),
+      (id) => teamMatchSliceName(hash, id),
+      slices,
+      revision,
+      writes,
+      nextCache,
+      stats,
+    );
+    manifestTeams.push({ id: team.id, hash, matchIds });
   }
 
   const previousManifest = persistenceCache?.manifest;
-  const manifest: StorageManifest = { version: 2, slices, teams: manifestTeams };
-  if (writes.length === 0 && previousManifest) {
-    persistenceCache = { manifest: previousManifest, slices: nextCache };
-    return;
-  }
+  const manifest: StorageManifest = { version: 3, slices, teams: manifestTeams, activeMatchIds };
   const manifestSerializationStartedAt = performanceNow();
   const manifestJson = JSON.stringify(manifest);
   stats.serializationMs += performanceNow() - manifestSerializationStartedAt;
+  if (
+    writes.length === 0 &&
+    previousManifest &&
+    manifestJson === JSON.stringify(previousManifest)
+  ) {
+    persistenceCache = { manifest: previousManifest, slices: nextCache };
+    return;
+  }
   const manifestEncryptionStartedAt = performanceNow();
   const encryptedManifest = await encryptLocalData(manifestJson, MANIFEST_STORAGE_KEY);
   stats.encryptionMs += performanceNow() - manifestEncryptionStartedAt;
@@ -418,7 +620,7 @@ async function writeLocalDataSnapshot(data: DataRecord, stats: PersistStats) {
   try {
     await AsyncStorage.removeItem(LEGACY_STORAGE_KEY);
   } catch {
-    // Legacy cleanup is safe to retry; the v2 manifest is already committed.
+    // Legacy cleanup is safe to retry; the current manifest is already committed.
   }
   stats.storageWriteMs = performanceNow() - storageWriteStartedAt;
 }

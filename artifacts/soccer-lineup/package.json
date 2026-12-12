@@ -1,6 +1,6 @@
 {
   "name": "@workspace/soccer-lineup",
-  "version": "0.0.0",
+  "version": "1.2.0",
   "private": true,
   "main": "expo-router/entry",
   "scripts": {
@@ -9,10 +9,12 @@
     "build:web": "expo export --platform web --output-dir web-build",
     "serve": "node server/serve.js",
     "typecheck": "tsc -p tsconfig.json --noEmit",
+    "release:version": "node scripts/version.cjs",
     "test:practices": "node scripts/test-practices.cjs",
     "test:practices-browser": "node scripts/test-practices-browser.cjs",
     "test:demo-replacement-browser": "DEMO_REPLACEMENT_ONLY=1 node scripts/test-practices-browser.cjs",
     "test:lineups": "node scripts/test-lineups.cjs",
+    "test:local-data-migration": "node scripts/test-local-data-migration.cjs",
     "test:match-captains": "node scripts/test-match-captains.cjs",
     "test:gameday-browser": "node scripts/test-gameday-browser.cjs",
     "test:bundle-serving": "node scripts/test-bundle-serving.cjs",
