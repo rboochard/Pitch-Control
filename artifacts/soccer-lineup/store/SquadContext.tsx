@@ -625,6 +625,75 @@ function mergeCustomFormationRecords(existing: Formation[], incoming: Formation[
   return normalizeCustomFormations([...byId.values()]);
 }
 
+/** Copy one match, so the saved-team mirror never shares arrays with live data. */
+function copyMatchForSnapshot(match: GameDayMatch): GameDayMatch {
+  return {
+    ...match,
+    opponentRoster: [...match.opponentRoster],
+    absentPlayerIds: [...match.absentPlayerIds],
+    startingLineup: match.startingLineup.map((player) => ({ ...player })),
+    lineupPlans: match.lineupPlans?.map((plan) => ({
+      ...plan,
+      players: plan.players.map((player) => ({ ...player })),
+    })),
+    lineupChanges: match.lineupChanges?.map((change) => ({
+      ...change,
+      players: change.players.map((player) => ({ ...player })),
+    })),
+    substitutions: match.substitutions.map((substitution) => ({ ...substitution })),
+    substitutionPlans: match.substitutionPlans?.map((plan) => ({ ...plan })),
+    lineupEditPlans: match.lineupEditPlans?.map((plan) => ({
+      ...plan,
+      edits: plan.edits.map((edit) => ({ ...edit })),
+    })),
+    goals: match.goals.map((goal) => ({ ...goal })),
+    actions: match.actions.map((action) => ({ ...action, saveStances: [...action.saveStances] })),
+    opponentEvents: match.opponentEvents.map((event) => ({ ...event, saveStances: [...event.saveStances] })),
+  };
+}
+
+/**
+ * The saved-team copy of the active team. A match that kept its identity in this
+ * update keeps the copy it already had, so one match edit no longer copies the
+ * whole season.
+ */
+function activeTeamSnapshot(previous: SquadData, next: SquadData): SquadSnapshot {
+  const previousTeam = next.activeTeamId
+    ? previous.savedTeams.find((team) => team.id === next.activeTeamId)
+    : undefined;
+  const previousLiveMatches = new Map(previous.matches.map((match) => [match.id, match]));
+  const previousSavedMatches = previousTeam
+    ? new Map(previousTeam.matches.map((match) => [match.id, match]))
+    : null;
+  const matches = next.matches.map((match) => {
+    if (previousLiveMatches.get(match.id) === match) {
+      const saved = previousSavedMatches?.get(match.id);
+      if (saved) return saved;
+    }
+    return copyMatchForSnapshot(match);
+  });
+  const practiceSessions = previousTeam && previous.practiceSessions === next.practiceSessions
+    ? previousTeam.practiceSessions
+    : normalizePracticeSessions(next.practiceSessions);
+  return {
+    players: next.players,
+    formationId: next.formationId,
+    tactics: { ...next.tactics },
+    phases: { ...next.phases },
+    kit: { ...next.kit },
+    ageGroup: next.ageGroup,
+    modelProfile: next.modelProfile,
+    assignments: next.assignments,
+    keeperAtTop: next.keeperAtTop,
+    savedLineups: next.savedLineups,
+    activeLineupId: next.activeLineupId,
+    matches,
+    practiceSessions,
+    nextGameNumber: next.nextGameNumber,
+    activeMatchId: next.activeMatchId,
+  };
+}
+
 export function SquadProvider({ children }: { children: ReactNode }) {
   const [data, setDataState] = useState<SquadData>(INITIAL_DATA);
   const dataRef = useRef(data);
@@ -1075,36 +1144,14 @@ export function SquadProvider({ children }: { children: ReactNode }) {
     keeperAtTop: source.keeperAtTop,
     savedLineups: source.savedLineups,
     activeLineupId: source.activeLineupId,
-    matches: source.matches.map((match) => ({
-      ...match,
-      opponentRoster: [...match.opponentRoster],
-      absentPlayerIds: [...match.absentPlayerIds],
-      startingLineup: match.startingLineup.map((player) => ({ ...player })),
-      lineupPlans: match.lineupPlans?.map((plan) => ({
-        ...plan,
-        players: plan.players.map((player) => ({ ...player })),
-      })),
-      lineupChanges: match.lineupChanges?.map((change) => ({
-        ...change,
-        players: change.players.map((player) => ({ ...player })),
-      })),
-      substitutions: match.substitutions.map((substitution) => ({ ...substitution })),
-      substitutionPlans: match.substitutionPlans?.map((plan) => ({ ...plan })),
-      lineupEditPlans: match.lineupEditPlans?.map((plan) => ({
-        ...plan,
-        edits: plan.edits.map((edit) => ({ ...edit })),
-      })),
-      goals: match.goals.map((goal) => ({ ...goal })),
-      actions: match.actions.map((action) => ({ ...action, saveStances: [...action.saveStances] })),
-      opponentEvents: match.opponentEvents.map((event) => ({ ...event, saveStances: [...event.saveStances] })),
-    })),
+    matches: source.matches.map(copyMatchForSnapshot),
     practiceSessions: normalizePracticeSessions(source.practiceSessions),
     nextGameNumber: source.nextGameNumber,
     activeMatchId: source.activeMatchId,
   });
-  const saveActiveTeamSnapshot = (next: SquadData): SquadData => {
+  const saveActiveTeamSnapshot = (next: SquadData, previous?: SquadData): SquadData => {
     if (!next.activeTeamId) return next;
-    const snapshot = snapshotOf(next);
+    const snapshot = previous ? activeTeamSnapshot(previous, next) : snapshotOf(next);
     return {
       ...next,
       savedTeams: next.savedTeams.map((team) =>
@@ -1121,7 +1168,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
       return saveActiveTeamSnapshot({
         ...next,
         savedLineups: pruneSavedLineups(next.savedLineups, next.players),
-      });
+      }, previous);
     });
   };
   const clearPlayerFromAssignments = (
@@ -1243,7 +1290,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
     setData((previous) => saveActiveTeamSnapshot({
       ...previous,
       customFormations: nextCustomFormations,
-    }));
+    }, previous));
     setFormation(saved.id);
     return null;
   };
@@ -1691,7 +1738,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
         return saveActiveTeamSnapshot({
           ...updated,
           ...(previous.activeTeamId === id ? snapshotOf(roster) : {}),
-        });
+        }, previous);
       }
       return {
         ...previous,
@@ -2145,7 +2192,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
         clubs: organization.clubs,
         teams: organization.teams,
         seasons: organization.seasons,
-      });
+      }, previous);
     });
     if (replaceExisting && Platform.OS !== 'web') {
       Appearance.setColorScheme(INITIAL_DATA.darkMode ? 'dark' : 'light');
@@ -2358,7 +2405,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
           ...roster,
           players: roster.players.map(link),
         })),
-      });
+      }, previous);
     });
   };
   const createMatch = (): string => {
@@ -3305,7 +3352,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
             previous.players,
             normalizeLineup(previous, previous.players),
           ),
-        });
+        }, previous);
       });
     }
     return { addedLineups: additions.length, skippedLineups, addedFormations, skippedFormations };
