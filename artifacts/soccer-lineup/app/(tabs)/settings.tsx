@@ -46,6 +46,7 @@ import { RestartRuleSettings } from '@/components/RestartRuleSettings';
 import { WearLayoutEditor } from '@/components/WearLayoutEditor';
 import { InsetDivider } from '@/components/InsetDivider';
 import DiagnosticsScreen from '../diagnostics';
+import { APP_UPDATE_INSTALLED_VERSION, AppUpdateSettings } from '@/components/AppUpdateSettings';
 
 const MAX_WEIGHT_PROFILE_BYTES = 1_000_000;
 
@@ -132,6 +133,7 @@ const SETTINGS_CATEGORIES = [
   { id: 'match', label: 'Match', icon: APP_ICON_REGISTRY.settingsCategories.match },
   { id: 'team', label: 'Team', icon: APP_ICON_REGISTRY.settingsCategories.team },
   { id: 'data', label: 'Data', icon: APP_ICON_REGISTRY.settingsCategories.data },
+  { id: 'app', label: 'App', icon: APP_ICON_REGISTRY.settingsCategories.app },
   { id: 'diagnostics', label: 'Diagnostics', icon: APP_ICON_REGISTRY.settingsCategories.diagnostics },
 ] as const;
 type SettingsCategory = (typeof SETTINGS_CATEGORIES)[number]['id'];
@@ -254,6 +256,7 @@ export default function SettingsScreen() {
     expand === 'diagnostics' ? 'diagnostics' : shouldExpandData ? 'data' : 'theme',
   );
   const [expandedSections, setExpandedSections] = useState({
+    appUpdate: true,
     appearance: true,
     buttonAppearance: true,
     layout: true,
@@ -743,6 +746,22 @@ export default function SettingsScreen() {
         }}
       >
         <DataTransferScreen embedded />
+        </View>
+      </ExpandedMenuContent>
+      ) : null}
+
+      {activeSettingsCategory === 'app' ? (
+      <ExpandedMenuContent insetContent style={styles.settingsMenuContent} testID="settings-app-content">
+        <View style={styles.settingsSectionStack}>
+          <SettingsSection
+            title="App update"
+            summary={`Installed ${APP_UPDATE_INSTALLED_VERSION}`}
+            expanded={expandedSections.appUpdate}
+            onToggle={() => toggleSection('appUpdate')}
+            testID="app-update-settings"
+          >
+            <AppUpdateSettings wideLayout={wideSettings} onHelp={showHelp} />
+          </SettingsSection>
         </View>
       </ExpandedMenuContent>
       ) : null}

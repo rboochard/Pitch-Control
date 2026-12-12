@@ -49,6 +49,19 @@ computer, then use the existing helper:
 4. Type the address and port from the watch screen. The helper connects and
    installs the file with `adb install -r`, so the saved data stays.
 
+## Update from the app
+
+When a newer release is on GitHub, the app can install it:
+
+1. Open **Settings**, then **App**.
+2. Tap **Check**. The panel shows the installed version and the newest release.
+3. Tap **Download and install**. The app downloads the phone APK and opens the
+   Android installer.
+4. Allow installs from Pitch Control the first time, then tap **Install**.
+
+Saved data stays, because both APKs use the same signing key. The watch does
+not change here; update it with Wear Installer 2 or the Windows helper.
+
 ## Do it all from the phone
 
 You need one push from the computer first. The new workflow must be on GitHub
