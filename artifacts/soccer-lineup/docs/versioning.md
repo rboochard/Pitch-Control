@@ -33,6 +33,10 @@ over an old one. The script below adds one to both.
 3. Tag that commit: `git tag -a v1.2.0 -m "Pitch Control 1.2.0"`.
 4. Push the commit and the tag: `git push origin main v1.2.0`.
 
+Pushing the tag also builds both APKs and makes a GitHub release, so the
+phone can install the new version from a web page. See
+[Get the APKs from GitHub and install them](apk-download-and-install.md).
+
 Do not move a tag. If a release is wrong, make a new patch version.
 
 ## Tags so far
@@ -42,5 +46,4 @@ Do not move a tag. If a release is wrong, make a new patch version.
 | `v1.0.0` | `16685b0` | App as it stood after the Replit import |
 | `v1.1.0` | `f7bea5c` | Narrow context reads, cached key, diagnostics export |
 | `v1.1.1` | `6558756` | Reuse unchanged matches when saving |
-
-The next release, one storage slice per match, is `1.2.0`.
+| `v1.2.0` | `607cbc4` | One storage slice per match, cloud build, download page |

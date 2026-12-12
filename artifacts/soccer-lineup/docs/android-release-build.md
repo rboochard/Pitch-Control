@@ -24,5 +24,8 @@ them to `generated-artifacts/android-release/` (ignored by Git and deployment).
 The root `build-android-apk.cmd` builder uses the same signing identity and
 copies both APKs to `%USERPROFILE%\PitchControl\APKs`.
 
+Do you want GitHub to build the APKs and give you a download page? Push a
+tag. See [Get the APKs from GitHub and install them](apk-download-and-install.md).
+
 Before uninstalling or switching phones, export a Full device backup. Keep the
 same project `debug.keystore` for future updates and watch pairing.

@@ -3,6 +3,10 @@ name: Build APKs
 # Builds the phone APK and the watch APK on GitHub's machines.
 # No signing secrets are needed: both modules sign with
 # artifacts/soccer-lineup/android/app/debug.keystore, which is in the repo.
+#
+# Run it by hand (Actions > Build APKs > Run workflow), or push a tag
+# such as v1.2.0. A tag run also makes a GitHub release, so the phone can
+# download and install the APK from a web page.
 
 on:
   workflow_dispatch:
@@ -11,6 +15,12 @@ on:
         description: Version name to show on the phone and the watch
         required: true
         default: '1.2.0'
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
 
 jobs:
   build:
@@ -44,15 +54,26 @@ jobs:
         # The repo lockfile pins every version, so each build uses the same code.
         run: pnpm install --frozen-lockfile --ignore-scripts
 
+      - name: Find the version name
+        # A tag run takes the number from the tag: v1.2.1 becomes 1.2.1.
+        run: |
+          if [ -n "${{ inputs.version_name }}" ]; then
+            VERSION="${{ inputs.version_name }}"
+          elif [ "$GITHUB_REF_TYPE" = "tag" ]; then
+            VERSION="${GITHUB_REF_NAME#v}"
+          else
+            VERSION="1.2.0"
+          fi
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          echo "Version name: $VERSION"
+
       - name: Set the version numbers
         run: |
           PHONE=artifacts/soccer-lineup/android/app/build.gradle
           WATCH=artifacts/soccer-lineup/android/wear/build.gradle
-          NAME="${{ inputs.version_name }}"
-          CODE="${{ github.run_number }}"
           # The run number always goes up, so every APK can update the last one.
-          sed -i -E "s/versionCode .*/versionCode $CODE/" "$PHONE" "$WATCH"
-          sed -i -E "s/versionName .*/versionName \"$NAME\"/" "$PHONE" "$WATCH"
+          sed -i -E "s/versionCode .*/versionCode ${{ github.run_number }}/" "$PHONE" "$WATCH"
+          sed -i -E "s/versionName .*/versionName \"$VERSION\"/" "$PHONE" "$WATCH"
           grep -n -E "versionCode|versionName" "$PHONE" "$WATCH"
 
       - name: Build the phone and watch APKs
@@ -61,11 +82,35 @@ jobs:
           ./gradlew :app:assembleRelease :wear:assembleRelease
           -PreactNativeArchitectures=armeabi-v7a,arm64-v8a
 
+      - name: Rename the APKs
+        # Clear names, so the phone and the watch files are hard to mix up.
+        run: |
+          mkdir -p dist
+          cp artifacts/soccer-lineup/android/app/build/outputs/apk/release/app-release.apk \
+            "dist/Pitch-Control-$VERSION-phone.apk"
+          cp artifacts/soccer-lineup/android/wear/build/outputs/apk/release/wear-release.apk \
+            "dist/Pitch-Control-$VERSION-watch.apk"
+          ls -l dist
+
       - name: Upload the APKs
         uses: actions/upload-artifact@v4
         with:
-          name: pitch-control-${{ inputs.version_name }}-build-${{ github.run_number }}
-          path: |
-            artifacts/soccer-lineup/android/app/build/outputs/apk/release/app-release.apk
-            artifacts/soccer-lineup/android/wear/build/outputs/apk/release/wear-release.apk
+          name: pitch-control-${{ env.VERSION }}-build-${{ github.run_number }}
+          path: dist/*.apk
           if-no-files-found: error
+
+      - name: Make the GitHub release
+        # Tag runs only. This page is the easy download for the phone.
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" dist/*.apk --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" dist/*.apk \
+              --title "Pitch Control $VERSION" \
+              --notes "Phone: tap the phone file on the phone and install it.
+          Watch: save the watch file on the phone, then install it with Wear Installer 2.
+          See artifacts/soccer-lineup/docs/apk-download-and-install.md."
+          fi
