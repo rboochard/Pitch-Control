@@ -44,6 +44,10 @@ Thumbs.db
 .cursor/rules/nx-rules.mdc
 .github/instructions/nx.instructions.md
 
+# Project archives (Replit exports, too large for git)
+/project.zip
+/project.tar.gz
+
 # Replit
 .cache/
 .local/

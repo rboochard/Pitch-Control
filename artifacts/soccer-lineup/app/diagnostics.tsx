@@ -1,6 +1,8 @@
 import { Feather } from '@expo/vector-icons';
-import React from 'react';
-import { Platform, ScrollView, StyleSheet, View } from 'react-native';
+import * as FileSystem from 'expo-file-system/legacy';
+import * as Sharing from 'expo-sharing';
+import React, { useCallback, useState } from 'react';
+import { ActivityIndicator, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppPressable as Pressable, AppText as Text } from '@/components/AppControls';
 import { ScreenHeader, screenHeaderTopPadding } from '@/components/ScreenHeader';
@@ -8,6 +10,7 @@ import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
 import { getScreenContentBottomPadding, MAX_SCREEN_CONTENT_WIDTH } from '@/constants/responsive';
 import { useColors } from '@/hooks/useColors';
 import {
+  createDiagnosticsReport,
   resetPerformanceCounters,
   usePerformanceDiagnostics,
 } from '@/data/performanceDiagnostics';
@@ -70,6 +73,54 @@ export default function DiagnosticsScreen({ embedded = false }: { embedded?: boo
   const persistence = diagnostics.persistence;
   const wearable = diagnostics.wearable;
   const waitingLabel = diagnostics.startupFailures > 0 ? 'Failed' : 'Waiting for load';
+  const [exporting, setExporting] = useState(false);
+  const [exportNotice, setExportNotice] = useState<string | null>(null);
+
+  const exportDiagnostics = useCallback(async () => {
+    setExporting(true);
+    setExportNotice(null);
+    try {
+      const report = createDiagnosticsReport({
+        platform: Platform.OS,
+        platformVersion: String(Platform.Version),
+      });
+      const json = JSON.stringify(report, null, 2);
+      const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+      const filename = `pitch-control-diagnostics-${stamp}.json`;
+      if (Platform.OS === 'web') {
+        const blob = new Blob([json], { type: 'application/json;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = filename;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        setExportNotice(`Saved ${filename}.`);
+      } else {
+        const directory = FileSystem.cacheDirectory;
+        if (!directory) throw new Error('This device does not have a writable file location.');
+        const uri = `${directory}${filename}`;
+        await FileSystem.writeAsStringAsync(uri, json, { encoding: 'utf8' });
+        if (!(await Sharing.isAvailableAsync())) {
+          throw new Error('File sharing is unavailable on this device.');
+        }
+        await Sharing.shareAsync(uri, {
+          mimeType: 'application/json',
+          dialogTitle: 'Export diagnostics',
+          UTI: 'public.json',
+        });
+        setExportNotice('Diagnostics exported as JSON.');
+      }
+    } catch (error) {
+      setExportNotice(
+        error instanceof Error ? error.message : 'Could not export the diagnostics.',
+      );
+    } finally {
+      setExporting(false);
+    }
+  }, []);
 
   const content = (
     <>
@@ -157,6 +208,32 @@ export default function DiagnosticsScreen({ embedded = false }: { embedded?: boo
 
       <Pressable
         accessibilityRole="button"
+        accessibilityLabel="Export diagnostics as a JSON file"
+        disabled={exporting}
+        onPress={exportDiagnostics}
+        style={[styles.resetButton, { backgroundColor: colors.accent, borderColor: colors.accent }]}
+        testID="diagnostics-export"
+      >
+        {exporting ? (
+          <ActivityIndicator size="small" color={colors.accentForeground} />
+        ) : (
+          <Feather name="download" size={16} color={colors.accentForeground} />
+        )}
+        <Text style={[styles.resetText, { color: colors.accentForeground }]}>
+          {exporting ? 'Preparing file' : 'Export diagnostics'}
+        </Text>
+      </Pressable>
+      {exportNotice ? (
+        <Text
+          style={[styles.exportNotice, { color: colors.mutedForeground }]}
+          testID="diagnostics-export-notice"
+        >
+          {exportNotice}
+        </Text>
+      ) : null}
+
+      <Pressable
+        accessibilityRole="button"
         onPress={resetPerformanceCounters}
         style={[styles.resetButton, { backgroundColor: colors.secondary, borderColor: colors.border }]}
         testID="diagnostics-reset"
@@ -225,4 +302,5 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
   },
   resetText: { fontSize: TEXT_SIZE.button, fontWeight: TEXT_WEIGHT.bold },
+  exportNotice: { fontSize: TEXT_SIZE.small, textAlign: 'center' },
 });

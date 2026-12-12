@@ -8,6 +8,14 @@ const ENVELOPE_VERSION = 1;
 const KEY_NAME = 'pitch-control-local-data-key-v1';
 const AUTHENTICATED_DATA = 'pitch-control.local-data.v1';
 const BASE64_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+/** Reverse lookup for decoding: character code to 6-bit value, or -1 when invalid. */
+const BASE64_VALUES = (() => {
+  const table = new Int16Array(128).fill(-1);
+  for (let index = 0; index < BASE64_ALPHABET.length; index += 1) {
+    table[BASE64_ALPHABET.charCodeAt(index)] = index;
+  }
+  return table;
+})();
 
 interface EncryptedLocalData {
   format: typeof ENVELOPE_FORMAT;
@@ -18,6 +26,13 @@ interface EncryptedLocalData {
 }
 
 let nativeKeyRequest: Promise<Uint8Array> | null = null;
+// SecureStore reads cost a Keystore round-trip. Keep the key for this session so
+// each saved slice does not pay for it again.
+let cachedNativeKey: Uint8Array | null = null;
+
+function base64Value(code: number): number {
+  return code >= 0 && code < 128 ? BASE64_VALUES[code] : -1;
+}
 
 function encodeBase64(bytes: Uint8Array): string {
   let result = '';
@@ -38,17 +53,26 @@ function encodeBase64(bytes: Uint8Array): string {
 }
 
 function decodeBase64(value: string): Uint8Array {
-  if (!/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(value)) {
+  const length = value.length;
+  if (length === 0) return new Uint8Array(0);
+  if (length % 4 !== 0) {
     throw new Error('Encrypted local data has an invalid encoding.');
   }
-  const outputLength = Math.floor((value.length * 3) / 4) - (value.endsWith('==') ? 2 : value.endsWith('=') ? 1 : 0);
+  let padding = 0;
+  if (value.charCodeAt(length - 1) === 61) padding += 1;
+  if (padding === 1 && value.charCodeAt(length - 2) === 61) padding += 1;
+  const outputLength = (length * 3) / 4 - padding;
+  const bodyLength = length - padding;
   const bytes = new Uint8Array(outputLength);
   let outputIndex = 0;
-  for (let index = 0; index < value.length; index += 4) {
-    const first = BASE64_ALPHABET.indexOf(value[index]);
-    const second = BASE64_ALPHABET.indexOf(value[index + 1]);
-    const third = value[index + 2] === '=' ? 0 : BASE64_ALPHABET.indexOf(value[index + 2]);
-    const fourth = value[index + 3] === '=' ? 0 : BASE64_ALPHABET.indexOf(value[index + 3]);
+  for (let index = 0; index < length; index += 4) {
+    const first = base64Value(value.charCodeAt(index));
+    const second = index + 1 < bodyLength ? base64Value(value.charCodeAt(index + 1)) : 0;
+    const third = index + 2 < bodyLength ? base64Value(value.charCodeAt(index + 2)) : 0;
+    const fourth = index + 3 < bodyLength ? base64Value(value.charCodeAt(index + 3)) : 0;
+    if (first < 0 || second < 0 || third < 0 || fourth < 0) {
+      throw new Error('Encrypted local data has an invalid encoding.');
+    }
     if (outputIndex < outputLength) bytes[outputIndex++] = (first << 2) | (second >> 4);
     if (outputIndex < outputLength) bytes[outputIndex++] = ((second & 15) << 4) | (third >> 2);
     if (outputIndex < outputLength) bytes[outputIndex++] = ((third & 3) << 6) | fourth;
@@ -74,6 +98,7 @@ function decodeUtf8(bytes: Uint8Array): string {
 }
 
 async function readNativeKey(create: boolean): Promise<Uint8Array> {
+  if (cachedNativeKey) return cachedNativeKey;
   if (nativeKeyRequest) return nativeKeyRequest;
   nativeKeyRequest = (async () => {
     const storedKey = await SecureStore.getItemAsync(KEY_NAME);
@@ -90,7 +115,9 @@ async function readNativeKey(create: boolean): Promise<Uint8Array> {
     return key;
   })();
   try {
-    return await nativeKeyRequest;
+    const key = await nativeKeyRequest;
+    cachedNativeKey = key;
+    return key;
   } finally {
     nativeKeyRequest = null;
   }

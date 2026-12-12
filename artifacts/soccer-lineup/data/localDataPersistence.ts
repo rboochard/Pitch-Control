@@ -257,15 +257,22 @@ async function readLocalDataSnapshot(): Promise<{
       return parseJsonObject(await decryptLocalData(raw, manifest.slices[name]), label);
     };
 
-    const global = await readSlice('global', 'app settings');
-    const activeCoreData = await readSlice('active-core', 'active team');
-    const activeHistory = await readSlice('active-history', 'active match history');
-    const teams: TeamRecord[] = [];
-    for (const entry of teamEntries) {
-      const core = await readSlice(`team-${entry.hash}-core`, 'saved team');
-      const history = await readSlice(`team-${entry.hash}-history`, 'saved team history');
-      teams.push({ ...core, ...history, id: entry.id } as TeamRecord);
-    }
+    // Slices are independent storage keys, so decrypt them together instead of
+    // waiting for one slice before starting the next.
+    const [global, activeCoreData, activeHistory, ...teamSlices] = await Promise.all([
+      readSlice('global', 'app settings'),
+      readSlice('active-core', 'active team'),
+      readSlice('active-history', 'active match history'),
+      ...teamEntries.flatMap((entry) => [
+        readSlice(`team-${entry.hash}-core`, 'saved team'),
+        readSlice(`team-${entry.hash}-history`, 'saved team history'),
+      ]),
+    ]);
+    const teams: TeamRecord[] = teamEntries.map((entry, index) => ({
+      ...teamSlices[index * 2],
+      ...teamSlices[index * 2 + 1],
+      id: entry.id,
+    }) as TeamRecord);
 
     const data = {
       ...global,

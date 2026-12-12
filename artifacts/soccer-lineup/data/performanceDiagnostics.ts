@@ -221,6 +221,32 @@ export function recordWearablePoll(sample: WearablePollSample) {
   });
 }
 
+export type DiagnosticsReport = {
+  format: 'pitch-control-diagnostics';
+  version: 1;
+  generatedAt: string;
+  sessionStartedAt: string;
+  sessionDurationMs: number;
+  environment: Record<string, string>;
+  totals: DiagnosticSnapshot;
+};
+
+/** A plain JSON-safe copy of the counters, for support files and run comparison. */
+export function createDiagnosticsReport(
+  environment: Record<string, string> = {},
+  now = Date.now(),
+): DiagnosticsReport {
+  return {
+    format: 'pitch-control-diagnostics',
+    version: 1,
+    generatedAt: new Date(now).toISOString(),
+    sessionStartedAt: new Date(snapshot.sessionStartedAt).toISOString(),
+    sessionDurationMs: Math.max(0, Math.round(now - snapshot.sessionStartedAt)),
+    environment,
+    totals: snapshot,
+  };
+}
+
 export function resetPerformanceCounters() {
   const next = createEmptySnapshot(snapshot.sessionStartedAt);
   next.startup = snapshot.startup;
