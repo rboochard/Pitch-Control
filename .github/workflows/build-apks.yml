@@ -115,12 +115,23 @@ jobs:
         working-directory: artifacts/soccer-lineup/android
         run: |
           if [ "${{ steps.watch.outputs.reuse }}" = "1" ]; then
-            ./gradlew :app:assembleRelease \
-              -PreactNativeArchitectures=armeabi-v7a,arm64-v8a
+            TASKS=":app:assembleRelease"
           else
-            ./gradlew :app:assembleRelease :wear:assembleRelease \
-              -PreactNativeArchitectures=armeabi-v7a,arm64-v8a
+            TASKS=":app:assembleRelease :wear:assembleRelease"
           fi
+          # Gradle downloads plugins and libraries. A short network fault on
+          # the runner stops the build, so try one more time before giving up.
+          for attempt in 1 2; do
+            if ./gradlew $TASKS -PreactNativeArchitectures=armeabi-v7a,arm64-v8a; then
+              exit 0
+            fi
+            if [ "$attempt" = "2" ]; then
+              echo "The build failed twice. Stop here."
+              exit 1
+            fi
+            echo "The build failed. Try again in 30 seconds."
+            sleep 30
+          done
 
       - name: Collect the APKs
         # Clear names, so the phone and the watch files are hard to mix up.
