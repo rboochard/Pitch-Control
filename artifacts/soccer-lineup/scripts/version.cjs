@@ -1,6 +1,7 @@
 #!/usr/bin/env node
-// Bumps the app version and the Android build numbers, then shows the tag step.
+// Bumps the release number, and the APK version of the parts that changed.
 // Usage: node scripts/version.cjs <major|minor|patch>
+const { execFileSync } = require('node:child_process');
 const fs = require('node:fs');
 const path = require('node:path');
 
@@ -42,6 +43,35 @@ function bumpVersionCode(file) {
   return [before, after];
 }
 
+function readVersionName(file) {
+  const match = fs.readFileSync(file, 'utf8').match(/versionName\s+"([^"]*)"/);
+  return match ? match[1] : 'unknown';
+}
+
+function git(args, cwd) {
+  return execFileSync('git', args, { cwd, encoding: 'utf8' });
+}
+
+function lines(text) {
+  return text.split('\n').map((line) => line.trim()).filter(Boolean);
+}
+
+// Reads the files that differ from the last tag, plus new files that are not
+// committed yet. A part with no changed file keeps its old APK version.
+function changedFiles() {
+  const top = git(['rev-parse', '--show-toplevel'], root).trim();
+  let tag = '';
+  try {
+    tag = git(['describe', '--tags', '--abbrev=0'], root).trim();
+  } catch {
+    tag = '';
+  }
+  const files = new Set(lines(git(['ls-files', '--others', '--exclude-standard'], top)));
+  if (tag) lines(git(['diff', '--name-only', tag], top)).forEach((file) => files.add(file));
+  const relative = path.relative(top, root).split(path.sep).join('/') + '/';
+  return { tag, relative, files: [...files] };
+}
+
 const appFile = path.join(root, 'app.json');
 const pkgFile = path.join(root, 'package.json');
 const current = readVersion(appFile);
@@ -50,25 +80,52 @@ if (current !== readVersion(pkgFile)) {
   process.exit(1);
 }
 
+const { tag, relative, files } = changedFiles();
+const watchPrefix = relative + 'android/wear/';
+const inProject = files.filter((file) => file.startsWith(relative));
+const watchChanged = inProject.some((file) => file.startsWith(watchPrefix));
+const phoneChanged = files.some((file) =>
+  file === 'pnpm-lock.yaml' ||
+  (file.startsWith(relative) &&
+    !file.startsWith(watchPrefix) &&
+    !file.startsWith(relative + 'docs/')));
+
+if (!watchChanged && !phoneChanged) {
+  console.error('No phone or watch file changed since ' + (tag || 'the start') + '. No version change.');
+  process.exit(1);
+}
+
 const [major, minor, patch] = current.split('.').map(Number);
 const next = (level === 'major' ? [major + 1, 0, 0]
   : level === 'minor' ? [major, minor + 1, 0]
   : [major, minor, patch + 1]).join('.');
 
+// app.json and package.json hold the release number. Each APK gets that
+// number only when its own code changed.
 writeVersion(appFile, next);
 writeVersion(pkgFile, next);
+
+console.log('Pitch Control ' + current + ' -> ' + next + (tag ? ' (since ' + tag + ')' : ''));
+
 const phoneBuild = path.join(root, 'android/app/build.gradle');
 const watchBuild = path.join(root, 'android/wear/build.gradle');
-// The Gradle files carry their own name and install number, so set them too.
-writeVersionName(phoneBuild, next);
-writeVersionName(watchBuild, next);
-const phone = bumpVersionCode(phoneBuild);
-const wear = bumpVersionCode(watchBuild);
 
-console.log('Pitch Control ' + current + ' -> ' + next);
-console.log('APK version name set to ' + next + ' on the phone and the watch');
-if (phone) console.log('phone versionCode ' + phone[0] + ' -> ' + phone[1]);
-if (wear) console.log('watch versionCode ' + wear[0] + ' -> ' + wear[1]);
+if (phoneChanged) {
+  writeVersionName(phoneBuild, next);
+  const phone = bumpVersionCode(phoneBuild);
+  console.log('phone changed: version ' + next + (phone ? ', versionCode ' + phone[0] + ' -> ' + phone[1] : ''));
+} else {
+  console.log('phone did not change: it stays ' + readVersionName(phoneBuild));
+}
+
+if (watchChanged) {
+  writeVersionName(watchBuild, next);
+  const wear = bumpVersionCode(watchBuild);
+  console.log('watch changed: version ' + next + (wear ? ', versionCode ' + wear[0] + ' -> ' + wear[1] : ''));
+} else {
+  console.log('watch did not change: it stays ' + readVersionName(watchBuild));
+}
+
 console.log('Next steps:');
 console.log('  1. commit the version change with the work');
 console.log('  2. git tag -a v' + next + ' -m "Pitch Control ' + next + '"');

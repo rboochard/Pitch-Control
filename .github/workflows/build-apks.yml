@@ -8,9 +8,9 @@ name: Build APKs
 # such as v1.2.0. A tag run also makes a GitHub release, so the phone can
 # download and install the APK from a web page.
 #
-# The watch APK is only built when the watch code changed since the last
-# tag. When it did not change, the last watch APK is copied into the new
-# release, so the watch never installs a file that has nothing new in it.
+# A part that did not change since the last tag keeps its old file and its old
+# version. The new release copies that file, so the phone or the watch never
+# sees an update with nothing new in it.
 
 on:
   workflow_dispatch:
@@ -74,50 +74,81 @@ jobs:
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"
           echo "Version name: $VERSION"
 
-      - name: Check for a watch change
-        id: watch
+      - name: Check what changed
+        id: changed
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          WATCH_SRC="artifacts/soccer-lineup/android/wear/src"
+          WATCH_SRC="artifacts/soccer-lineup/android/wear/"
+          DOCS_SRC="artifacts/soccer-lineup/docs/"
+          echo "watch_reuse=0" >> "$GITHUB_OUTPUT"
+          echo "phone_reuse=0" >> "$GITHUB_OUTPUT"
           if [ "$GITHUB_REF_TYPE" != "tag" ]; then
-            echo "reuse=0" >> "$GITHUB_OUTPUT"
-            echo "Not a tag run, so the watch is built."
+            echo "Not a tag run, so both APKs are built."
             exit 0
           fi
           PREV_TAG=$(git describe --tags --abbrev=0 "${GITHUB_REF_NAME}^" 2>/dev/null || true)
-          NOW=$(git log -1 --format=%H -- "$WATCH_SRC")
-          BEFORE=""
-          if [ -n "$PREV_TAG" ]; then
-            BEFORE=$(git log -1 --format=%H "$PREV_TAG" -- "$WATCH_SRC" 2>/dev/null || true)
+          if [ -z "$PREV_TAG" ]; then
+            echo "No earlier tag, so both APKs are built."
+            exit 0
           fi
-          if [ -n "$NOW" ] && [ "$NOW" = "$BEFORE" ]; then
-            if gh release download "$PREV_TAG" -p "*-watch.apk" -D reused-watch >/dev/null 2>&1 \
-              && ls reused-watch/*-watch.apk >/dev/null 2>&1; then
-              echo "reuse=1" >> "$GITHUB_OUTPUT"
-              echo "Watch code is unchanged since $PREV_TAG. Reuse its watch APK."
-              exit 0
-            fi
+          CHANGED=$(git diff --name-only "$PREV_TAG" "$GITHUB_REF_NAME")
+          WATCH_REUSE=0
+          PHONE_REUSE=0
+          echo "$CHANGED" | grep -q "^$WATCH_SRC" || WATCH_REUSE=1
+          echo "$CHANGED" | grep -v "^$WATCH_SRC" | grep -v "^$DOCS_SRC" \
+            | grep -q -E "^(artifacts/soccer-lineup/|pnpm-lock\.yaml)" || PHONE_REUSE=1
+          if [ "$WATCH_REUSE" = "1" ] \
+            && gh release download "$PREV_TAG" -p "*-watch.apk" -D reused-watch >/dev/null 2>&1 \
+            && ls reused-watch/*-watch.apk >/dev/null 2>&1; then
+            echo "watch_reuse=1" >> "$GITHUB_OUTPUT"
+            echo "The watch did not change since $PREV_TAG. Reuse its watch APK."
+          else
+            echo "The watch changed, so the watch is built."
           fi
-          echo "reuse=0" >> "$GITHUB_OUTPUT"
-          echo "Watch code changed, so the watch is built."
+          if [ "$PHONE_REUSE" = "1" ] \
+            && gh release download "$PREV_TAG" -p "*-phone.apk" -D reused-phone >/dev/null 2>&1 \
+            && ls reused-phone/*-phone.apk >/dev/null 2>&1; then
+            echo "phone_reuse=1" >> "$GITHUB_OUTPUT"
+            echo "The phone did not change since $PREV_TAG. Reuse its phone APK."
+          else
+            echo "The phone changed, so the phone is built."
+          fi
 
       - name: Set the version numbers
+        # Only a part that is built gets the new number. A reused APK keeps the
+        # version it had, so the phone and the watch see no false update.
         run: |
           PHONE=artifacts/soccer-lineup/android/app/build.gradle
           WATCH=artifacts/soccer-lineup/android/wear/build.gradle
-          # The run number always goes up, so every APK can update the last one.
-          sed -i -E "s/versionCode .*/versionCode ${{ github.run_number }}/" "$PHONE" "$WATCH"
-          sed -i -E "s/versionName .*/versionName \"$VERSION\"/" "$PHONE" "$WATCH"
+          if [ "${{ steps.changed.outputs.phone_reuse }}" = "0" ]; then
+            # The run number always goes up, so every APK can update the last one.
+            sed -i -E "s/versionCode .*/versionCode ${{ github.run_number }}/" "$PHONE"
+            sed -i -E "s/versionName .*/versionName \"$VERSION\"/" "$PHONE"
+          else
+            echo "The phone keeps its old version."
+          fi
+          if [ "${{ steps.changed.outputs.watch_reuse }}" = "0" ]; then
+            sed -i -E "s/versionCode .*/versionCode ${{ github.run_number }}/" "$WATCH"
+            sed -i -E "s/versionName .*/versionName \"$VERSION\"/" "$WATCH"
+          else
+            echo "The watch keeps its old version."
+          fi
           grep -n -E "versionCode|versionName" "$PHONE" "$WATCH"
 
       - name: Build the APKs
         working-directory: artifacts/soccer-lineup/android
         run: |
-          if [ "${{ steps.watch.outputs.reuse }}" = "1" ]; then
-            TASKS=":app:assembleRelease"
-          else
-            TASKS=":app:assembleRelease :wear:assembleRelease"
+          TASKS=""
+          if [ "${{ steps.changed.outputs.phone_reuse }}" = "0" ]; then
+            TASKS="$TASKS :app:assembleRelease"
+          fi
+          if [ "${{ steps.changed.outputs.watch_reuse }}" = "0" ]; then
+            TASKS="$TASKS :wear:assembleRelease"
+          fi
+          if [ -z "$TASKS" ]; then
+            echo "Neither part changed. Nothing to build."
+            exit 0
           fi
           # Gradle downloads plugins and libraries. A short network fault on
           # the runner stops the build, so try one more time before giving up.
@@ -135,13 +166,17 @@ jobs:
 
       - name: Collect the APKs
         # Clear names, so the phone and the watch files are hard to mix up.
-        # A reused watch file keeps its old name, so the watch can see that
-        # the version did not change.
+        # A reused file keeps its old name, so the device can see that the
+        # version did not change.
         run: |
           mkdir -p dist
-          cp artifacts/soccer-lineup/android/app/build/outputs/apk/release/app-release.apk \
-            "dist/Pitch-Control-$VERSION-phone.apk"
-          if [ "${{ steps.watch.outputs.reuse }}" = "1" ]; then
+          if [ "${{ steps.changed.outputs.phone_reuse }}" = "1" ]; then
+            cp reused-phone/*-phone.apk dist/
+          else
+            cp artifacts/soccer-lineup/android/app/build/outputs/apk/release/app-release.apk \
+              "dist/Pitch-Control-$VERSION-phone.apk"
+          fi
+          if [ "${{ steps.changed.outputs.watch_reuse }}" = "1" ]; then
             cp reused-watch/*-watch.apk dist/
           else
             cp artifacts/soccer-lineup/android/wear/build/outputs/apk/release/wear-release.apk \
@@ -169,6 +204,6 @@ jobs:
               --title "Pitch Control $VERSION" \
               --notes "Phone: tap the phone file on the phone and install it.
           Watch: open Update watch app on the watch and tap Install.
-          If the watch file is missing, the watch did not change.
+          A file with an older number means that part did not change.
           See artifacts/soccer-lineup/docs/apk-download-and-install.md."
           fi

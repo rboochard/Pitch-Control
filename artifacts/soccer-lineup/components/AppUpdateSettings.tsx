@@ -10,7 +10,7 @@ import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
 import { useColors } from '@/hooks/useColors';
 
 const RELEASE_API = 'https://api.github.com/repos/rboochard/Pitch-Control/releases/latest';
-const PHONE_ASSET_SUFFIX = '-phone.apk';
+const PHONE_ASSET_PATTERN = /^Pitch-Control-(.+)-phone\.apk$/;
 const CACHED_APK_NAME = 'pitch-control-newest-phone.apk';
 const DOWNLOAD_TIMEOUT_MS = 20_000;
 
@@ -20,7 +20,7 @@ export const APP_UPDATE_INSTALLED_VERSION =
   Constants.nativeAppVersion ?? Constants.expoConfig?.version ?? 'unknown';
 
 type ReleaseAsset = { name: string; browser_download_url: string };
-type NewestRelease = { tagName: string; phoneAsset: ReleaseAsset };
+type NewestRelease = { tagName: string; phoneVersion: string; phoneAsset: ReleaseAsset };
 
 type UpdateStatus = 'idle' | 'checking' | 'ready' | 'downloading';
 
@@ -56,11 +56,15 @@ async function fetchNewestRelease(): Promise<NewestRelease> {
     if (!response.ok) throw new Error(`GitHub answered with HTTP ${response.status}. Try again later.`);
     const data = (await response.json()) as { tag_name?: string; assets?: ReleaseAsset[] };
     const tagName = typeof data.tag_name === 'string' ? data.tag_name : '';
-    const phoneAsset = (data.assets ?? []).find((asset) => asset.name.endsWith(PHONE_ASSET_SUFFIX));
-    if (!tagName || !phoneAsset) {
+    // The file name carries the phone version. It can be older than the tag
+    // when only the watch changed, so compare against it, not the tag.
+    const found = (data.assets ?? [])
+      .map((asset) => ({ asset, match: PHONE_ASSET_PATTERN.exec(asset.name) }))
+      .find((entry) => entry.match !== null);
+    if (!tagName || !found || !found.match) {
       throw new Error('The newest release does not have a phone APK yet. Try again after the build ends.');
     }
-    return { tagName, phoneAsset };
+    return { tagName, phoneVersion: found.match[1], phoneAsset: found.asset };
   } catch (error) {
     if (error instanceof Error && error.name === 'AbortError') {
       throw new Error('GitHub did not answer in time. Check the connection and try again.');
@@ -91,9 +95,9 @@ export function AppUpdateSettings({
       setRelease(newest);
       setNotice({
         kind: 'success',
-        text: compareVersions(newest.tagName, APP_UPDATE_INSTALLED_VERSION) > 0
-          ? `Version ${newest.tagName.replace(/^v/i, '')} is ready to install.`
-          : `Version ${newest.tagName.replace(/^v/i, '')} is the newest release. Installed: ${APP_UPDATE_INSTALLED_VERSION}.`,
+        text: compareVersions(newest.phoneVersion, APP_UPDATE_INSTALLED_VERSION) > 0
+          ? `Version ${newest.phoneVersion} is ready to install.`
+          : `Version ${newest.phoneVersion} is the newest phone version. Installed: ${APP_UPDATE_INSTALLED_VERSION}.`,
       });
     } catch (error) {
       setRelease(null);
@@ -186,7 +190,7 @@ export function AppUpdateSettings({
           </View>
           <Text style={[styles.description, { color: colors.mutedForeground }]}>
             {release
-              ? `Newest release: ${release.tagName.replace(/^v/i, '')}`
+              ? `Newest phone version: ${release.phoneVersion}`
               : 'The app reads the newest release from GitHub.'}
           </Text>
         </View>

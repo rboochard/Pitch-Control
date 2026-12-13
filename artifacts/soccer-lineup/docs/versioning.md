@@ -15,20 +15,26 @@ One released state on `main` gets one Git tag: `v1.2.0`.
 
 | File | Field | Use |
 | --- | --- | --- |
-| `app.json` | `expo.version` | source of the number |
+| `app.json` | `expo.version` | source of the release number |
 | `package.json` | `version` | same number, for tools |
 | `android/app/build.gradle` | `versionName`, `versionCode` | name and install number on the phone |
 | `android/wear/build.gradle` | `versionName`, `versionCode` | name and install number on the watch |
 
-The bump script writes the same number to all four files, so the name in the
-APK always matches the tag.
+The bump script moves `app.json` and `package.json` to the new number every
+time. It moves an APK version only when that APK's own code changed since the
+last tag. So one release can have a new watch version and an old phone
+version, or the other way round.
+
+A part that did not change keeps its old APK in the new release. The file name
+holds its old number, so the phone and the watch see no update for it.
 
 `versionCode` is a whole number. It must grow for every APK that you install
-over an old one. The script below adds one to both.
+over an old one. The script below adds one to the parts that changed.
 
 ## Steps for one change
 
-1. Run `pnpm run release:version minor` (or `major`, or `patch`).
+1. Run `pnpm run release:version minor` (or `major`, or `patch`). It reads
+   the files that changed since the last tag and bumps only those parts.
 2. Commit the code and the version change together.
 3. Tag that commit: `git tag -a v1.2.0 -m "Pitch Control 1.2.0"`.
 4. Push the commit and the tag: `git push origin main v1.2.0`.
@@ -47,3 +53,5 @@ Do not move a tag. If a release is wrong, make a new patch version.
 | `v1.1.0` | `f7bea5c` | Narrow context reads, cached key, diagnostics export |
 | `v1.1.1` | `6558756` | Reuse unchanged matches when saving |
 | `v1.2.0` | `607cbc4` | One storage slice per match, cloud build, download page |
+| `v1.2.4` | `1c54372` | Watch can update itself, own icon on its update screen |
+| `v1.2.5` | - | Watch icon sized like the app icon; phone unchanged |

@@ -95,9 +95,10 @@ before a tag can use it. After that, every release works from the phone.
 If the watch has no Wi-Fi, use the Windows helper or Wear Installer 2 as
 before. Both still work.
 
-The build only makes a new watch file when the watch code changed since the
-last tag. When it did not change, the release holds the last watch file, and
-the watch shows no update. That saves a long build and a needless download.
+The build only makes a new phone file or a new watch file when that code
+changed since the last tag. When a part did not change, the release holds the
+last file for it, with its old number. That part then shows no update. It
+saves a long build and a needless download.
 
 Use a bigger number for each release: `v1.2.1`, then `v1.2.2`. The build makes
 up the install number (`versionCode`) by itself, so Android accepts the update.
