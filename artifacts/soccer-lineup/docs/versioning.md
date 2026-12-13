@@ -59,3 +59,4 @@ Do not move a tag. If a release is wrong, make a new patch version.
 | `v1.2.7` | `9e47812` | Landscape pitch fit, match side columns, wrapped Settings rows; watch unchanged |
 | `v1.2.8` | `bcb4786` | Landscape lineup card shrinks to fit, so nothing is cut off; watch unchanged |
 | `v1.2.9` | `9399a29` | Before kickoff card spans the match row, clock keeps its width, Practices picker opens; watch unchanged |
+| `v1.2.10` | `81b3b35` | Landscape pitch column has an exact width, so the pitch stays centred when the menu opens; watch unchanged |
