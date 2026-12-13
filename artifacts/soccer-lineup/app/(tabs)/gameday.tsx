@@ -1887,7 +1887,7 @@ export default function GameDayScreen() {
       {landscape || scoreboardLayout === 'scores-up' ? (
         <View style={[styles.scoreboardRaisedRow, landscape ? styles.scoreboardRaisedRowLandscape : null]}>
           {renderScoreTeam(scoreboardSides[0], false, true, landscape)}
-          <View style={styles.scoreboardRaisedClock}>
+          <View style={[styles.scoreboardRaisedClock, landscape ? styles.scoreboardRaisedClockLandscape : null]}>
             {renderClockFace(false, true, landscape)}
             {scoreboardShowPeriod && activeMatch ? (
               <Text
@@ -5290,8 +5290,10 @@ const styles = StyleSheet.create({
   matchWorkspaceWide: { gap: 10 },
   matchWorkspaceColumn: { width: '100%', gap: 9 },
   matchLandscapePrimary: { width: '100%', gap: 8 },
-  matchLandscapeColumns: { width: '100%', flexDirection: 'row', alignItems: 'stretch', gap: 9 },
-  matchLandscapeCenter: { width: 0, flex: 1, minWidth: 0, gap: 8 },
+  matchLandscapeColumns: { width: '100%', minWidth: 0, flexDirection: 'row', alignItems: 'stretch', gap: 9 },
+  // The sides take a fixed share of the row, so the score column keeps the
+  // rest on every landscape width. Nothing can push the last column off screen.
+  matchLandscapeCenter: { flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 0, gap: 8 },
   matchLandscapeSecondary: { width: '100%', gap: 9 },
   headerActions: { flexDirection: 'row', alignItems: 'center', gap: 2 },
   matchContextRowWide: { width: '100%', flexDirection: 'row', alignItems: 'center', gap: 8 },
@@ -5330,6 +5332,8 @@ const styles = StyleSheet.create({
   raisedScoreNumberCompact: { fontSize: 29, lineHeight: 34 },
   raisedScoreNumberLandscape: { fontSize: 42, lineHeight: 48 },
   scoreboardRaisedClock: { flex: 1.7, minWidth: 0, alignItems: 'center', position: 'relative' },
+  // The landscape edit button sits at the right edge, so keep the clock clear of it.
+  scoreboardRaisedClockLandscape: { paddingRight: 34 },
   raisedStatusBadge: { maxWidth: '100%', minHeight: 17, paddingHorizontal: 5, gap: 3 },
   scoreboardRaisedEditButton: { position: 'absolute', right: 0, top: -2, width: 26, height: 26, borderWidth: 1, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
   scoreboardRaisedEditButtonLandscape: { position: 'absolute', right: 0, top: 0, width: 34, height: 34, alignSelf: 'center' },
@@ -5463,21 +5467,20 @@ const styles = StyleSheet.create({
   eventActionRow: { flexDirection: 'row', gap: 7 },
   eventActionRowLandscape: { flexWrap: 'wrap' },
   eventActionButton: { flex: 1, minWidth: 0, minHeight: 46, paddingHorizontal: 4 },
-  eventActionButtonLandscape: { minWidth: 150, minHeight: 46, paddingHorizontal: 12 },
+  eventActionButtonLandscape: { minWidth: 120, minHeight: 46, paddingHorizontal: 10 },
   eventTeamsRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 9 },
   eventTeamGroup: { flex: 1, minWidth: 0, gap: 5, marginTop: 2 },
   eventTeamGroupLandscape: {
-    width: 160,
-    minWidth: 160,
-    flexBasis: 160,
+    flexBasis: '23%',
     flexGrow: 0,
-    flexShrink: 0,
+    flexShrink: 1,
+    minWidth: 0,
     alignSelf: 'flex-start',
     marginTop: 12,
     gap: 8,
     borderWidth: 1,
     borderRadius: 14,
-    padding: 9,
+    padding: 7,
   },
   eventQuickGrid: { gap: 5 },
   eventQuickGridLandscape: { flexDirection: 'column' },

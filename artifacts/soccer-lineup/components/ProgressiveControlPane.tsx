@@ -1,5 +1,5 @@
 import { Children, Fragment, cloneElement, isValidElement, type ReactElement, type ReactNode } from 'react';
-import { StyleSheet, useWindowDimensions, type StyleProp, type ViewStyle } from 'react-native';
+import { StyleSheet, useWindowDimensions, View, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, {
   interpolate,
   type SharedValue,
@@ -95,8 +95,19 @@ export function ProgressiveControlPane({
       })
     : menuParts?.childrenWithoutOptions ?? children;
 
+  // A narrow screen gets a plain view. The animated view keeps the width it
+  // last had, so a fold back to the small screen would leave the menu row in
+  // a 44-point slot and stack its buttons.
+  if (!enabled) {
+    return (
+      <View style={style} testID={testID}>
+        {resolvedChildren}
+      </View>
+    );
+  }
+
   return (
-    <Animated.View style={[style, enabled ? animatedStyle : null]} testID={testID}>
+    <Animated.View style={[style, animatedStyle]} testID={testID}>
       {resolvedChildren}
     </Animated.View>
   );
