@@ -34,9 +34,9 @@ import { EVENT_PLAYER_VIEW_OPTIONS } from '@/data/eventPlayerView';
 import { ScreenHeader, screenHeaderTopPadding } from '@/components/ScreenHeader';
 import {
   TOP_MENU_CONTROL_MIN_HEIGHT,
+  TOP_MENU_CONTROL_MIN_WIDTH,
   TOP_MENU_CONTROL_RADIUS,
   TopMenuButton,
-  TopMenuRow,
 } from '@/components/TopMenuRow';
 import { ExpandedMenuContent } from '@/components/ExpandedMenuContent';
 import { RosterDisclosureHeader } from '@/components/RosterDisclosureHeader';
@@ -127,6 +127,18 @@ function stableJson(value: unknown): string {
   return JSON.stringify(value) ?? 'undefined';
 }
 
+const CATEGORY_GAP = 7;
+
+/** Split the category buttons into rows of equal size, so the last row keeps
+ * the same button width as the rows above it. */
+function splitRows<T>(items: readonly T[], size: number): T[][] {
+  const rows: T[][] = [];
+  for (let index = 0; index < items.length; index += size) {
+    rows.push(items.slice(index, index + size));
+  }
+  return rows;
+}
+
 const SETTINGS_CATEGORIES = [
   { id: 'theme', label: 'Theme', icon: APP_ICON_REGISTRY.settingsCategories.theme },
   { id: 'layout', label: 'Layout', icon: APP_ICON_REGISTRY.settingsCategories.layout },
@@ -163,6 +175,18 @@ export default function SettingsScreen() {
   const { width: viewportWidth } = useWindowDimensions();
   const narrowScreen = viewportWidth < 360;
   const wideSettings = viewportWidth >= SETTINGS_SPLIT_LAYOUT_MIN_WIDTH;
+  // One column count for every row: the wrapped grid then keeps one button
+  // width across all rows, including a last row that is not full.
+  const categoryColumns = Math.max(1, Math.min(5, Math.floor(
+    (viewportWidth - 32 + CATEGORY_GAP) / (TOP_MENU_CONTROL_MIN_WIDTH + CATEGORY_GAP),
+  )));
+  const categoryRows = splitRows(SETTINGS_CATEGORIES, categoryColumns);
+  // One width for every category button, so a short last row keeps the same
+  // size as the rows above it.
+  const categoryRowWidth = Math.min(viewportWidth, MAX_SCREEN_CONTENT_WIDTH) - 32;
+  const categoryButtonWidth = Math.floor(
+    (categoryRowWidth - (categoryColumns - 1) * CATEGORY_GAP) / categoryColumns,
+  );
   const { expand, returnTo } = useLocalSearchParams<{ expand?: string; returnTo?: string }>();
   const shouldExpandData = expand === 'data';
   const {
@@ -460,30 +484,35 @@ export default function SettingsScreen() {
         ) : (
           // Wrap the categories onto more rows instead of scrolling sideways,
           // so every category stays visible on a narrow screen.
-          <TopMenuRow style={styles.categoryToolbar} testID="settings-categories">
-              {SETTINGS_CATEGORIES.map((category) => {
-                const expanded = activeSettingsCategory === category.id;
-                const palette = submenuTogglePalette(colors, expanded);
-                return (
-                  <TopMenuButton
-                    key={category.id}
-                    label={category.label}
-                    icon={category.icon}
-                    expanded={expanded}
-                    selected={expanded}
-                    palette={palette}
-                    onPress={() => setActiveSettingsCategory((current) =>
-                      current === category.id ? null : category.id,
-                    )}
-                    style={styles.categoryRowButton}
-                    accessibilityLabel={`${category.label} settings`}
-                    controls="settings-category-content"
-                    titleGroupTestID={`settings-category-${category.id}-title-group`}
-                    testID={`settings-category-${category.id}`}
-                  />
-                );
-              })}
-          </TopMenuRow>
+          <View style={styles.categoryToolbar} testID="settings-categories">
+            {categoryRows.map((row, rowIndex) => (
+              <View key={`settings-category-row-${rowIndex}`} style={styles.categoryRow}>
+                {row.map((category) => {
+                  const expanded = activeSettingsCategory === category.id;
+                  const palette = submenuTogglePalette(colors, expanded);
+                  return (
+                    <View key={category.id} style={[styles.categoryCell, { width: categoryButtonWidth }]}>
+                    <TopMenuButton
+                      label={category.label}
+                      icon={category.icon}
+                      expanded={expanded}
+                      selected={expanded}
+                      palette={palette}
+                      onPress={() => setActiveSettingsCategory((current) =>
+                        current === category.id ? null : category.id,
+                      )}
+                      style={styles.categoryRowButton}
+                      accessibilityLabel={`${category.label} settings`}
+                      controls="settings-category-content"
+                      titleGroupTestID={`settings-category-${category.id}-title-group`}
+                      testID={`settings-category-${category.id}`}
+                    />
+                    </View>
+                  );
+                })}
+              </View>
+            ))}
+          </View>
         )}
 
         <View
@@ -1196,13 +1225,16 @@ const styles = StyleSheet.create({
   settingsWorkspaceWide: { flexDirection: 'row', justifyContent: 'center', alignItems: 'flex-start', gap: 14 },
   categoryRail: { width: 176, gap: 7 },
   categoryRailButton: { flexGrow: 0, flexShrink: 0, flexBasis: 'auto', width: '100%', minHeight: TOP_MENU_CONTROL_MIN_HEIGHT },
-  categoryToolbar: { width: '100%' },
+  categoryToolbar: { width: '100%', gap: CATEGORY_GAP },
+  categoryRow: { flexDirection: 'row', gap: CATEGORY_GAP },
+  // The cell holds the exact width. The button fills it, so a scaled or
+  // padded button cannot grow past its column.
+  categoryCell: { minWidth: 0 },
   categoryRowButton: {
-    flexGrow: 1,
-    flexShrink: 0,
-    flexBasis: 112,
-    minWidth: 112,
-    maxWidth: 176,
+    width: '100%',
+    flexGrow: 0,
+    flexBasis: 'auto',
+    minWidth: 0,
     minHeight: TOP_MENU_CONTROL_MIN_HEIGHT,
   },
   settingsCategoryContent: { width: '100%', minWidth: 0 },

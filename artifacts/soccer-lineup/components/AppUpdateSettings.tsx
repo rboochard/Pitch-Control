@@ -86,6 +86,10 @@ export function AppUpdateSettings({
   const [status, setStatus] = useState<UpdateStatus>('idle');
   const [release, setRelease] = useState<NewestRelease | null>(null);
   const [notice, setNotice] = useState<{ kind: 'success' | 'error'; text: string } | null>(null);
+  // Offer the install only when GitHub has a newer phone version. Installing
+  // the same version again adds nothing, so the button is not shown at all.
+  const updateAvailable = release !== null &&
+    compareVersions(release.phoneVersion, APP_UPDATE_INSTALLED_VERSION) > 0;
 
   const checkForUpdate = useCallback(async () => {
     setStatus('checking');
@@ -116,7 +120,7 @@ export function AppUpdateSettings({
   }, [checkForUpdate]);
 
   const downloadAndInstall = async () => {
-    if (!release) return;
+    if (!release || !updateAvailable) return;
     if (Platform.OS !== 'android') {
       setNotice({ kind: 'error', text: 'Updates install on the phone only.' });
       return;
@@ -208,23 +212,25 @@ export function AppUpdateSettings({
           >
             <Text style={[styles.buttonText, { color: colors.foreground }]}>Check</Text>
           </Pressable>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Download the newest APK and open the Android installer"
-            onPress={downloadAndInstall}
-            disabled={busy || !release}
-            style={[
-              styles.button,
-              {
-                backgroundColor: colors.primary,
-                borderColor: colors.primary,
-                opacity: busy || !release ? 0.55 : 1,
-              },
-            ]}
-            testID="install-update"
-          >
-            <Text style={[styles.buttonText, { color: colors.primaryForeground }]}>{actionLabel}</Text>
-          </Pressable>
+          {updateAvailable ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Download the newest APK and open the Android installer"
+              onPress={downloadAndInstall}
+              disabled={busy}
+              style={[
+                styles.button,
+                {
+                  backgroundColor: colors.primary,
+                  borderColor: colors.primary,
+                  opacity: busy ? 0.55 : 1,
+                },
+              ]}
+              testID="install-update"
+            >
+              <Text style={[styles.buttonText, { color: colors.primaryForeground }]}>{actionLabel}</Text>
+            </Pressable>
+          ) : null}
         </View>
       </View>
       {notice ? (
