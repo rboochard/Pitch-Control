@@ -57,3 +57,4 @@ Do not move a tag. If a release is wrong, make a new patch version.
 | `v1.2.5` | `0571710` | Watch icon sized like the app icon; phone unchanged |
 | `v1.2.6` | `4bfb90b` | Menu row after a fold, landscape columns by percent; watch unchanged |
 | `v1.2.7` | `9e47812` | Landscape pitch fit, match side columns, wrapped Settings rows; watch unchanged |
+| `v1.2.8` | `bcb4786` | Landscape lineup card shrinks to fit, so nothing is cut off; watch unchanged |
