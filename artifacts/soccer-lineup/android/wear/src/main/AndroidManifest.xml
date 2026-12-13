@@ -27,7 +27,7 @@
             android:name=".WatchUpdateActivity"
             android:exported="true"
             android:label="@string/update_app_name"
-            android:icon="@drawable/ic_pitch_control"
+            android:icon="@drawable/ic_watch_update"
             android:screenOrientation="portrait">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
