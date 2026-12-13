@@ -232,6 +232,14 @@ export default function LineupScreen() {
   const fullScreenBottomInset = Platform.OS === 'web' ? 34 : insets.bottom;
   const wideUprightPitch = wideWorkspace && windowWidth > windowHeight;
   const compactLandscape = wideUprightPitch && windowHeight < 600;
+  // The menu pane and the pitch column share one row. Give the pitch column an
+  // exact width, so the pitch stays centred in the space the menu leaves and
+  // the two can never overlap on a device that lays the row out slowly.
+  const wideContentWidth = Math.min(windowWidth, MAX_SCREEN_CONTENT_WIDTH) - 32;
+  const widePaneWidth = activeControl
+    ? Math.min(420, Math.max(320, (windowWidth - 32) * 0.36))
+    : 44;
+  const widePitchColumnWidth = Math.max(160, wideContentWidth - widePaneWidth - SCREEN_STACK_GAP);
   const fallbackWidePitchHeight = compactLandscape
     ? Math.max(120, Math.min(windowHeight * 0.53, 240))
     : Math.max(120, Math.min(windowHeight * 0.68, 420));
@@ -245,9 +253,15 @@ export default function LineupScreen() {
     120,
     (measuredPitchWorkspaceWidth ?? windowWidth * 0.58) - (editingLineup ? 0 : 56),
   );
-  const wideUprightPitchHeight = lineupDisplay.fieldFit === 'width'
-    ? widthFitPitchWidth / PITCH_ASPECT_RATIO
-    : heightFitPitchHeight;
+  // Keep the pitch and its phase rail inside the column, so a tall pitch cannot
+  // push the rail off the screen edge.
+  const widePitchMaxWidth = Math.max(120, widePitchColumnWidth - (editingLineup ? 0 : 56));
+  const wideUprightPitchHeight = Math.min(
+    lineupDisplay.fieldFit === 'width'
+      ? widthFitPitchWidth / PITCH_ASPECT_RATIO
+      : heightFitPitchHeight,
+    wideUprightPitch ? widePitchMaxWidth / PITCH_ASPECT_RATIO : Infinity,
+  );
   const wideUprightPitchSize: PitchSize = {
     width: wideUprightPitchHeight * PITCH_ASPECT_RATIO,
     height: wideUprightPitchHeight,
@@ -598,6 +612,7 @@ export default function LineupScreen() {
           {wideWorkspace ? (
             <ProgressiveControlPane
               expanded={activeControl !== null}
+              animateWidth={false}
               style={[styles.controlWorkspace, styles.controlWorkspaceWide]}
               testID="lineup-control-workspace"
             >
@@ -661,7 +676,11 @@ export default function LineupScreen() {
           )}
 
           <View
-            style={[styles.pitchWorkspace, wideWorkspace && styles.pitchWorkspaceWide]}
+            style={[
+              styles.pitchWorkspace,
+              wideWorkspace && styles.pitchWorkspaceWide,
+              wideWorkspace && [styles.pitchWorkspaceFixed, { width: widePitchColumnWidth }],
+            ]}
             onLayout={(event) => {
               const nextWidth = event.nativeEvent.layout.width;
               setMeasuredPitchWorkspaceWidth((current) =>
@@ -855,6 +874,7 @@ const styles = StyleSheet.create({
   controlWorkspaceWide: { minWidth: 0, maxWidth: 420, flexShrink: 0 },
   pitchWorkspace: { width: '100%', gap: SCREEN_STACK_GAP },
   pitchWorkspaceWide: { width: 0, flex: 1.18, minWidth: 0, alignItems: 'center' },
+  pitchWorkspaceFixed: { flexGrow: 0, flexShrink: 0, flexBasis: 'auto', minWidth: 0, alignItems: 'center' },
   lineupManagerWrap: { alignSelf: 'stretch' },
   matchSetupCard: {
     borderWidth: 1,

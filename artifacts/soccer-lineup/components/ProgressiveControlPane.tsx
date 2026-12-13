@@ -62,6 +62,7 @@ export function ProgressiveControlPane({
   testID,
   expansionProgress,
   expandedWidthOverride,
+  animateWidth = true,
 }: {
   enabled?: boolean;
   expanded: boolean;
@@ -70,6 +71,9 @@ export function ProgressiveControlPane({
   testID?: string;
   expansionProgress?: SharedValue<number>;
   expandedWidthOverride?: number;
+  /** Set false when the page sizes the next column itself: the pane then
+   * changes width in one layout pass, so both columns stay in step. */
+  animateWidth?: boolean;
 }) {
   const { width: viewportWidth } = useWindowDimensions();
   const availableWidth = Math.max(0, viewportWidth - 32);
@@ -101,6 +105,17 @@ export function ProgressiveControlPane({
   if (!enabled) {
     return (
       <View style={style} testID={testID}>
+        {resolvedChildren}
+      </View>
+    );
+  }
+
+  // A page that measures the row itself needs a plain width, not an animated
+  // one: the neighbour column changes in the same pass. The menu panel still
+  // slides open inside the pane.
+  if (!animateWidth) {
+    return (
+      <View style={[style, { width: expanded ? expandedWidth : COLLAPSED_WIDTH }]} testID={testID}>
         {resolvedChildren}
       </View>
     );
