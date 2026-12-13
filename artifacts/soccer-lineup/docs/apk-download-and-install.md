@@ -49,6 +49,20 @@ computer, then use the existing helper:
 4. Type the address and port from the watch screen. The helper connects and
    installs the file with `adb install -r`, so the saved data stays.
 
+## Update the watch from the watch
+
+The watch can install a newer watch file by itself:
+
+1. Open the app list on the watch and tap **Update watch app**.
+2. Wait for the check. The screen shows the installed version and the newest
+   one.
+3. Tap **Install**.
+4. Allow installs for Pitch Control the first time, then tap **Install again**.
+5. Tap **Update**. The watch keeps its saved data.
+
+The watch needs Wi-Fi or mobile data to download the file. If the watch says
+it has no internet, connect it to Wi-Fi and tap **Try again**.
+
 ## Update from the app
 
 When a newer release is on GitHub, the app can install it:
@@ -60,7 +74,7 @@ When a newer release is on GitHub, the app can install it:
 4. Allow installs from Pitch Control the first time, then tap **Install**.
 
 Saved data stays, because both APKs use the same signing key. The watch does
-not change here; update it with Wear Installer 2 or the Windows helper.
+not change here. Update the watch with **Update watch app** on the watch.
 
 ## Do it all from the phone
 
@@ -75,13 +89,15 @@ before a tag can use it. After that, every release works from the phone.
 5. Wait 20 to 30 minutes. The build adds two files to that same release.
 6. Tap the phone file on the phone. Allow the browser to install apps when
    Android asks, then tap **Install**.
-7. For the watch, install **Wear Installer 2** from Google Play. Download the
-   watch file on the phone. Open Wear Installer 2, pair it with the watch, then
-   choose **Custom APK** and pick the watch file.
+7. For the watch, open **Update watch app** on the watch and tap **Install**.
+   The watch downloads the file by itself, so no phone or computer is needed.
 
-The phone and the watch must be on the same Wi-Fi. The watch must have
-**Wireless debugging** on. Wear Installer 2 is a third-party app, not part of
-this project.
+If the watch has no Wi-Fi, use the Windows helper or Wear Installer 2 as
+before. Both still work.
+
+The build only makes a new watch file when the watch code changed since the
+last tag. When it did not change, the release holds the last watch file, and
+the watch shows no update. That saves a long build and a needless download.
 
 Use a bigger number for each release: `v1.2.1`, then `v1.2.2`. The build makes
 up the install number (`versionCode`) by itself, so Android accepts the update.

@@ -11,8 +11,8 @@ android {
         applicationId 'com.pitchcontrol.app'
         minSdkVersion 30
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 4
-        versionName "1.2.2"
+        versionCode 3
+        versionName "1.2.3"
     }
 
     signingConfigs {
@@ -43,4 +43,6 @@ android {
 dependencies {
     implementation("com.google.android.gms:play-services-wearable:20.0.1")
     implementation("androidx.wear:wear-input:1.2.0")
+    // FileProvider shares the downloaded APK with the watch installer.
+    implementation("androidx.core:core-ktx:1.13.1")
 }

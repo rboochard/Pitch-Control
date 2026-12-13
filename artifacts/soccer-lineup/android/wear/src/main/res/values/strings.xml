@@ -1,3 +1,4 @@
 <resources>
     <string name="app_name">Pitch Control</string>
+    <string name="update_app_name">Update watch app</string>
 </resources>

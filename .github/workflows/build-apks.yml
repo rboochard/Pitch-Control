@@ -7,6 +7,10 @@ name: Build APKs
 # Run it by hand (Actions > Build APKs > Run workflow), or push a tag
 # such as v1.2.0. A tag run also makes a GitHub release, so the phone can
 # download and install the APK from a web page.
+#
+# The watch APK is only built when the watch code changed since the last
+# tag. When it did not change, the last watch APK is copied into the new
+# release, so the watch never installs a file that has nothing new in it.
 
 on:
   workflow_dispatch:
@@ -30,6 +34,9 @@ jobs:
     steps:
       - name: Get the code
         uses: actions/checkout@v4
+        with:
+          # Full history, so the check below can compare tags.
+          fetch-depth: 0
 
       - name: Set up Java 17
         uses: actions/setup-java@v4
@@ -67,6 +74,34 @@ jobs:
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"
           echo "Version name: $VERSION"
 
+      - name: Check for a watch change
+        id: watch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          WATCH_SRC="artifacts/soccer-lineup/android/wear/src"
+          if [ "$GITHUB_REF_TYPE" != "tag" ]; then
+            echo "reuse=0" >> "$GITHUB_OUTPUT"
+            echo "Not a tag run, so the watch is built."
+            exit 0
+          fi
+          PREV_TAG=$(git describe --tags --abbrev=0 "${GITHUB_REF_NAME}^" 2>/dev/null || true)
+          NOW=$(git log -1 --format=%H -- "$WATCH_SRC")
+          BEFORE=""
+          if [ -n "$PREV_TAG" ]; then
+            BEFORE=$(git log -1 --format=%H "$PREV_TAG" -- "$WATCH_SRC" 2>/dev/null || true)
+          fi
+          if [ -n "$NOW" ] && [ "$NOW" = "$BEFORE" ]; then
+            if gh release download "$PREV_TAG" -p "*-watch.apk" -D reused-watch >/dev/null 2>&1 \
+              && ls reused-watch/*-watch.apk >/dev/null 2>&1; then
+              echo "reuse=1" >> "$GITHUB_OUTPUT"
+              echo "Watch code is unchanged since $PREV_TAG. Reuse its watch APK."
+              exit 0
+            fi
+          fi
+          echo "reuse=0" >> "$GITHUB_OUTPUT"
+          echo "Watch code changed, so the watch is built."
+
       - name: Set the version numbers
         run: |
           PHONE=artifacts/soccer-lineup/android/app/build.gradle
@@ -76,20 +111,31 @@ jobs:
           sed -i -E "s/versionName .*/versionName \"$VERSION\"/" "$PHONE" "$WATCH"
           grep -n -E "versionCode|versionName" "$PHONE" "$WATCH"
 
-      - name: Build the phone and watch APKs
+      - name: Build the APKs
         working-directory: artifacts/soccer-lineup/android
-        run: >-
-          ./gradlew :app:assembleRelease :wear:assembleRelease
-          -PreactNativeArchitectures=armeabi-v7a,arm64-v8a
+        run: |
+          if [ "${{ steps.watch.outputs.reuse }}" = "1" ]; then
+            ./gradlew :app:assembleRelease \
+              -PreactNativeArchitectures=armeabi-v7a,arm64-v8a
+          else
+            ./gradlew :app:assembleRelease :wear:assembleRelease \
+              -PreactNativeArchitectures=armeabi-v7a,arm64-v8a
+          fi
 
-      - name: Rename the APKs
+      - name: Collect the APKs
         # Clear names, so the phone and the watch files are hard to mix up.
+        # A reused watch file keeps its old name, so the watch can see that
+        # the version did not change.
         run: |
           mkdir -p dist
           cp artifacts/soccer-lineup/android/app/build/outputs/apk/release/app-release.apk \
             "dist/Pitch-Control-$VERSION-phone.apk"
-          cp artifacts/soccer-lineup/android/wear/build/outputs/apk/release/wear-release.apk \
-            "dist/Pitch-Control-$VERSION-watch.apk"
+          if [ "${{ steps.watch.outputs.reuse }}" = "1" ]; then
+            cp reused-watch/*-watch.apk dist/
+          else
+            cp artifacts/soccer-lineup/android/wear/build/outputs/apk/release/wear-release.apk \
+              "dist/Pitch-Control-$VERSION-watch.apk"
+          fi
           ls -l dist
 
       - name: Upload the APKs
@@ -111,6 +157,7 @@ jobs:
             gh release create "$GITHUB_REF_NAME" dist/*.apk \
               --title "Pitch Control $VERSION" \
               --notes "Phone: tap the phone file on the phone and install it.
-          Watch: save the watch file on the phone, then install it with Wear Installer 2.
+          Watch: open Update watch app on the watch and tap Install.
+          If the watch file is missing, the watch did not change.
           See artifacts/soccer-lineup/docs/apk-download-and-install.md."
           fi
