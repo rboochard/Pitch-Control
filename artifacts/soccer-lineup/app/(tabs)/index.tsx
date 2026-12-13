@@ -159,6 +159,7 @@ export default function LineupScreen() {
   const [formationEditorSource, setFormationEditorSource] = useState<Formation | null>(null);
   const [measuredPitchTop, setMeasuredPitchTop] = useState<number | null>(null);
   const [measuredPitchWorkspaceWidth, setMeasuredPitchWorkspaceWidth] = useState<number | null>(null);
+  const [measuredWorkspaceWidth, setMeasuredWorkspaceWidth] = useState<number | null>(null);
   const reportPitchTop = useCallback((top: number) => {
     setMeasuredPitchTop((current) =>
       current === null || Math.abs(current - top) > 1 ? top : current,
@@ -236,10 +237,14 @@ export default function LineupScreen() {
   // exact width, so the pitch stays centred in the space the menu leaves and
   // the two can never overlap on a device that lays the row out slowly.
   const wideContentWidth = Math.min(windowWidth, MAX_SCREEN_CONTENT_WIDTH) - 32;
+  // Size both wide columns from the row the screen really lays out. The window
+  // width can be out of date on a resized window, and a column sized from it
+  // then overflows and pushes the pitch to the right edge.
+  const wideRowWidth = measuredWorkspaceWidth ?? wideContentWidth;
   const widePaneWidth = activeControl
-    ? Math.min(420, Math.max(320, (windowWidth - 32) * 0.36))
+    ? Math.min(420, Math.max(320, wideRowWidth * 0.36))
     : 44;
-  const widePitchColumnWidth = Math.max(160, wideContentWidth - widePaneWidth - SCREEN_STACK_GAP);
+  const widePitchColumnWidth = Math.max(160, wideRowWidth - widePaneWidth - SCREEN_STACK_GAP);
   const fallbackWidePitchHeight = compactLandscape
     ? Math.max(120, Math.min(windowHeight * 0.53, 240))
     : Math.max(120, Math.min(windowHeight * 0.68, 420));
@@ -608,11 +613,21 @@ export default function LineupScreen() {
         ) : null}
         {matchSetupIssue ? <Text accessibilityRole="alert" style={{ color: colors.destructive, fontSize: TEXT_SIZE.small }}>{matchSetupIssue}</Text> : null}
 
-        <View style={[styles.adaptiveWorkspace, wideWorkspace && styles.adaptiveWorkspaceWide]} testID="lineup-adaptive-workspace">
+        <View
+          style={[styles.adaptiveWorkspace, wideWorkspace && styles.adaptiveWorkspaceWide]}
+          onLayout={(event) => {
+            const nextWidth = event.nativeEvent.layout.width;
+            setMeasuredWorkspaceWidth((current) =>
+              current !== null && Math.abs(current - nextWidth) < 1 ? current : nextWidth,
+            );
+          }}
+          testID="lineup-adaptive-workspace"
+        >
           {wideWorkspace ? (
             <ProgressiveControlPane
               expanded={activeControl !== null}
               animateWidth={false}
+              expandedWidthOverride={widePaneWidth}
               style={[styles.controlWorkspace, styles.controlWorkspaceWide]}
               testID="lineup-control-workspace"
             >
@@ -678,8 +693,15 @@ export default function LineupScreen() {
           <View
             style={[
               styles.pitchWorkspace,
-              wideWorkspace && styles.pitchWorkspaceWide,
-              wideWorkspace && [styles.pitchWorkspaceFixed, { width: widePitchColumnWidth }],
+              // One plain width, no flex shorthand: the column then has the same
+              // size on every device, and the pitch centres inside it.
+              wideWorkspace && {
+                width: widePitchColumnWidth,
+                flexGrow: 0,
+                flexShrink: 0,
+                minWidth: 0,
+                alignItems: 'center',
+              },
             ]}
             onLayout={(event) => {
               const nextWidth = event.nativeEvent.layout.width;
@@ -873,8 +895,7 @@ const styles = StyleSheet.create({
   controlWorkspace: { width: '100%', gap: SCREEN_STACK_GAP },
   controlWorkspaceWide: { minWidth: 0, maxWidth: 420, flexShrink: 0 },
   pitchWorkspace: { width: '100%', gap: SCREEN_STACK_GAP },
-  pitchWorkspaceWide: { width: 0, flex: 1.18, minWidth: 0, alignItems: 'center' },
-  pitchWorkspaceFixed: { flexGrow: 0, flexShrink: 0, flexBasis: 'auto', minWidth: 0, alignItems: 'center' },
+
   lineupManagerWrap: { alignSelf: 'stretch' },
   matchSetupCard: {
     borderWidth: 1,
