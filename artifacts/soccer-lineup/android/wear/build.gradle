@@ -11,8 +11,8 @@ android {
         applicationId 'com.pitchcontrol.app'
         minSdkVersion 30
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 3
-        versionName "1.2.1"
+        versionCode 4
+        versionName "1.2.2"
     }
 
     signingConfigs {

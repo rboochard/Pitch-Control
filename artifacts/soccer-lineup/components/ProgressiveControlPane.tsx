@@ -96,7 +96,7 @@ export function ProgressiveControlPane({
     : menuParts?.childrenWithoutOptions ?? children;
 
   return (
-    <Animated.View style={[style, animatedStyle]} testID={testID}>
+    <Animated.View style={[style, enabled ? animatedStyle : null]} testID={testID}>
       {resolvedChildren}
     </Animated.View>
   );

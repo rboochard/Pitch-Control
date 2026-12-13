@@ -7,6 +7,8 @@ import { StyleSheet, View } from 'react-native';
 
 export const TOP_MENU_CONTROL_MIN_HEIGHT = 44;
 export const TOP_MENU_CONTROL_RADIUS = 11;
+/** Keep the icon, label and chevron readable when the row is narrow. */
+export const TOP_MENU_CONTROL_MIN_WIDTH = 112;
 
 type TopMenuPalette = {
   backgroundColor: string;
@@ -106,10 +108,12 @@ export function TopMenuRow({
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'stretch', gap: 7 },
+  row: { flexDirection: 'row', alignItems: 'stretch', flexWrap: 'wrap', gap: 7 },
   button: {
-    flex: 1,
-    minWidth: 0,
+    flexGrow: 1,
+    flexShrink: 1,
+    flexBasis: TOP_MENU_CONTROL_MIN_WIDTH,
+    minWidth: TOP_MENU_CONTROL_MIN_WIDTH,
     minHeight: TOP_MENU_CONTROL_MIN_HEIGHT,
     borderWidth: 1,
     borderRadius: TOP_MENU_CONTROL_RADIUS,
