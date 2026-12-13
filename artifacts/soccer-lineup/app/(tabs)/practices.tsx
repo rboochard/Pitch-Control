@@ -825,6 +825,13 @@ export default function PracticesScreen() {
   const [selectedHistoryKey, setSelectedHistoryKey] = useState<string | null>(null);
   const [isChoosingProgressPractice, setIsChoosingProgressPractice] = useState(false);
   const [practiceSelectorOpen, setPracticeSelectorOpen] = useState(false);
+  const [practicePickerRequest, setPracticePickerRequest] = useState(0);
+  // The header picker is the only practice chooser. A "Choose practice" action
+  // counts a request up so that picker opens at the top of the screen.
+  const openPracticePicker = () => {
+    setPracticeSelectorOpen(true);
+    setPracticePickerRequest((value) => value + 1);
+  };
   const [openProgressFilter, setOpenProgressFilter] = useState<ProgressFilter | null>(null);
   const [scheduleVisible, setScheduleVisible] = useState(false);
   const [editingSessionId, setEditingSessionId] = useState<string | null>(null);
@@ -1413,6 +1420,7 @@ export default function PracticesScreen() {
             }
             context={<ScreenContextRow>
             <TeamContextSwitcher
+              openContextPickerRequest={practicePickerRequest}
               contextSegments={ready && activeTeamId ? [{
                 id: 'practice',
                 label: practiceContextLabel,
@@ -1719,7 +1727,7 @@ export default function PracticesScreen() {
                     <Pressable
                       accessibilityRole="button"
                       accessibilityLabel="Choose another practice for drill setup"
-                      onPress={() => setPracticeSelectorOpen(true)}
+                      onPress={openPracticePicker}
                       style={[styles.overviewActionButton, { backgroundColor: colors.secondary, borderColor: colors.border }]}
                       testID="practice-drill-change-session"
                     >
@@ -1736,7 +1744,7 @@ export default function PracticesScreen() {
                       ? 'Select the session whose drills you want to prepare.'
                       : 'Create a practice session before adding its drill plan.'}
                     actionLabel={practiceSessions.length ? 'Choose practice' : 'Add practice'}
-                    onAction={() => practiceSessions.length ? setPracticeSelectorOpen(true) : openNewSession()}
+                    onAction={() => practiceSessions.length ? openPracticePicker() : openNewSession()}
                     actionTestID="practice-drill-choose-session"
                     testID="practice-drill-empty"
                     variant="embedded"
@@ -1827,7 +1835,7 @@ export default function PracticesScreen() {
                     title="Choose a practice day"
                     message="Select today’s session to see its drills and record player moments."
                     actionLabel="Choose practice"
-                    onAction={() => setPracticeSelectorOpen(true)}
+                    onAction={openPracticePicker}
                     actionTestID="practice-day-choose-session"
                     testID="practice-day-empty"
                     variant="embedded"

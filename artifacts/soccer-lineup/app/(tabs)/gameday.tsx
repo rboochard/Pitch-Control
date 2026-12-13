@@ -302,6 +302,9 @@ export default function GameDayScreen() {
   const { width: viewportWidth, height: viewportHeight } = useWindowDimensions();
   const wideWorkspace = isWideWorkspace(viewportWidth, viewportHeight);
   const landscapeMatchWorkspace = wideWorkspace && viewportWidth > viewportHeight;
+  // On a landscape screen wide enough for both side panels, keep a roomier
+  // score column, so the clock stays readable when the menu takes its width.
+  const landscapeClockRoom = landscapeMatchWorkspace && viewportWidth >= 890;
   const compactCardStyle = useCompactCardStyle();
   const insets = useSafeAreaInsets();
   const {
@@ -3767,7 +3770,10 @@ export default function GameDayScreen() {
                     ) : null}
                     <View style={styles.matchLandscapeColumns} testID="gameday-landscape-columns">
                       {renderTeamEventGroup(scoreboardSides[0], true)}
-                      <View style={styles.matchLandscapeCenter} testID="gameday-score-center">
+                      <View
+                        style={[styles.matchLandscapeCenter, landscapeClockRoom && styles.matchLandscapeCenterRoomy]}
+                        testID="gameday-score-center"
+                      >
                         {renderScoreboard(true)}
                         {renderMatchControlRow()}
                         {renderOtherEventsLandscape()}
@@ -3789,10 +3795,10 @@ export default function GameDayScreen() {
                           onApplyEditBatch={(batchId, editId) => applyMatchLineupEditBatch(activeMatch.id, batchId, editId)}
                         />
                         {recentEventSection}
-                        {renderPreMatchReadiness()}
                       </View>
                       {renderTeamEventGroup(scoreboardSides[1], true)}
                     </View>
+                    {renderPreMatchReadiness()}
                   </View>
                   <View style={styles.matchLandscapeSecondary}>
                     {renderWearableSyncReview()}
@@ -5295,6 +5301,7 @@ const styles = StyleSheet.create({
   // rest on every landscape width. The center keeps a readable minimum, and
   // the sides shrink when the menu rail takes space.
   matchLandscapeCenter: { flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 300, gap: 8 },
+  matchLandscapeCenterRoomy: { minWidth: 340 },
   matchLandscapeSecondary: { width: '100%', gap: 9 },
   headerActions: { flexDirection: 'row', alignItems: 'center', gap: 2 },
   matchContextRowWide: { alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center', gap: 8 },
