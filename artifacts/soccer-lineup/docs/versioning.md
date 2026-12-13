@@ -56,3 +56,4 @@ Do not move a tag. If a release is wrong, make a new patch version.
 | `v1.2.4` | `1c54372` | Watch can update itself, own icon on its update screen |
 | `v1.2.5` | `0571710` | Watch icon sized like the app icon; phone unchanged |
 | `v1.2.6` | `4bfb90b` | Menu row after a fold, landscape columns by percent; watch unchanged |
+| `v1.2.7` | `9e47812` | Landscape pitch fit, match side columns, wrapped Settings rows; watch unchanged |
