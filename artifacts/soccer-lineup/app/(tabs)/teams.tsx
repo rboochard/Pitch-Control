@@ -56,10 +56,8 @@ export default function TeamsScreen() {
               <CalendarShortcut />
             </View>
           }
+          context={<ScreenContextRow><TeamContextSwitcher /></ScreenContextRow>}
         />
-        <ScreenContextRow>
-            <TeamContextSwitcher />
-        </ScreenContextRow>
       </ScreenHeaderContextGroup>
       {next === 'add-player' ? (
         <Text style={[styles.prompt, { color: colors.foreground, backgroundColor: colors.card, borderColor: colors.border }]}>

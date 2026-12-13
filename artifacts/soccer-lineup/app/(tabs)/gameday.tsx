@@ -3016,9 +3016,8 @@ export default function GameDayScreen() {
                 <CalendarShortcut />
               </View>
             }
-          />
-          <View style={styles.matchContextRowWide} testID="gameday-context-selectors-row">
-            <ScreenContextRow>
+            context={<View style={styles.matchContextRowWide} testID="gameday-context-selectors-row">
+              <ScreenContextRow>
               <TeamContextSwitcher
                 contextSegments={matches.length ? [{
                   id: 'match',
@@ -3105,7 +3104,8 @@ export default function GameDayScreen() {
                 }] : []}
               />
             </ScreenContextRow>
-          </View>
+            </View>}
+          />
         </ScreenHeaderContextGroup>
 
         {!matches.length ? (
@@ -5296,7 +5296,7 @@ const styles = StyleSheet.create({
   matchLandscapeCenter: { flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 0, gap: 8 },
   matchLandscapeSecondary: { width: '100%', gap: 9 },
   headerActions: { flexDirection: 'row', alignItems: 'center', gap: 2 },
-  matchContextRowWide: { width: '100%', flexDirection: 'row', alignItems: 'center', gap: 8 },
+  matchContextRowWide: { alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center', gap: 8 },
   sectionTitle: { fontFamily: TEXT_ROLE_FONT_FAMILY.heading, fontSize: TEXT_ROLE_SIZE.sectionHeading, fontWeight: TEXT_WEIGHT.bold },
   newMatchButton: { height: 41, borderRadius: 12, paddingHorizontal: 13, flexDirection: 'row', alignItems: 'center', gap: 6 },
   actionText: { fontSize: TEXT_SIZE.button, fontWeight: TEXT_WEIGHT.bold },
@@ -5465,13 +5465,18 @@ const styles = StyleSheet.create({
   lineupMinuteValue: { width: 34, textAlign: 'right', fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold, fontVariant: ['tabular-nums'] },
   sideButtons: { flexDirection: 'row', flexWrap: 'wrap', gap: 5 },
   eventActionRow: { flexDirection: 'row', gap: 7 },
-  eventActionRowLandscape: { flexWrap: 'wrap' },
+  // A tighter gap keeps the three center buttons at least 150 wide beside the
+  // fixed 160 team columns.
+  eventActionRowLandscape: { flexWrap: 'wrap', gap: 5 },
   eventActionButton: { flex: 1, minWidth: 0, minHeight: 46, paddingHorizontal: 4 },
   eventActionButtonLandscape: { minWidth: 120, minHeight: 46, paddingHorizontal: 10 },
   eventTeamsRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 9 },
   eventTeamGroup: { flex: 1, minWidth: 0, gap: 5, marginTop: 2 },
+  // The sides keep a fixed width so the center keeps enough room for two
+  // queued changes, but they can shrink on a small screen.
   eventTeamGroupLandscape: {
-    flexBasis: '23%',
+    width: 160,
+    flexBasis: 160,
     flexGrow: 0,
     flexShrink: 1,
     minWidth: 0,
@@ -5480,7 +5485,7 @@ const styles = StyleSheet.create({
     gap: 8,
     borderWidth: 1,
     borderRadius: 14,
-    padding: 7,
+    padding: 9,
   },
   eventQuickGrid: { gap: 5 },
   eventQuickGridLandscape: { flexDirection: 'column' },

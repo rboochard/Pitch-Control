@@ -41,10 +41,12 @@ export default function CalendarScreen() {
         <ScreenHeaderContextGroup>
           <ScreenHeader
             title="Calendar"
+            context={
+              <ScreenContextRow>
+                <TeamContextSwitcher showStatsShortcut={false} />
+              </ScreenContextRow>
+            }
           />
-          <ScreenContextRow>
-            <TeamContextSwitcher showStatsShortcut={false} />
-          </ScreenContextRow>
         </ScreenHeaderContextGroup>
 
         {!ready ? (

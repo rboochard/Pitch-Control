@@ -531,9 +531,8 @@ export default function LineupScreen() {
                 <CalendarShortcut />
               </View>
             }
-          />
-          <View style={styles.lineupManagerWrap} testID="lineup-manager-row">
-            <ScreenContextRow>
+            context={<View style={styles.lineupManagerWrap} testID="lineup-manager-row">
+              <ScreenContextRow>
               <TeamContextSwitcher
                 openContextPickerRequest={lineupPickerRequest}
                 contextSegments={[{
@@ -562,7 +561,8 @@ export default function LineupScreen() {
                 }]}
               />
             </ScreenContextRow>
-          </View>
+            </View>}
+          />
         </ScreenHeaderContextGroup>
 
         {matchSetup ? (
@@ -855,7 +855,7 @@ const styles = StyleSheet.create({
   controlWorkspaceWide: { minWidth: 0, maxWidth: 420, flexShrink: 0 },
   pitchWorkspace: { width: '100%', gap: SCREEN_STACK_GAP },
   pitchWorkspaceWide: { width: 0, flex: 1.18, minWidth: 0, alignItems: 'center' },
-  lineupManagerWrap: { width: '100%' },
+  lineupManagerWrap: { alignSelf: 'stretch' },
   matchSetupCard: {
     borderWidth: 1,
     borderRadius: 14,

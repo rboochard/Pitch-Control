@@ -1411,8 +1411,7 @@ export default function PracticesScreen() {
                 <CalendarShortcut />
               </View>
             }
-          />
-          <ScreenContextRow>
+            context={<ScreenContextRow>
             <TeamContextSwitcher
               contextSegments={ready && activeTeamId ? [{
                 id: 'practice',
@@ -1450,7 +1449,8 @@ export default function PracticesScreen() {
                 },
               }] : []}
             />
-          </ScreenContextRow>
+          </ScreenContextRow>}
+          />
         </ScreenHeaderContextGroup>
 
         {!ready ? (

@@ -497,7 +497,9 @@ const styles = {
   scheduleToggle: { minHeight: 38, paddingHorizontal: 10, borderWidth: 1, borderRadius: 10, flexDirection: 'row' as const, alignItems: 'center' as const, gap: 7 },
   scheduleToggleText: { flex: 1, fontSize: TEXT_SIZE.button, fontWeight: TEXT_WEIGHT.semibold },
   planRow: { borderTopWidth: 1, paddingTop: 9, flexDirection: 'row' as const, alignItems: 'center' as const, gap: 8 },
-  planRowLandscape: { width: '48%' as const, minWidth: 240, flexGrow: 1 },
+  // Keep the minimum small enough for two rows to share one line on a phone in
+  // landscape, where the center column is about 460 points wide.
+  planRowLandscape: { width: '48%' as const, minWidth: 220, flexGrow: 1 },
   planCopy: { flex: 1, gap: 2 },
   planTitle: { fontSize: TEXT_SIZE.button, fontWeight: TEXT_WEIGHT.semibold },
   iconAction: { width: 36, height: 36, borderWidth: 1, borderRadius: 10, alignItems: 'center' as const, justifyContent: 'center' as const },

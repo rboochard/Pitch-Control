@@ -705,10 +705,8 @@ export default function RosterScreen() {
                 <CalendarShortcut />
               </View>
             }
+            context={<ScreenContextRow><TeamContextSwitcher /></ScreenContextRow>}
           />
-          <ScreenContextRow>
-            <TeamContextSwitcher />
-          </ScreenContextRow>
         </ScreenHeaderContextGroup>
 
         {!wideWorkspace ? renderRosterToolButtons() : null}

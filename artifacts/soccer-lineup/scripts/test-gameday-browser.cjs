@@ -113,11 +113,14 @@ const testData = {
 };
 
 function buildWebApp() {
-  const result = spawnSync('pnpm', [
+  // Windows runs pnpm through a .cmd shim, which needs a shell.
+  const isWindows = process.platform === 'win32';
+  const result = spawnSync(isWindows ? 'pnpm.cmd' : 'pnpm', [
     'exec', 'expo', 'export', '--platform', 'web', '--output-dir', buildDir,
   ], {
     cwd: appDir,
     env: { ...process.env, CI: '1' },
+    shell: isWindows,
     stdio: 'inherit',
   });
   if (result.error) throw result.error;
@@ -2463,6 +2466,28 @@ async function runBrowserTest(origin) {
   });
   await waitFor('Fold multi-window Lineup layout at 1024x768',
     `!!document.querySelector('[data-testid="lineup-pitch-workspace"]')`);
+  // The page re-lays out over a few frames after a resize, and a mid-layout
+  // pitch can look correct by accident. Wait until its frame stops moving.
+  const settlePitchRect = async (label) => {
+    let last = '';
+    let stable = 0;
+    for (let attempt = 0; attempt < 40; attempt += 1) {
+      const sample = await evaluate(`(() => {
+        const field = document.querySelector('[data-testid="phase-pitch-attack"]')?.getBoundingClientRect();
+        return field ? [field.x, field.y, field.width, field.height].map((value) => Math.round(value)).join(',') : 'none';
+      })()`);
+      if (sample === last && sample !== 'none') {
+        stable += 1;
+        if (stable >= 3) return;
+      } else {
+        stable = 0;
+        last = sample;
+      }
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    }
+    throw new Error(`${label} did not settle`);
+  };
+  await settlePitchRect('the resized Lineup pitch');
   await waitFor('height-fit field settles inside the resized viewport',
     `(() => {
       const field = document.querySelector('[data-testid="phase-pitch-attack"]')?.getBoundingClientRect();
@@ -3060,12 +3085,24 @@ async function runBrowserTest(origin) {
   assert.ok(phoneSettingsOptionRow.labelBottom <= phoneSettingsOptionRow.choicesTop + 1,
     `phone Settings keeps option labels above their choices (${JSON.stringify(phoneSettingsOptionRow)})`);
   if (process.env.PC_RESPONSIVE_ONLY === '1') return;
-  const phoneSettingsCategoryOverflow = await evaluate(`(() => {
+  const phoneSettingsCategories = await evaluate(`(() => {
+    const row = document.querySelector('[data-testid="settings-categories"]');
     const last = document.querySelector('[data-testid="settings-category-data"]').getBoundingClientRect();
-    return last.right > window.innerWidth - 16;
+    return {
+      lastRight: last.right,
+      lastTop: last.top,
+      firstTop: document.querySelector('[data-testid="settings-category-theme"]').getBoundingClientRect().top,
+      viewport: window.innerWidth,
+      scrollWidth: row.scrollWidth,
+      clientWidth: row.clientWidth,
+    };
   })()`);
-  assert.equal(phoneSettingsCategoryOverflow, true,
-    'phone Settings keeps the categories in one horizontally scrollable row');
+  // Categories wrap onto more rows, so the last one stays on screen without a
+  // sideways scroll.
+  assert.ok(phoneSettingsCategories.lastRight <= phoneSettingsCategories.viewport - 16 &&
+    phoneSettingsCategories.scrollWidth <= phoneSettingsCategories.clientWidth + 1 &&
+    phoneSettingsCategories.lastTop > phoneSettingsCategories.firstTop,
+  `phone Settings wraps the categories so every category stays on screen (${JSON.stringify(phoneSettingsCategories)})`);
   const standardCategoryHeight = await evaluate(`document.querySelector('[data-testid="settings-category-theme"]').getBoundingClientRect().height`);
   await clickTestId('settings-category-layout');
   await clickTestId('button-spacing-spacious');
@@ -4192,11 +4229,19 @@ async function runBrowserTest(origin) {
   await cdp('Emulation.setDeviceMetricsOverride', {
     width: 915, height: 412, deviceScaleFactor: 1, mobile: true,
   });
+  // An open Lineup menu takes 320px of the landscape row, which leaves too
+  // little room for the two-column check. Close it once the row is drawn.
+  await new Promise((resolve) => setTimeout(resolve, 300));
+  if (await evaluate(`document.querySelector('[data-testid="gameday-menu-lineup"]')?.getAttribute('aria-expanded') === 'true'`)) {
+    await clickTestId('gameday-menu-lineup');
+    await waitFor('the Lineup menu closes before the landscape check',
+      `document.querySelector('[data-testid="gameday-adaptive-workspace"]')?.getBoundingClientRect().width > 700`);
+  }
   await waitFor('queued substitution rows become two columns', `(() => {
     const rows = ['${queuedSubId}', '${queuedSwapId}'].map((id) =>
       document.querySelector('[data-testid="gameday-lineup-edit-' + id + '"]').getBoundingClientRect()
     );
-    return rows.every((row) => row.width >= 250) && Math.abs(rows[0].top - rows[1].top) < 3;
+    return rows.every((row) => row.width >= 210) && Math.abs(rows[0].top - rows[1].top) < 3;
   })()`);
   const landscapeQueuedChangeBounds = await evaluate(`(() => {
     const rows = ['${queuedSubId}', '${queuedSwapId}'].map((id) =>
@@ -4207,11 +4252,15 @@ async function runBrowserTest(origin) {
       second: { left: rows[1].left, right: rows[1].right, top: rows[1].top, width: rows[1].width },
     };
   })()`);
-  assert.ok(landscapeQueuedChangeBounds.first.width >= 250 &&
-    landscapeQueuedChangeBounds.second.width >= 250 &&
+  assert.ok(landscapeQueuedChangeBounds.first.width >= 210 &&
+    landscapeQueuedChangeBounds.second.width >= 210 &&
     Math.abs(landscapeQueuedChangeBounds.first.top - landscapeQueuedChangeBounds.second.top) < 3 &&
     landscapeQueuedChangeBounds.first.right <= landscapeQueuedChangeBounds.second.left,
   `landscape substitution choices use two side-by-side columns (${JSON.stringify(landscapeQueuedChangeBounds)})`);
+  // Reopen the Lineup panel for the history checks that follow.
+  await clickTestId('gameday-menu-lineup');
+  await waitFor('the Lineup panel reopens after the column check',
+    `document.querySelector('[data-testid="gameday-menu-lineup"]')?.getAttribute('aria-expanded') === 'true'`);
   await cdp('Emulation.setDeviceMetricsOverride', {
     width: 400, height: 720, deviceScaleFactor: 1, mobile: true,
   });
@@ -4304,6 +4353,12 @@ async function runBrowserTest(origin) {
         style.borderTopColor !== getComputedStyle(document.body).backgroundColor;
     })()`), true, 'the selected lineup-history row keeps a tinted fill and visible outline');
 
+  // The store saves on a short delay, so wait for the ended status to land.
+  await waitFor('the ended match status is saved', `(() => {
+    const saved = JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1'));
+    const match = saved.matches.find((item) => item.id === saved.activeMatchId);
+    return match?.status === 'ended';
+  })()`);
   const savedMatch = await evaluate(`(() => {
     const saved = JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1'));
     const match = saved.matches.find((item) => item.id === saved.activeMatchId);
@@ -4469,9 +4524,12 @@ async function runBrowserTest(origin) {
   const standardRoundButtonTextSize = Number.parseFloat(await evaluate(
     `getComputedStyle(document.querySelector('[data-testid="wear-layout-round-action-us_goal"]')?.firstElementChild).fontSize`,
   ));
-  assert.equal(await evaluate(
+  // Newer Chrome reports flex-start as the equal keyword flow-start.
+  const roundLabelAlign = await evaluate(
     `getComputedStyle(document.querySelector('[data-testid="wear-layout-round-action-us_goal"]')).alignItems`,
-  ), 'flex-start', 'the right-side event label aligns to the exposed area inside the clock circle');
+  );
+  assert.ok(['flex-start', 'flow-start'].includes(roundLabelAlign),
+    `the right-side event label aligns to the exposed area inside the clock circle (${roundLabelAlign})`);
   const roundActionInsetRatio = await evaluate(`(() => {
     const button = document.querySelector('[data-testid="wear-layout-round-action-us_goal"]');
     const style = getComputedStyle(button);

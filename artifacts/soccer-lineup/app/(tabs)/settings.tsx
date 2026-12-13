@@ -458,13 +458,9 @@ export default function SettingsScreen() {
             })}
           </View>
         ) : (
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            style={styles.categoryScroller}
-            contentContainerStyle={styles.categoryScrollerContent}
-          >
-            <TopMenuRow style={styles.categoryToolbar} testID="settings-categories">
+          // Wrap the categories onto more rows instead of scrolling sideways,
+          // so every category stays visible on a narrow screen.
+          <TopMenuRow style={styles.categoryToolbar} testID="settings-categories">
               {SETTINGS_CATEGORIES.map((category) => {
                 const expanded = activeSettingsCategory === category.id;
                 const palette = submenuTogglePalette(colors, expanded);
@@ -487,8 +483,7 @@ export default function SettingsScreen() {
                   />
                 );
               })}
-            </TopMenuRow>
-          </ScrollView>
+          </TopMenuRow>
         )}
 
         <View
@@ -1201,10 +1196,15 @@ const styles = StyleSheet.create({
   settingsWorkspaceWide: { flexDirection: 'row', justifyContent: 'center', alignItems: 'flex-start', gap: 14 },
   categoryRail: { width: 176, gap: 7 },
   categoryRailButton: { flexGrow: 0, flexShrink: 0, flexBasis: 'auto', width: '100%', minHeight: TOP_MENU_CONTROL_MIN_HEIGHT },
-  categoryScroller: { flexGrow: 0, width: '100%' },
-  categoryScrollerContent: { flexGrow: 1 },
-  categoryToolbar: { alignSelf: 'flex-start' },
-  categoryRowButton: { flexGrow: 0, flexShrink: 0, flexBasis: 'auto', width: 132, minHeight: TOP_MENU_CONTROL_MIN_HEIGHT },
+  categoryToolbar: { width: '100%' },
+  categoryRowButton: {
+    flexGrow: 1,
+    flexShrink: 0,
+    flexBasis: 112,
+    minWidth: 112,
+    maxWidth: 176,
+    minHeight: TOP_MENU_CONTROL_MIN_HEIGHT,
+  },
   settingsCategoryContent: { width: '100%', minWidth: 0 },
   settingsCategoryContentWide: { flex: 1, maxWidth: 760 },
   settingsMenuContent: { gap: 12 },

@@ -968,6 +968,34 @@ export default function PlayerStatsScreen() {
       .sort((first, second) => first.name.localeCompare(second.name));
   }, [scopeSeasonRecords, scopedPlayerStats, scopeRosters, summarySide, matchesPositionSelection, positionGroupsByIdentity]);
   const summaryColumns = SUMMARY_COLUMNS[summaryCategory];
+  // A phone card is narrower than the fixed 54-point metric columns. Shrink the
+  // columns to the card so the last ones stay visible; only a table with many
+  // columns (All Stats) still scrolls sideways.
+  const fitSummaryTable = !useWideStatGrid && summaryCardWidth > 0;
+  const collapsedTableWidth = Math.max(292, summaryCardWidth - 16);
+  const collapsedMetricWidth = Math.max(
+    34,
+    Math.min(44, Math.floor((collapsedTableWidth - 76) / summaryColumns.length)),
+  );
+  const collapsedPlayerWidth = Math.max(
+    76,
+    collapsedTableWidth - summaryColumns.length * collapsedMetricWidth,
+  );
+  const summaryGridWidth = fitSummaryTable
+    ? Math.max(
+        collapsedTableWidth,
+        collapsedPlayerWidth + summaryColumns.length * collapsedMetricWidth,
+      )
+    : Math.max(
+        summaryCardWidth - 16 - (summaryCardWidth >= 760 ? 260 : 0),
+        132 + summaryColumns.length * 54,
+      );
+  const summaryPlayerColumnStyle = fitSummaryTable ? { width: collapsedPlayerWidth } : null;
+  const summaryMetricColumnStyle = fitSummaryTable ? { width: collapsedMetricWidth } : null;
+  // A narrow column needs a smaller heading so words like Assists stay on one line.
+  const summaryMetricHeadingStyle = fitSummaryTable && collapsedMetricWidth < 44
+    ? { fontSize: 10 }
+    : null;
   const visibleSummaryRows = playerSummaryRows
     .filter((row) => row.apps >= summaryMinimumApps)
     .filter((row) => summaryAllPlayers || summaryColumns.some(({ metric }) =>
@@ -1880,12 +1908,7 @@ export default function PlayerStatsScreen() {
         <View
           style={[
             styles.summaryTable,
-            {
-              width: Math.max(
-                summaryCardWidth - 16 - (summaryCardWidth >= 760 ? 260 : 0),
-                132 + summaryColumns.length * 54,
-              ),
-            },
+            { width: summaryGridWidth },
           ]}
           testID="player-summary-table-grid"
         >
@@ -1898,6 +1921,7 @@ export default function PlayerStatsScreen() {
           ]}>
             <Text style={[
               useWideStatGrid ? styles.summaryPlayerColumnWide : styles.summaryPlayerColumn,
+              summaryPlayerColumnStyle,
               styles.summaryTableHeading,
               { color: colors.mutedForeground },
             ]}>Player</Text>
@@ -1918,11 +1942,12 @@ export default function PlayerStatsScreen() {
                   }}
                   style={[
                     useWideStatGrid ? styles.summaryMetricColumnWide : styles.summaryMetricColumn,
+                    summaryMetricColumnStyle,
                     styles.summarySortButton,
                   ]}
                   testID={`player-summary-sort-${column.metric}`}
                 >
-                  <Text numberOfLines={2} style={[styles.summaryTableHeading, { color: sorted ? colors.primary : colors.mutedForeground }]}>
+                  <Text numberOfLines={2} style={[styles.summaryTableHeading, summaryMetricHeadingStyle, { color: sorted ? colors.primary : colors.mutedForeground }]}>
                     {column.label}
                   </Text>
                   {sorted ? (
@@ -1939,7 +1964,10 @@ export default function PlayerStatsScreen() {
               { borderBottomColor: colors.border },
             ]}
               testID={`player-summary-row-${row.id}`}>
-              <View style={useWideStatGrid ? styles.summaryPlayerColumnWide : styles.summaryPlayerColumn}>
+              <View style={[
+                useWideStatGrid ? styles.summaryPlayerColumnWide : styles.summaryPlayerColumn,
+                summaryPlayerColumnStyle,
+              ]}>
                 {row.jerseyNumber ? (
                   <Text style={[styles.summaryJersey, { color: colors.primary }]}>{`#${row.jerseyNumber}`}</Text>
                 ) : null}
@@ -1964,6 +1992,7 @@ export default function PlayerStatsScreen() {
                     numberOfLines={1}
                     style={[
                       useWideStatGrid ? styles.summaryMetricColumnWide : styles.summaryMetricColumn,
+                      summaryMetricColumnStyle,
                       styles.summaryTableValue,
                       { color: colors.foreground },
                     ]}
@@ -2460,10 +2489,12 @@ export default function PlayerStatsScreen() {
                 <CalendarShortcut />
               </View>
             }
+            context={
+              <ScreenContextRow>
+                <TeamContextSwitcher showStatsShortcut={false} />
+              </ScreenContextRow>
+            }
           />
-          <ScreenContextRow>
-            <TeamContextSwitcher showStatsShortcut={false} />
-          </ScreenContextRow>
         </ScreenHeaderContextGroup>
 
         <View
