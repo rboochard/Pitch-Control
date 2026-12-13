@@ -5292,8 +5292,9 @@ const styles = StyleSheet.create({
   matchLandscapePrimary: { width: '100%', gap: 8 },
   matchLandscapeColumns: { width: '100%', minWidth: 0, flexDirection: 'row', alignItems: 'stretch', gap: 9 },
   // The sides take a fixed share of the row, so the score column keeps the
-  // rest on every landscape width. Nothing can push the last column off screen.
-  matchLandscapeCenter: { flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 0, gap: 8 },
+  // rest on every landscape width. The center keeps a readable minimum, and
+  // the sides shrink when the menu rail takes space.
+  matchLandscapeCenter: { flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 300, gap: 8 },
   matchLandscapeSecondary: { width: '100%', gap: 9 },
   headerActions: { flexDirection: 'row', alignItems: 'center', gap: 2 },
   matchContextRowWide: { alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center', gap: 8 },
@@ -5354,7 +5355,9 @@ const styles = StyleSheet.create({
   scoreboardQuickStatLabel: { flex: 1.7, fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.medium, textAlign: 'center' },
   scoreboardQuickStatValue: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold, fontVariant: ['tabular-nums'] },
   scoreboardQuickStatSideValue: { flex: 1, textAlign: 'center' },
-  requiredSetupCard: { borderWidth: 1, borderRadius: 12, paddingHorizontal: 10, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 8 },
+  // The row must shrink with the center column, or a long warning pushes the
+  // button under the right team panel on a small landscape screen.
+  requiredSetupCard: { maxWidth: '100%', flexShrink: 1, borderWidth: 1, borderRadius: 12, paddingHorizontal: 10, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 8 },
   requiredSetupCopy: { flex: 1, minWidth: 0, gap: 2 },
   requiredSetupTitle: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold },
   requiredSetupText: { fontSize: TEXT_SIZE.caption, lineHeight: 16 },
@@ -5367,7 +5370,7 @@ const styles = StyleSheet.create({
   preMatchReadinessBadge: { minHeight: 24, borderWidth: 1, borderRadius: 12, paddingHorizontal: 8, flexDirection: 'row', alignItems: 'center', gap: 4 },
   preMatchReadinessBadgeText: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
   preMatchReadinessGrid: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'stretch', gap: 7 },
-  preMatchReadinessItem: { flexGrow: 1, flexBasis: '46%', minWidth: 150, minHeight: 70, borderWidth: 1, borderRadius: 10, paddingHorizontal: 8, paddingVertical: 7, gap: 3 },
+  preMatchReadinessItem: { flexGrow: 1, flexShrink: 1, flexBasis: '46%', minWidth: 150, minHeight: 70, borderWidth: 1, borderRadius: 10, paddingHorizontal: 8, paddingVertical: 7, gap: 3 },
   preMatchReadinessItemTopline: { minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 5 },
   preMatchReadinessLabel: { flex: 1, minWidth: 0, fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.semibold },
   preMatchReadinessValue: { fontSize: TEXT_SIZE.small, lineHeight: 17, fontWeight: TEXT_WEIGHT.bold },
@@ -5490,7 +5493,8 @@ const styles = StyleSheet.create({
   eventQuickGrid: { gap: 5 },
   eventQuickGridLandscape: { flexDirection: 'column' },
   quickEventButton: { width: '100%', minHeight: 38, borderWidth: 1, borderRadius: 10, paddingHorizontal: 7, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 },
-  quickEventButtonLandscape: { width: '100%', flexBasis: 'auto', flexGrow: 0, minWidth: 0, height: 58, minHeight: 58, paddingHorizontal: 8, gap: 7 },
+  // The side panels can shrink beside an open menu rail, so keep the label room.
+  quickEventButtonLandscape: { width: '100%', flexBasis: 'auto', flexGrow: 0, minWidth: 0, height: 58, minHeight: 58, paddingHorizontal: 4, gap: 5 },
   trackingButton: { minWidth: 56, flexGrow: 1, minHeight: 42, borderWidth: 1, borderRadius: 10, paddingHorizontal: 6, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 },
   goalSideOptions: { flexDirection: 'row', gap: 10, marginTop: 14 },
   opponentActionScroll: { maxHeight: 690, marginTop: 6 },
