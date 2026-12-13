@@ -60,3 +60,4 @@ Do not move a tag. If a release is wrong, make a new patch version.
 | `v1.2.8` | `bcb4786` | Landscape lineup card shrinks to fit, so nothing is cut off; watch unchanged |
 | `v1.2.9` | `9399a29` | Before kickoff card spans the match row, clock keeps its width, Practices picker opens; watch unchanged |
 | `v1.2.10` | `81b3b35` | Landscape pitch column has an exact width, so the pitch stays centred when the menu opens; watch unchanged |
+| `v1.2.11` | `bd6de5e` | Landscape menu and pitch column take their width from the measured row; Settings category buttons share one width; install button hidden when the version matches; watch unchanged |
