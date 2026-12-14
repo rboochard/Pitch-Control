@@ -68,3 +68,4 @@ build now stops when the tag and `app.json` disagree.
 | `v1.2.11` | `bd6de5e` | Landscape menu and pitch column take their width from the measured row; Settings category buttons share one width; install button hidden when the version matches; watch unchanged |
 | `v1.2.12` | `74624fe` | Wide menus reserve their space in one step on every page; one shared header action button on every page; watch unchanged |
 | `v1.2.13` | `74624fe` | Same code as 1.2.12, with a new version number so the in-app update shows it; watch unchanged |
+| `v1.2.14` | `cd7ffad` | The build stops when the tag and `app.json` disagree, so the panel shows the true installed version; watch unchanged |
