@@ -32,7 +32,7 @@ import { contentCardPalette } from '@/components/surfacePalette';
 import { getMatchGoalkeeperAtMoment, getMatchLineupHistory } from '@/data/matchLineups';
 import { CalendarShortcut } from '@/components/SettingsShortcut';
 import { TeamContextSwitcher } from '@/components/TeamContextSwitcher';
-import { SCREEN_STACK_GAP, ScreenContextRow, ScreenHeader, ScreenHeaderContextGroup, screenHeaderTopPadding } from '@/components/ScreenHeader';
+import { SCREEN_STACK_GAP, ScreenContextRow, ScreenHeader, ScreenHeaderActionButton, ScreenHeaderContextGroup, screenHeaderTopPadding } from '@/components/ScreenHeader';
 import { TopMenuButton, TopMenuRow } from '@/components/TopMenuRow';
 import { ProgressiveMenuRail } from '@/components/ProgressiveMenuRail';
 import { ProgressiveControlPane } from '@/components/ProgressiveControlPane';
@@ -3006,16 +3006,11 @@ export default function GameDayScreen() {
             title="Matches"
             rightAction={
               <View style={styles.headerActions}>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel="Add match"
+                <ScreenHeaderActionButton
+                  label="Add match"
                   onPress={addNewMatch}
-                  style={[styles.newMatchButton, { backgroundColor: colors.primary }]}
                   testID="gameday-new-match"
-                >
-                  <Feather name="plus" size={19} color={colors.primaryForeground} />
-                  <Text style={[styles.actionText, { color: colors.primaryForeground }]}>Add match</Text>
-                </Pressable>
+                />
                 <CalendarShortcut />
               </View>
             }
@@ -3128,6 +3123,7 @@ export default function GameDayScreen() {
             >
             <ProgressiveControlPane
               enabled={wideWorkspace}
+              animateWidth={false}
               expanded={activeMatchMenu !== null}
               style={[
                 styles.matchControlRail,
@@ -5306,8 +5302,6 @@ const styles = StyleSheet.create({
   headerActions: { flexDirection: 'row', alignItems: 'center', gap: 2 },
   matchContextRowWide: { alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center', gap: 8 },
   sectionTitle: { fontFamily: TEXT_ROLE_FONT_FAMILY.heading, fontSize: TEXT_ROLE_SIZE.sectionHeading, fontWeight: TEXT_WEIGHT.bold },
-  newMatchButton: { height: 41, borderRadius: 12, paddingHorizontal: 13, flexDirection: 'row', alignItems: 'center', gap: 6 },
-  actionText: { fontSize: TEXT_SIZE.button, fontWeight: TEXT_WEIGHT.bold },
   matchPickerRow: { width: '100%' },
   matchPickerRowWide: { width: '29%', minWidth: 220, maxWidth: 320, flexShrink: 1 },
   matchPicker: { width: '100%', minHeight: 54, borderWidth: 1, borderRadius: 14, paddingVertical: 8, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 10 },

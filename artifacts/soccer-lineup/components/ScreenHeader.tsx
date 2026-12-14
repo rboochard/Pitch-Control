@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useState, type ComponentProps, type ReactNode } from 'react';
 import { Feather } from '@expo/vector-icons';
 import { Platform, Pressable as NativePressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { router } from 'expo-router';
@@ -50,29 +50,51 @@ function isCompactHeader(width: number, height: number): boolean {
   return width > height;
 }
 
+/**
+ * One header action button for every page. The filled version adds a record;
+ * the outline version is for a softer action such as Link.
+ */
 export function ScreenHeaderActionButton({
   label,
   onPress,
   testID,
   disabled = false,
+  icon = 'plus',
+  variant = 'filled',
 }: {
   label: string;
   onPress: () => void;
   testID: string;
   disabled?: boolean;
+  icon?: ComponentProps<typeof Feather>['name'];
+  variant?: 'filled' | 'outline';
 }) {
   const colors = useColors();
+  const filled = variant === 'filled';
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
       disabled={disabled}
       onPress={onPress}
-      style={[styles.actionButton, { backgroundColor: colors.primary, opacity: disabled ? 0.55 : 1 }]}
+      style={[
+        styles.actionButton,
+        filled
+          ? { backgroundColor: colors.primary }
+          : { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border },
+        { opacity: disabled ? 0.55 : 1 },
+      ]}
       testID={testID}
     >
-      <Feather name="plus" size={19} color={colors.primaryForeground} />
-      <Text style={[styles.actionButtonText, { color: colors.primaryForeground }]}>{label}</Text>
+      <Feather
+        name={icon}
+        size={filled ? 19 : 17}
+        color={filled ? colors.primaryForeground : colors.primary}
+      />
+      <Text style={[
+        styles.actionButtonText,
+        { color: filled ? colors.primaryForeground : colors.foreground },
+      ]}>{label}</Text>
     </Pressable>
   );
 }

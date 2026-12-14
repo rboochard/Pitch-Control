@@ -7,7 +7,7 @@ import { AppPressable as Pressable, AppText as Text } from '@/components/AppCont
 import { HelpQuestionMark } from '@/components/HelpTooltip';
 import { PlayerLinkModal } from '@/components/PlayerLinkModal';
 import { CalendarShortcut } from '@/components/SettingsShortcut';
-import { SCREEN_STACK_GAP, ScreenContextRow, ScreenHeader, ScreenHeaderContextGroup, screenHeaderTopPadding } from '@/components/ScreenHeader';
+import { SCREEN_STACK_GAP, ScreenContextRow, ScreenHeader, ScreenHeaderActionButton, ScreenHeaderContextGroup, screenHeaderTopPadding } from '@/components/ScreenHeader';
 import { TopMenuButton, TopMenuRow } from '@/components/TopMenuRow';
 import { ExpandedMenuContent } from '@/components/ExpandedMenuContent';
 import { InsetDivider } from '@/components/InsetDivider';
@@ -2476,15 +2476,13 @@ export default function PlayerStatsScreen() {
             rightAction={
               <View style={styles.headerActions}>
                 {scope === 'player' && identityOptions.length > 1 ? (
-                  <Pressable
-                    accessibilityRole="button"
+                  <ScreenHeaderActionButton
+                    label="Link"
+                    icon="link-2"
+                    variant="outline"
                     onPress={() => setLinkModalVisible(true)}
-                    style={[styles.linkButton, { borderColor: colors.border, backgroundColor: colors.card }]}
                     testID="player-stats-link"
-                  >
-                    <Feather name="link-2" size={17} color={colors.primary} />
-                    <Text style={[styles.linkButtonText, { color: colors.foreground }]}>Link</Text>
-                  </Pressable>
+                  />
                 ) : null}
                 <CalendarShortcut />
               </View>
@@ -2503,6 +2501,7 @@ export default function PlayerStatsScreen() {
         >
         <ProgressiveControlPane
           enabled={wideStatsWorkspace}
+          animateWidth={false}
           expanded={wideStatsWorkspace && expandedMenu !== null}
           style={[styles.statsControlRail, wideStatsWorkspace && styles.statsControlRailWide]}
           testID="stats-control-rail"
@@ -3153,7 +3152,7 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   content: { width: '100%', alignSelf: 'center', paddingHorizontal: 16, gap: SCREEN_STACK_GAP },
   loading: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  headerActions: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  headerActions: { flexDirection: 'row', alignItems: 'center', gap: 2 },
   helpButton: { width: 24, height: 24, alignItems: 'center', justifyContent: 'center' },
   scopeBlock: { gap: 5 },
   statsWorkspace: { width: '100%', gap: SCREEN_STACK_GAP },
@@ -3231,8 +3230,6 @@ const styles = StyleSheet.create({
   summaryFilterText: { fontSize: TEXT_ROLE_SIZE.choiceLabel, fontWeight: TEXT_WEIGHT.semibold },
   summaryFilterLabel: { fontSize: TEXT_ROLE_SIZE.controlLabel, lineHeight: 14, fontWeight: TEXT_WEIGHT.bold },
   subtitle: { fontSize: TEXT_SIZE.small, lineHeight: 19, marginTop: 3 },
-  linkButton: { minHeight: 40, borderWidth: 1, borderRadius: 12, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 7 },
-  linkButtonText: { fontSize: TEXT_SIZE.button, fontWeight: TEXT_WEIGHT.bold },
   seasonCard: { borderWidth: 1, borderRadius: 14, padding: 7, gap: 4 },
   sectionTitle: { fontFamily: TEXT_ROLE_FONT_FAMILY.heading, fontSize: TEXT_ROLE_SIZE.sectionHeading, fontWeight: TEXT_WEIGHT.bold },
   filterLabel: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
