@@ -28,8 +28,11 @@ version, or the other way round.
 A part that did not change keeps its old APK in the new release. The file name
 holds its old number, so the phone and the watch see no update for it.
 
-`versionCode` is a whole number. It must grow for every APK that you install
-over an old one. The script below adds one to the parts that changed.
+`versionCode` is a whole number that Android reads to compare two APKs. It
+comes from the version name: `1.2.15` becomes `10215` (major 1, minor 2, patch
+15). A new version always has a bigger number, so Android accepts the update.
+The build and `scripts/version.cjs` both use this rule, so the number can never
+fall behind the APK that is already on the phone.
 
 ## Steps for one change
 

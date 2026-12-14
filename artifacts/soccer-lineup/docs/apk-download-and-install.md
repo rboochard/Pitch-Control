@@ -101,9 +101,10 @@ last file for it, with its old number. That part then shows no update. It
 saves a long build and a needless download.
 
 Use a bigger number for each release: `v1.2.1`, then `v1.2.2`. The build makes
-up the install number (`versionCode`) by itself, so Android accepts the update.
-The number in the APK comes from the tag, so the files in Git can stay one step
-behind until the next build on the computer.
+the install number (`versionCode`) from the version name: `1.2.15` becomes
+`10215`. Android accepts the update, because a new version always has a bigger
+number. The number in the APK comes from the tag, so the files in Git can stay
+one step behind until the next build on the computer.
 
 ## Keep the key
 

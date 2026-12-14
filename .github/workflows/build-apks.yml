@@ -80,8 +80,13 @@ jobs:
             echo "Put the tag on the commit that holds the new number in app.json."
             exit 1
           fi
+          # The install number comes from the version, not from the build
+          # count: 1.2.15 becomes 10215. A new version always has a bigger
+          # number, so Android accepts the update over the old APK.
+          CODE=$(echo "$VERSION" | awk -F. '{ printf "%d%02d%02d", $1, $2, $3 }')
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"
-          echo "Version name: $VERSION (app.json agrees)"
+          echo "CODE=$CODE" >> "$GITHUB_ENV"
+          echo "Version name: $VERSION (app.json agrees), install number: $CODE"
 
       - name: Check what changed
         id: changed
@@ -127,18 +132,20 @@ jobs:
       - name: Set the version numbers
         # Only a part that is built gets the new number. A reused APK keeps the
         # version it had, so the phone and the watch see no false update.
+        # The install number follows the version name, so it can never fall
+        # behind the APK that is already on the phone.
         run: |
           PHONE=artifacts/soccer-lineup/android/app/build.gradle
           WATCH=artifacts/soccer-lineup/android/wear/build.gradle
           if [ "${{ steps.changed.outputs.phone_reuse }}" = "0" ]; then
             # The run number always goes up, so every APK can update the last one.
-            sed -i -E "s/versionCode .*/versionCode ${{ github.run_number }}/" "$PHONE"
+            sed -i -E "s/versionCode .*/versionCode ${{ env.CODE }}/" "$PHONE"
             sed -i -E "s/versionName .*/versionName \"$VERSION\"/" "$PHONE"
           else
             echo "The phone keeps its old version."
           fi
           if [ "${{ steps.changed.outputs.watch_reuse }}" = "0" ]; then
-            sed -i -E "s/versionCode .*/versionCode ${{ github.run_number }}/" "$WATCH"
+            sed -i -E "s/versionCode .*/versionCode ${{ env.CODE }}/" "$WATCH"
             sed -i -E "s/versionName .*/versionName \"$VERSION\"/" "$WATCH"
           else
             echo "The watch keeps its old version."

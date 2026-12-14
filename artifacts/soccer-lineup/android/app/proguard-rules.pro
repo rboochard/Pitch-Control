@@ -13,4 +13,5 @@
 
 # Add any project specific keep options here:
 -keep class com.pitchcontrol.app.PitchControlWearBridge { *; }
+-keep class com.pitchcontrol.app.AppVersionModule { *; }
 -keep class com.pitchcontrol.app.WearableInboxService { *; }

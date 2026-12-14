@@ -33,12 +33,20 @@ function writeVersionName(file, version) {
   fs.writeFileSync(file, next);
 }
 
-function bumpVersionCode(file) {
+// The install number follows the version name: 1.2.15 becomes 10215. A new
+// version always has a bigger number, so Android accepts the update over the
+// APK that is already on the phone or the watch.
+function versionCode(version) {
+  const [major, minor, patch] = version.split('.').map(Number);
+  return major * 10000 + minor * 100 + patch;
+}
+
+function writeVersionCode(file, version) {
   const text = fs.readFileSync(file, 'utf8');
   const match = text.match(/versionCode\s+(\d+)/);
   if (!match) return null;
   const before = Number(match[1]);
-  const after = before + 1;
+  const after = versionCode(version);
   fs.writeFileSync(file, text.replace(/versionCode\s+\d+/, 'versionCode ' + after));
   return [before, after];
 }
@@ -112,7 +120,7 @@ const watchBuild = path.join(root, 'android/wear/build.gradle');
 
 if (phoneChanged) {
   writeVersionName(phoneBuild, next);
-  const phone = bumpVersionCode(phoneBuild);
+  const phone = writeVersionCode(phoneBuild, next);
   console.log('phone changed: version ' + next + (phone ? ', versionCode ' + phone[0] + ' -> ' + phone[1] : ''));
 } else {
   console.log('phone did not change: it stays ' + readVersionName(phoneBuild));
@@ -120,7 +128,7 @@ if (phoneChanged) {
 
 if (watchChanged) {
   writeVersionName(watchBuild, next);
-  const wear = bumpVersionCode(watchBuild);
+  const wear = writeVersionCode(watchBuild, next);
   console.log('watch changed: version ' + next + (wear ? ', versionCode ' + wear[0] + ' -> ' + wear[1] : ''));
 } else {
   console.log('watch did not change: it stays ' + readVersionName(watchBuild));

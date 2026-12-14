@@ -2,7 +2,7 @@ import Constants from 'expo-constants';
 import * as FileSystem from 'expo-file-system/legacy';
 import * as IntentLauncher from 'expo-intent-launcher';
 import React, { useCallback, useEffect, useState } from 'react';
-import { Platform, StyleSheet, View } from 'react-native';
+import { NativeModules, Platform, StyleSheet, View } from 'react-native';
 import { AppPressable as Pressable, AppText as Text } from '@/components/AppControls';
 import { HelpQuestionMark } from '@/components/HelpTooltip';
 import { TOP_MENU_CONTROL_MIN_HEIGHT, TOP_MENU_CONTROL_RADIUS } from '@/components/TopMenuRow';
@@ -14,10 +14,15 @@ const PHONE_ASSET_PATTERN = /^Pitch-Control-(.+)-phone\.apk$/;
 const CACHED_APK_NAME = 'pitch-control-newest-phone.apk';
 const DOWNLOAD_TIMEOUT_MS = 20_000;
 
-// The native value comes from the APK itself, so a release build always shows
-// the version that Gradle wrote. The config value covers web.
+// The APK holds the number that Gradle wrote, so read it from Android at run
+// time. The number inside the JS config is fixed when the bundle is made, so
+// it can name an older build after an update. The config value covers web.
+const androidAppInfo = Platform.OS === 'android'
+  ? (NativeModules.AppVersion as { versionName?: string } | undefined)
+  : undefined;
+
 export const APP_UPDATE_INSTALLED_VERSION =
-  Constants.nativeAppVersion ?? Constants.expoConfig?.version ?? 'unknown';
+  androidAppInfo?.versionName?.trim() || Constants.expoConfig?.version || 'unknown';
 
 type ReleaseAsset = { name: string; browser_download_url: string };
 type NewestRelease = { tagName: string; phoneVersion: string; phoneAsset: ReleaseAsset };
