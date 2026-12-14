@@ -14,7 +14,6 @@ type ProgressiveMenuRailProps = React.ComponentProps<typeof ProgressiveMenuRail>
 function collectRailAndOptions(children: ReactNode): {
   rail: ReactElement<ProgressiveMenuRailProps> | null;
   options: ReactNode[];
-  childrenWithoutOptions: ReactNode;
 } {
   let rail: ReactElement<ProgressiveMenuRailProps> | null = null;
   const options: ReactNode[] = [];
@@ -35,19 +34,14 @@ function collectRailAndOptions(children: ReactNode): {
     });
   };
 
-  const stripOptions = (nodes: ReactNode): ReactNode => Children.map(nodes, (node) => {
-    if (isValidElement(node) && node.type === Fragment) {
-      const fragmentChildren = stripOptions((node.props as { children?: ReactNode }).children);
-      return Children.count(fragmentChildren) > 0
-        ? cloneElement(node as ReactElement<{ children?: ReactNode }>, { children: fragmentChildren })
-        : null;
-    }
-    return isValidElement(node) && node.type === ProgressiveMenuRail ? node : null;
-  });
-
   collect(children);
-  return { rail, options, childrenWithoutOptions: stripOptions(children) };
+  return { rail, options };
 }
+
+// Children.toArray gives every child a key. One constant key keeps the rail
+// mounted when the menu opens or closes, so its open and close moves keep the
+// state and the frozen content they hold.
+const RAIL_KEY = 'progressive-menu-rail';
 
 const COLLAPSED_WIDTH = 44;
 const MIN_EXPANDED_WIDTH = 320;
@@ -90,13 +84,17 @@ export function ProgressiveControlPane({
   }, [enabled, expanded, expandedWidth, expansionProgress]);
   // Legacy wide panes render menu options beside the rail as siblings.
   // Attach those options to the shared rail so every page uses the same layout.
-  const menuParts = enabled && expanded ? collectRailAndOptions(children) : null;
-  const resolvedChildren = menuParts?.rail && !menuParts.rail.props.panel &&
-    menuParts.options.length > 0
+  const menuParts = enabled ? collectRailAndOptions(children) : null;
+  const resolvedChildren = menuParts?.rail
     ? cloneElement(menuParts.rail, {
-        panel: <>{menuParts.options}</>,
+        key: RAIL_KEY,
+        panel: menuParts.rail.props.panel ??
+          (expanded && menuParts.options.length > 0 ? <>{menuParts.options}</> : undefined),
+        // Tell the rail the width the pane will reach, so the menu content
+        // keeps one width and does not re-wrap while the pane grows.
+        expandedWidthHint: expanded ? expandedWidth : undefined,
       })
-    : menuParts?.childrenWithoutOptions ?? children;
+    : children;
 
   // A narrow screen gets a plain view. The animated view keeps the width it
   // last had, so a fold back to the small screen would leave the menu row in

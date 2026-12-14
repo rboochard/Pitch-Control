@@ -1,6 +1,12 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react';
 import { Feather } from '@expo/vector-icons';
-import Animated, { runOnJS, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import Animated, {
+  runOnJS,
+  useAnimatedStyle,
+  useSharedValue,
+  withDelay,
+  withTiming,
+} from 'react-native-reanimated';
 import { ScrollView, StyleSheet, useWindowDimensions, View, type LayoutChangeEvent } from 'react-native';
 import { AppPressable as Pressable, AppText as Text } from '@/components/AppControls';
 import { useColors } from '@/hooks/useColors';
@@ -13,6 +19,11 @@ const RAIL_WIDTH = BUTTON_SIZE;
 const RAIL_CONTENT_GAP = 8;
 const PANEL_RIGHT_INSET = 8;
 const OPTIONS_GAP = 12;
+// The bar slides out of the icon first. The options grow down only after that
+// move is well under way, so the two moves read as one step after the other.
+const PANEL_OPEN_DELAY = MOTION_DURATION * 0.55;
+const PANEL_OPEN_DURATION = MOTION_DURATION * 0.75;
+const PANEL_CLOSE_DURATION = MOTION_DURATION * 0.6;
 
 export type ProgressiveMenuItem = {
   id: string;
@@ -25,8 +36,9 @@ export type ProgressiveMenuItem = {
 };
 
 /**
- * Keeps menu icons in a slim vertical rail. The selected menu grows rightward
- * from its icon and reveals its label and scrollable options below it.
+ * Keeps menu icons in a slim vertical rail. The selected icon slides out into a
+ * wide title bar that sits against it. The options then grow down below the bar
+ * and fold back up before the bar closes.
  */
 export function ProgressiveMenuRail({
   items,
@@ -36,6 +48,7 @@ export function ProgressiveMenuRail({
   panel,
   testID,
   panelTestID,
+  expandedWidthHint,
 }: {
   items: ProgressiveMenuItem[];
   activeId: string | null;
@@ -44,13 +57,19 @@ export function ProgressiveMenuRail({
   panel?: ReactNode;
   testID?: string;
   panelTestID?: string;
+  /** Final width of the pane that holds this rail, when the pane animates. */
+  expandedWidthHint?: number;
 }) {
   const colors = useColors();
   const { height: windowHeight } = useWindowDimensions();
   const [layoutWidth, setLayoutWidth] = useState(0);
   const [panelTopInWindow, setPanelTopInWindow] = useState<number | null>(null);
+  const [panelContentHeight, setPanelContentHeight] = useState(0);
   const panelViewportRef = useRef<View>(null);
+  // 0 hides the bar, 1 shows it at its full width.
   const expansion = useSharedValue(0);
+  // 0 hides the options, 1 shows them at their full height.
+  const panelProgress = useSharedValue(0);
   const menuSwitchProgress = useSharedValue(1);
   const activeMenuOffset = useSharedValue(Math.max(0, items.findIndex((item) => item.id === activeId)) * (BUTTON_SIZE + BUTTON_GAP));
   const previousActiveId = useRef(activeId);
@@ -58,20 +77,26 @@ export function ProgressiveMenuRail({
   const activeItem = items[activeIndex];
   // Hold the open menu's content as one frozen snapshot. The panel node keeps
   // its identity, so React does not render the old content again while it
-  // slides out. Clear the snapshot when the close move ends.
+  // folds away. Clear the snapshot when the close move ends.
   const lastMenuRef = useRef<{ item: ProgressiveMenuItem; panel?: ReactNode } | null>(null);
   const [closingVisible, setClosingVisible] = useState(false);
   const shownItem = activeItem ?? (closingVisible ? lastMenuRef.current?.item ?? null : null);
   const shownPanel = activeItem ? panel : closingVisible ? lastMenuRef.current?.panel : undefined;
   const highlightedId = activeId ?? selectedId ?? null;
+  // The clip follows the width the pane has now, so nothing shows beside it
+  // while it grows. The content uses the width the pane will have. Without
+  // this, the text re-wraps during the open and the bar lifts as it widens.
+  const clipWidth = Math.max(0, layoutWidth - RAIL_WIDTH - PANEL_RIGHT_INSET);
   const expandedWidth = Math.max(
     0,
-    layoutWidth - RAIL_WIDTH - RAIL_CONTENT_GAP - PANEL_RIGHT_INSET,
+    (expandedWidthHint ?? layoutWidth) - RAIL_WIDTH - PANEL_RIGHT_INSET,
   );
   const maxPanelHeight = Math.max(
     96,
     panelTopInWindow === null ? windowHeight * 0.6 : windowHeight - panelTopInWindow - 12,
   );
+  // Never ask for more height than the screen has room for below the bar.
+  const visiblePanelHeight = Math.max(0, Math.min(panelContentHeight, maxPanelHeight));
 
   useLayoutEffect(() => {
     if (activeItem) {
@@ -82,24 +107,45 @@ export function ProgressiveMenuRail({
     if (lastMenuRef.current) setClosingVisible(true);
   }, [activeItem, panel]);
 
+  const activeIdRef = useRef(activeId);
+  activeIdRef.current = activeId;
   const clearClosingContent = () => {
+    // An old move can report its end after a new menu opened. Keep the snapshot
+    // unless the menu is still closed, or the next close has nothing to show.
+    if (activeIdRef.current !== null) return;
     lastMenuRef.current = null;
     setClosingVisible(false);
   };
 
   useEffect(() => {
-    expansion.value = withTiming(activeItem ? 1 : 0, { duration: MOTION_DURATION }, (finished) => {
-      if (finished && !activeItem) runOnJS(clearClosingContent)();
+    const open = !!activeItem;
+    expansion.value = withTiming(open ? 1 : 0, { duration: MOTION_DURATION }, (finished) => {
+      if (finished && !open) runOnJS(clearClosingContent)();
     });
-  }, [activeId, expansion]);
+    // Open: the bar slides out first, then the options grow down.
+    panelProgress.value = withDelay(
+      open ? PANEL_OPEN_DELAY : 0,
+      withTiming(open ? 1 : 0, {
+        duration: open ? PANEL_OPEN_DURATION : PANEL_CLOSE_DURATION,
+      }),
+    );
+  }, [activeId, expansion, panelProgress]);
 
   useLayoutEffect(() => {
     const previousId = previousActiveId.current;
     previousActiveId.current = activeId;
-    activeMenuOffset.value = withTiming(
-      Math.max(0, activeIndex) * (BUTTON_SIZE + BUTTON_GAP),
-      { duration: MOTION_DURATION },
-    );
+    const targetOffset = Math.max(0, activeIndex) * (BUTTON_SIZE + BUTTON_GAP);
+
+    if (activeId === null) {
+      // Keep the bar at its icon while the pane slides back. A move to zero
+      // here would drag the bar up during the close.
+    } else if (previousId === null) {
+      // First open: put the bar at its icon before the first paint. A timing
+      // here would start it at the top and slide it down as it appears.
+      activeMenuOffset.value = targetOffset;
+    } else {
+      activeMenuOffset.value = withTiming(targetOffset, { duration: MOTION_DURATION });
+    }
 
     if (previousId !== null && activeId !== null && previousId !== activeId) {
       menuSwitchProgress.value = 0;
@@ -108,19 +154,22 @@ export function ProgressiveMenuRail({
   }, [activeId, activeIndex, activeMenuOffset, menuSwitchProgress]);
 
   const expansionStyle = useAnimatedStyle(() => ({
-    width: expansion.value * expandedWidth,
-  }));
+    width: expansion.value * clipWidth,
+  }), [clipWidth]);
 
   const contentStyle = useAnimatedStyle(() => ({
     opacity: expansion.value * menuSwitchProgress.value,
-    transform: [{
-      translateX: -10 * (1 - expansion.value) + 5 * (1 - menuSwitchProgress.value),
-    }],
   }));
 
   const activeMenuOffsetStyle = useAnimatedStyle(() => ({
     paddingTop: activeMenuOffset.value,
   }));
+
+  // Only the height moves. The top of the options stays put, so they grow down
+  // from under the bar and fold back up into it.
+  const panelRevealStyle = useAnimatedStyle(() => ({
+    height: panelProgress.value * visiblePanelHeight,
+  }), [visiblePanelHeight]);
 
   const measureRail = (event: LayoutChangeEvent) => {
     const nextWidth = event.nativeEvent.layout.width;
@@ -132,6 +181,10 @@ export function ProgressiveMenuRail({
         current !== null && Math.abs(current - panelY) < 1 ? current : panelY,
       );
     });
+  };
+  const measurePanelContent = (event: LayoutChangeEvent) => {
+    const nextHeight = event.nativeEvent.layout.height;
+    setPanelContentHeight((current) => Math.abs(current - nextHeight) < 1 ? current : nextHeight);
   };
 
   return (
@@ -158,6 +211,7 @@ export function ProgressiveMenuRail({
                   borderColor: expanded ? colors.primary : colors.border,
                   opacity: item.disabled ? 0.5 : 1,
                 },
+                expanded ? styles.iconButtonJoined : null,
               ]}
               testID={item.testID}
             >
@@ -213,22 +267,26 @@ export function ProgressiveMenuRail({
                 <Feather name="chevron-up" size={15} color={colors.foreground} />
               </Pressable>
             </View>
-            <View
-              ref={panelViewportRef}
-              nativeID={panelTestID}
-              style={[styles.menuPanelViewport, { marginTop: OPTIONS_GAP, maxHeight: maxPanelHeight }]}
-              onLayout={measurePanel}
-              testID={panelTestID}
-            >
-              <ScrollView
-                style={styles.menuPanel}
-                contentContainerStyle={styles.menuPanelContent}
-                nestedScrollEnabled
-                showsVerticalScrollIndicator={false}
+            <Animated.View style={[styles.panelReveal, panelRevealStyle]}>
+              <View
+                ref={panelViewportRef}
+                nativeID={panelTestID}
+                style={[styles.menuPanelViewport, { maxHeight: maxPanelHeight }]}
+                onLayout={measurePanel}
+                testID={panelTestID}
               >
-                {shownPanel}
-              </ScrollView>
-            </View>
+                <ScrollView
+                  style={styles.menuPanel}
+                  contentContainerStyle={styles.menuPanelContent}
+                  nestedScrollEnabled
+                  showsVerticalScrollIndicator={false}
+                >
+                  <View style={styles.menuPanelMeasure} onLayout={measurePanelContent}>
+                    {shownPanel}
+                  </View>
+                </ScrollView>
+              </View>
+            </Animated.View>
           </Animated.View>
         ) : null}
       </Animated.View>
@@ -241,7 +299,6 @@ const styles = StyleSheet.create({
     width: '100%',
     flexDirection: 'row',
     alignItems: 'flex-start',
-    columnGap: RAIL_CONTENT_GAP,
   },
   iconRail: { width: RAIL_WIDTH, alignItems: 'stretch', gap: BUTTON_GAP },
   iconButton: {
@@ -252,6 +309,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     position: 'relative',
+  },
+  // The open icon joins the bar on its right, so the bar looks like the icon
+  // sliding out instead of a second box that appears next to it.
+  iconButtonJoined: {
+    borderTopRightRadius: 0,
+    borderBottomRightRadius: 0,
   },
   selectionMarker: {
     position: 'absolute',
@@ -268,7 +331,11 @@ const styles = StyleSheet.create({
   expandedTitle: {
     height: BUTTON_SIZE,
     borderWidth: 1,
-    borderRadius: 11,
+    borderLeftWidth: 0,
+    borderTopLeftRadius: 0,
+    borderBottomLeftRadius: 0,
+    borderTopRightRadius: 11,
+    borderBottomRightRadius: 11,
     justifyContent: 'center',
   },
   expandedTitleButton: {
@@ -286,7 +353,15 @@ const styles = StyleSheet.create({
     fontSize: TEXT_ROLE_SIZE.controlLabel,
     fontWeight: TEXT_WEIGHT.bold,
   },
-  menuPanelViewport: { width: '100%', minWidth: 0, flexShrink: 1, overflow: 'hidden' },
+  panelReveal: { width: '100%', minWidth: 0, marginTop: OPTIONS_GAP, overflow: 'hidden' },
+  menuPanelViewport: {
+    width: '100%',
+    minWidth: 0,
+    flexShrink: 1,
+    overflow: 'hidden',
+    paddingLeft: RAIL_CONTENT_GAP,
+  },
   menuPanel: { width: '100%', minWidth: 0, maxHeight: '100%' },
   menuPanelContent: { width: '100%', minWidth: 0 },
+  menuPanelMeasure: { width: '100%', minWidth: 0 },
 });
