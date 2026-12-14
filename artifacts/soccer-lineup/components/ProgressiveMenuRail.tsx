@@ -313,6 +313,7 @@ const styles = StyleSheet.create({
   // The open icon joins the bar on its right, so the bar looks like the icon
   // sliding out instead of a second box that appears next to it.
   iconButtonJoined: {
+    borderRightWidth: 0,
     borderTopRightRadius: 0,
     borderBottomRightRadius: 0,
   },
