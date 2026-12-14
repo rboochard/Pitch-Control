@@ -76,3 +76,4 @@ build now stops when the tag and `app.json` disagree.
 | `v1.2.16` | `347dbe4` | Menu column and panel move together on Lineup, Matches, Stats and Practices, with one duration; the menu slides out on close; watch unchanged |
 | `v1.2.17` | `a327483` | The small icons slide out into the big buttons, then the open option grows down from a fixed top edge; watch unchanged |
 | `v1.2.18` | `d3ca2a2` | The open icon and its bar share one outline, with no line between them; watch unchanged |
+| `v1.2.19` | `0eb5f11` | The line is back between the icon and the bar; the bar grows out of the icon and back into it with the pane; the options come out of the bar from below; watch unchanged |
