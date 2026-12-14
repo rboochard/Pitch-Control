@@ -2,7 +2,7 @@
   "expo": {
     "name": "Pitch Control",
     "slug": "pitchcontrol",
-    "version": "1.2.18",
+    "version": "1.2.19",
     "orientation": "default",
     "icon": "./assets/images/soccer-tactics-icon-phone.png",
     "scheme": "pitchcontrol",
