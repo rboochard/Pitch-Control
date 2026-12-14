@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Alert, Modal, Platform, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import { MOTION_DURATION } from '@/constants/motion';
 import { Feather } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { AppPressable as Pressable, AppText as Text } from '@/components/AppControls';
@@ -78,7 +79,7 @@ export function TeamContextSwitcher({
   React.useEffect(() => {
     if (!visible) return;
     pickerStepProgress.value = 0.84;
-    pickerStepProgress.value = withTiming(1, { duration: 150 });
+    pickerStepProgress.value = withTiming(1, { duration: MOTION_DURATION });
   }, [pickerStepProgress, pickerStep, visible]);
   const contextPickerSegment = contextSegments.find((segment) => !!segment.picker);
   const activeRoster = savedTeams.find((roster) => roster.id === activeTeamId);

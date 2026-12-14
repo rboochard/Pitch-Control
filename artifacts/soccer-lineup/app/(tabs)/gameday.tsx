@@ -3123,7 +3123,6 @@ export default function GameDayScreen() {
             >
             <ProgressiveControlPane
               enabled={wideWorkspace}
-              animateWidth={false}
               expanded={activeMatchMenu !== null}
               style={[
                 styles.matchControlRail,

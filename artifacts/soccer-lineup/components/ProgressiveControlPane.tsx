@@ -7,6 +7,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import { ProgressiveMenuRail } from '@/components/ProgressiveMenuRail';
+import { MOTION_DURATION } from '@/constants/motion';
 
 type ProgressiveMenuRailProps = React.ComponentProps<typeof ProgressiveMenuRail>;
 
@@ -52,7 +53,6 @@ const COLLAPSED_WIDTH = 44;
 const MIN_EXPANDED_WIDTH = 320;
 const MAX_EXPANDED_WIDTH = 420;
 const EXPANDED_WIDTH_RATIO = 0.36;
-const EXPANSION_DURATION = 220;
 
 export function ProgressiveControlPane({
   enabled = true,
@@ -62,7 +62,6 @@ export function ProgressiveControlPane({
   testID,
   expansionProgress,
   expandedWidthOverride,
-  animateWidth = true,
 }: {
   enabled?: boolean;
   expanded: boolean;
@@ -71,9 +70,6 @@ export function ProgressiveControlPane({
   testID?: string;
   expansionProgress?: SharedValue<number>;
   expandedWidthOverride?: number;
-  /** Set false when the page sizes the next column itself: the pane then
-   * changes width in one layout pass, so both columns stay in step. */
-  animateWidth?: boolean;
 }) {
   const { width: viewportWidth } = useWindowDimensions();
   const availableWidth = Math.max(0, viewportWidth - 32);
@@ -81,12 +77,15 @@ export function ProgressiveControlPane({
       MAX_EXPANDED_WIDTH,
       Math.max(MIN_EXPANDED_WIDTH, availableWidth * EXPANDED_WIDTH_RATIO),
     );
+  // The pane follows the caller's progress when it has one, so the column next
+  // to it can read the same number and move at the same speed. Otherwise it
+  // animates here with the one shared duration.
   const animatedStyle = useAnimatedStyle(() => {
     if (!enabled) return {};
     return {
       width: expansionProgress
         ? interpolate(expansionProgress.value, [0, 1], [COLLAPSED_WIDTH, expandedWidth])
-        : withTiming(expanded ? expandedWidth : COLLAPSED_WIDTH, { duration: EXPANSION_DURATION }),
+        : withTiming(expanded ? expandedWidth : COLLAPSED_WIDTH, { duration: MOTION_DURATION }),
     };
   }, [enabled, expanded, expandedWidth, expansionProgress]);
   // Legacy wide panes render menu options beside the rail as siblings.
@@ -105,17 +104,6 @@ export function ProgressiveControlPane({
   if (!enabled) {
     return (
       <View style={style} testID={testID}>
-        {resolvedChildren}
-      </View>
-    );
-  }
-
-  // A page that measures the row itself needs a plain width, not an animated
-  // one: the neighbour column changes in the same pass. The menu panel still
-  // slides open inside the pane.
-  if (!animateWidth) {
-    return (
-      <View style={[style, { width: expanded ? expandedWidth : COLLAPSED_WIDTH }]} testID={testID}>
         {resolvedChildren}
       </View>
     );

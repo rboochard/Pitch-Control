@@ -30,6 +30,7 @@ import { SCREEN_STACK_GAP, ScreenContextRow, ScreenHeader, ScreenHeaderActionBut
 import { TopMenuButton, TopMenuRow } from '@/components/TopMenuRow';
 import { ProgressiveControlPane } from '@/components/ProgressiveControlPane';
 import { ProgressiveMenuRail } from '@/components/ProgressiveMenuRail';
+import { MOTION_DURATION } from '@/constants/motion';
 import { TeamContextSwitcher } from '@/components/TeamContextSwitcher';
 import { PlayerTransferModal } from '@/components/PlayerTransferModal';
 import { RosterDisplayControls } from '@/components/RosterDisplayControls';
@@ -235,7 +236,7 @@ export default function RosterScreen() {
       setIncomingDetailsPlayer(selectedPlayer);
       detailsTransitionProgress.value = 0;
       detailsRevealMaxWidth.value = 0;
-      detailsTransitionProgress.value = withTiming(1, { duration: 400 }, (finished) => {
+      detailsTransitionProgress.value = withTiming(1, { duration: MOTION_DURATION }, (finished) => {
         if (finished) runOnJS(commitIncomingDetailsPlayer)(selectedPlayer.id);
       });
     }
@@ -308,7 +309,7 @@ export default function RosterScreen() {
       pickerWidthProgress.value = activeTool ? 1 : 0;
       return;
     }
-    pickerWidthProgress.value = withTiming(activeTool ? 1 : 0, { duration: 250 });
+    pickerWidthProgress.value = withTiming(activeTool ? 1 : 0, { duration: MOTION_DURATION });
     return () => cancelAnimation(pickerWidthProgress);
   }, [activeTool, pickerWidthProgress, reduceMotion]);
   const sortChoice = (

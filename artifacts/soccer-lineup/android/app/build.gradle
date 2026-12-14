@@ -92,8 +92,8 @@ android {
         applicationId 'com.pitchcontrol.app'
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 10215
-        versionName "1.2.15"
+        versionCode 10216
+        versionName "1.2.16"
 
         buildConfigField "String", "REACT_NATIVE_RELEASE_LEVEL", "\"${findProperty('reactNativeReleaseLevel') ?: 'stable'}\""
     }

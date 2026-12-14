@@ -52,6 +52,8 @@ import { TOP_MENU_CONTROL_MIN_HEIGHT, TOP_MENU_CONTROL_RADIUS, TopMenuButton, To
 import { submenuTogglePalette } from '@/components/submenuChoicePalette';
 import { InsetDivider } from '@/components/InsetDivider';
 import { getScreenContentBottomPadding, isWideWorkspace, MAX_SCREEN_CONTENT_WIDTH } from '@/constants/responsive';
+import { MOTION_DURATION } from '@/constants/motion';
+import Animated, { interpolate, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
 type LineupDraft = {
   formationId: string;
@@ -149,6 +151,7 @@ export default function LineupScreen() {
   const [previewPhase, setPreviewPhase] = useState<'attack' | 'defense'>('attack');
   const [fullScreen, setFullScreen] = useState(false);
   const [activeControl, setActiveControl] = useState<'formation' | 'tactics' | 'display' | null>(null);
+  const menuProgress = useSharedValue(0);
   const [lastSelectedControl, setLastSelectedControl] = useState<'formation' | 'tactics' | 'display' | null>(null);
   const [rosterFitFormationId, setRosterFitFormationId] = useState<string | null>(null);
   const [formationFitExpanded, setFormationFitExpanded] = useState(false);
@@ -174,6 +177,11 @@ export default function LineupScreen() {
   useEffect(() => {
     if (activeControl) setLastSelectedControl(activeControl);
   }, [activeControl]);
+  // The menu pane and the pitch column read this one number, so the two edges
+  // open and close together at the shared motion duration.
+  useEffect(() => {
+    menuProgress.value = withTiming(activeControl ? 1 : 0, { duration: MOTION_DURATION });
+  }, [activeControl, menuProgress]);
 
   const committedLineup: LineupDraft = { formationId: formation.id, assignments, tactics, phases };
   const stagedLineup = lineupDraft ?? committedLineup;
@@ -241,10 +249,15 @@ export default function LineupScreen() {
   // width can be out of date on a resized window, and a column sized from it
   // then overflows and pushes the pitch to the right edge.
   const wideRowWidth = measuredWorkspaceWidth ?? wideContentWidth;
-  const widePaneWidth = activeControl
-    ? Math.min(420, Math.max(320, wideRowWidth * 0.36))
-    : 44;
+  const widePaneExpandedWidth = Math.min(420, Math.max(320, wideRowWidth * 0.36));
+  const widePaneWidth = activeControl ? widePaneExpandedWidth : 44;
   const widePitchColumnWidth = Math.max(160, wideRowWidth - widePaneWidth - SCREEN_STACK_GAP);
+  const pitchColumnStyle = useAnimatedStyle(() => ({
+    width: Math.max(
+      160,
+      wideRowWidth - interpolate(menuProgress.value, [0, 1], [44, widePaneExpandedWidth]) - SCREEN_STACK_GAP,
+    ),
+  }), [wideRowWidth, widePaneExpandedWidth]);
   const fallbackWidePitchHeight = compactLandscape
     ? Math.max(120, Math.min(windowHeight * 0.53, 240))
     : Math.max(120, Math.min(windowHeight * 0.68, 420));
@@ -626,8 +639,8 @@ export default function LineupScreen() {
           {wideWorkspace ? (
             <ProgressiveControlPane
               expanded={activeControl !== null}
-              animateWidth={false}
-              expandedWidthOverride={widePaneWidth}
+              expansionProgress={menuProgress}
+              expandedWidthOverride={widePaneExpandedWidth}
               style={[styles.controlWorkspace, styles.controlWorkspaceWide]}
               testID="lineup-control-workspace"
             >
@@ -690,13 +703,13 @@ export default function LineupScreen() {
             </View>
           )}
 
-          <View
+          <Animated.View
             style={[
               styles.pitchWorkspace,
-              // One plain width, no flex shorthand: the column then has the same
-              // size on every device, and the pitch centres inside it.
+              // The pitch column takes what the menu leaves. It reads the same
+              // progress as the menu pane, so both edges move at one speed.
+              wideWorkspace && pitchColumnStyle,
               wideWorkspace && {
-                width: widePitchColumnWidth,
                 flexGrow: 0,
                 flexShrink: 0,
                 minWidth: 0,
@@ -744,7 +757,7 @@ export default function LineupScreen() {
         {!wideWorkspace ? openSlotsHint : null}
         {!wideWorkspace ? autoFillButton : null}
         {!wideWorkspace ? addPlayersLink : null}
-          </View>
+          </Animated.View>
         </View>
       </ScrollView>
 

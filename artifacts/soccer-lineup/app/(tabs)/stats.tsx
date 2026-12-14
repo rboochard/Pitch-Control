@@ -2501,7 +2501,6 @@ export default function PlayerStatsScreen() {
         >
         <ProgressiveControlPane
           enabled={wideStatsWorkspace}
-          animateWidth={false}
           expanded={wideStatsWorkspace && expandedMenu !== null}
           style={[styles.statsControlRail, wideStatsWorkspace && styles.statsControlRailWide]}
           testID="stats-control-rail"

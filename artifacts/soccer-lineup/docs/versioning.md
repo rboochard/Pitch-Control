@@ -73,3 +73,4 @@ build now stops when the tag and `app.json` disagree.
 | `v1.2.13` | `74624fe` | Same code as 1.2.12, with a new version number so the in-app update shows it; watch unchanged |
 | `v1.2.14` | `cd7ffad` | The build stops when the tag and `app.json` disagree, so the panel shows the true installed version; watch unchanged |
 | `v1.2.15` | `cd495bb` | The panel reads the installed version from the APK itself; the install number follows the version name; watch unchanged |
+| `v1.2.16` | this commit | Menu column and panel move together on Lineup, Matches, Stats and Practices, with one duration; the menu slides out on close; watch unchanged |

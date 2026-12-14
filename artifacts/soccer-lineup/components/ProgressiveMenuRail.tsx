@@ -1,10 +1,11 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react';
 import { Feather } from '@expo/vector-icons';
-import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import Animated, { runOnJS, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { ScrollView, StyleSheet, useWindowDimensions, View, type LayoutChangeEvent } from 'react-native';
 import { AppPressable as Pressable, AppText as Text } from '@/components/AppControls';
 import { useColors } from '@/hooks/useColors';
 import { TEXT_ROLE_SIZE, TEXT_WEIGHT } from '@/constants/typography';
+import { MOTION_DURATION } from '@/constants/motion';
 
 const BUTTON_SIZE = 44;
 const BUTTON_GAP = 6;
@@ -55,6 +56,13 @@ export function ProgressiveMenuRail({
   const previousActiveId = useRef(activeId);
   const activeIndex = items.findIndex((item) => item.id === activeId);
   const activeItem = items[activeIndex];
+  // Hold the open menu's content as one frozen snapshot. The panel node keeps
+  // its identity, so React does not render the old content again while it
+  // slides out. Clear the snapshot when the close move ends.
+  const lastMenuRef = useRef<{ item: ProgressiveMenuItem; panel?: ReactNode } | null>(null);
+  const [closingVisible, setClosingVisible] = useState(false);
+  const shownItem = activeItem ?? (closingVisible ? lastMenuRef.current?.item ?? null : null);
+  const shownPanel = activeItem ? panel : closingVisible ? lastMenuRef.current?.panel : undefined;
   const highlightedId = activeId ?? selectedId ?? null;
   const expandedWidth = Math.max(
     0,
@@ -65,8 +73,24 @@ export function ProgressiveMenuRail({
     panelTopInWindow === null ? windowHeight * 0.6 : windowHeight - panelTopInWindow - 12,
   );
 
+  useLayoutEffect(() => {
+    if (activeItem) {
+      lastMenuRef.current = { item: activeItem, panel };
+      setClosingVisible(false);
+      return;
+    }
+    if (lastMenuRef.current) setClosingVisible(true);
+  }, [activeItem, panel]);
+
+  const clearClosingContent = () => {
+    lastMenuRef.current = null;
+    setClosingVisible(false);
+  };
+
   useEffect(() => {
-    expansion.value = withTiming(activeItem ? 1 : 0, { duration: 220 });
+    expansion.value = withTiming(activeItem ? 1 : 0, { duration: MOTION_DURATION }, (finished) => {
+      if (finished && !activeItem) runOnJS(clearClosingContent)();
+    });
   }, [activeId, expansion]);
 
   useLayoutEffect(() => {
@@ -74,15 +98,13 @@ export function ProgressiveMenuRail({
     previousActiveId.current = activeId;
     activeMenuOffset.value = withTiming(
       Math.max(0, activeIndex) * (BUTTON_SIZE + BUTTON_GAP),
-      { duration: 220 },
+      { duration: MOTION_DURATION },
     );
 
     if (previousId !== null && activeId !== null && previousId !== activeId) {
       menuSwitchProgress.value = 0;
-      menuSwitchProgress.value = withTiming(1, { duration: 180 });
-    } else {
-      menuSwitchProgress.value = 1;
     }
+    menuSwitchProgress.value = withTiming(1, { duration: MOTION_DURATION });
   }, [activeId, activeIndex, activeMenuOffset, menuSwitchProgress]);
 
   const expansionStyle = useAnimatedStyle(() => ({
@@ -160,7 +182,7 @@ export function ProgressiveMenuRail({
       </View>
 
       <Animated.View style={[styles.expansionClip, expansionStyle]} pointerEvents={activeItem ? 'auto' : 'none'}>
-        {activeItem ? (
+        {shownItem ? (
           <Animated.View
             style={[
               styles.expansionContent,
@@ -173,20 +195,20 @@ export function ProgressiveMenuRail({
             <View style={[styles.expandedTitle, { backgroundColor: colors.secondary, borderColor: colors.primary }]}>
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={`Collapse ${activeItem.label} options`}
+                accessibilityLabel={`Collapse ${shownItem.label} options`}
                 accessibilityState={{ expanded: true }}
                 aria-expanded
                 aria-controls={panelTestID}
                 onPress={() => onSelect(null)}
                 style={styles.expandedTitleButton}
-                testID={`${activeItem.testID}-expanded`}
+                testID={`${shownItem.testID}-expanded`}
               >
                 <Text
                   numberOfLines={1}
                   style={[styles.expandedTitleText, { color: colors.foreground }]}
-                  testID={`${activeItem.testID}-title`}
+                  testID={`${shownItem.testID}-title`}
                 >
-                  {activeItem.label}
+                  {shownItem.label}
                 </Text>
                 <Feather name="chevron-up" size={15} color={colors.foreground} />
               </Pressable>
@@ -204,7 +226,7 @@ export function ProgressiveMenuRail({
                 nestedScrollEnabled
                 showsVerticalScrollIndicator={false}
               >
-                {panel}
+                {shownPanel}
               </ScrollView>
             </View>
           </Animated.View>
