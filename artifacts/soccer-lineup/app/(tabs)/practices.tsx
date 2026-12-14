@@ -1479,6 +1479,7 @@ export default function PracticesScreen() {
           <View style={[styles.practiceWorkspace, wideLayout && styles.practiceWorkspaceWide]} testID="practice-workspace">
             {wideLayout ? (
               <ProgressiveControlPane
+                animateWidth={false}
                 expanded={activePracticeMenu !== null}
                 style={[styles.viewMenuRail, styles.viewMenuRailWide]}
                 testID="practice-view-rail"
