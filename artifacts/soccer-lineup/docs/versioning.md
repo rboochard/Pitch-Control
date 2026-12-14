@@ -45,6 +45,11 @@ phone can install the new version from a web page. See
 
 Do not move a tag. If a release is wrong, make a new patch version.
 
+Push the version commit and its tag in the same command. A tag on an older
+commit starts a build with the old number in `app.json`. The app then shows
+that old number as the installed version and keeps asking for the update. The
+build now stops when the tag and `app.json` disagree.
+
 ## Tags so far
 
 | Tag | Commit | What changed |

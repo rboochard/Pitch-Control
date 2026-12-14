@@ -63,6 +63,9 @@ jobs:
 
       - name: Find the version name
         # A tag run takes the number from the tag: v1.2.1 becomes 1.2.1.
+        # The number in app.json must agree. The app reads that number to show
+        # the installed version, so a tag on the wrong commit would ship an APK
+        # that names the old version and asks for the update again and again.
         run: |
           if [ -n "${{ inputs.version_name }}" ]; then
             VERSION="${{ inputs.version_name }}"
@@ -71,8 +74,14 @@ jobs:
           else
             VERSION="1.2.0"
           fi
+          FILE_VERSION=$(node -p "require('./artifacts/soccer-lineup/app.json').expo.version")
+          if [ "$FILE_VERSION" != "$VERSION" ]; then
+            echo "app.json holds $FILE_VERSION, but this build is $VERSION."
+            echo "Put the tag on the commit that holds the new number in app.json."
+            exit 1
+          fi
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"
-          echo "Version name: $VERSION"
+          echo "Version name: $VERSION (app.json agrees)"
 
       - name: Check what changed
         id: changed
