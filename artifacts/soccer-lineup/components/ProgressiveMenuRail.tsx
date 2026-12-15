@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ComponentProps, type
 import { Feather } from '@expo/vector-icons';
 import Animated, {
   Easing,
+  runOnJS,
   useAnimatedStyle,
   useSharedValue,
   withDelay,
@@ -73,7 +74,24 @@ export function ProgressiveMenuRail({
   const panelViewportRef = useRef<View>(null);
   // 0 hides the options, 1 shows them at their full height.
   const panelProgress = useSharedValue(0);
-  const menuSwitchProgress = useSharedValue(1);
+  // A switch from one open menu to another closes the open menu first, then
+  // opens the new one, so both moves look like a normal close and open. 1 means
+  // the bar is fully hidden behind its icon.
+  const drawerHidden = useSharedValue(0);
+  const switchPhase = useRef<'idle' | 'hiding' | 'opening'>('idle');
+  const switchTarget = useRef<string | null>(null);
+  const onSelectRef = useRef(onSelect);
+  onSelectRef.current = onSelect;
+  const openSwitchTarget = () => {
+    if (switchPhase.current !== 'hiding') return;
+    const target = switchTarget.current;
+    if (!target) {
+      switchPhase.current = 'idle';
+      return;
+    }
+    switchPhase.current = 'opening';
+    onSelectRef.current(target);
+  };
   const activeMenuOffset = useSharedValue(Math.max(0, items.findIndex((item) => item.id === activeId)) * (BUTTON_SIZE + BUTTON_GAP));
   const previousActiveId = useRef(activeId);
   const activeIndex = items.findIndex((item) => item.id === activeId);
@@ -130,7 +148,35 @@ export function ProgressiveMenuRail({
     setClosingVisible(false);
   };
 
+  // Stop a pending switch if the rail unmounts while the bar is hidden.
+  useEffect(() => () => {
+    switchPhase.current = 'idle';
+    switchTarget.current = null;
+  }, []);
+
   useEffect(() => {
+    if (switchPhase.current === 'opening' && activeId === switchTarget.current) {
+      // Second half of a switch: the bar waits hidden behind its new icon.
+      // Slide it out and drop the new options after it, like a normal open.
+      switchPhase.current = 'idle';
+      switchTarget.current = null;
+      panelProgress.value = withDelay(
+        PANEL_OPEN_DELAY,
+        withTiming(1, { duration: PANEL_OPEN_DURATION, easing: Easing.out(Easing.cubic) }),
+      );
+      drawerHidden.value = withTiming(0, { duration: MOTION_DURATION });
+      return;
+    }
+    if (switchPhase.current === 'hiding') {
+      // The hide move opens the new menu when it ends.
+      return;
+    }
+    if (switchPhase.current === 'opening') {
+      // The target was cancelled before it opened.
+      switchPhase.current = 'idle';
+      switchTarget.current = null;
+      drawerHidden.value = 0;
+    }
     const open = !!activeItem;
     // Open: the bar slides out first, then the options drop down. The drop has
     // its own time and curve, so it reads as a separate move.
@@ -141,7 +187,7 @@ export function ProgressiveMenuRail({
         easing: open ? Easing.out(Easing.cubic) : Easing.inOut(Easing.cubic),
       }),
     );
-  }, [activeId, activeItem, panelProgress]);
+  }, [activeId, panelProgress, drawerHidden]);
 
   // The close move ends when the pane is back at the rail width. Clear the
   // frozen content then, so the bar does not hold a zero-width node that is
@@ -156,31 +202,59 @@ export function ProgressiveMenuRail({
     const previousId = previousActiveId.current;
     previousActiveId.current = activeId;
     const targetOffset = Math.max(0, activeIndex) * (BUTTON_SIZE + BUTTON_GAP);
+    // A switch puts the hidden bar straight on its new icon before it comes
+    // out, so it looks like a normal open from that icon.
+    const switchReveal = switchPhase.current === 'opening';
 
     if (activeId === null) {
       // Keep the bar at its icon while the pane slides back. A move to zero
       // here would drag the bar up during the close.
-    } else if (previousId === null) {
+    } else if (previousId === null || switchReveal) {
       // First open: put the bar at its icon before the first paint. A timing
       // here would start it at the top and slide it down as it appears.
       activeMenuOffset.value = targetOffset;
     } else {
       activeMenuOffset.value = withTiming(targetOffset, { duration: MOTION_DURATION });
     }
-
-    if (previousId !== null && activeId !== null && previousId !== activeId) {
-      menuSwitchProgress.value = 0;
-    }
-    menuSwitchProgress.value = withTiming(1, { duration: MOTION_DURATION });
-  }, [activeId, activeIndex, activeMenuOffset, menuSwitchProgress]);
-
-  const contentStyle = useAnimatedStyle(() => ({
-    opacity: menuSwitchProgress.value,
-  }));
+  }, [activeId, activeIndex, activeMenuOffset]);
 
   const activeMenuOffsetStyle = useAnimatedStyle(() => ({
     paddingTop: activeMenuOffset.value,
   }));
+
+  // Slide the full-width bar out from behind its icon: its right end leads, and
+  // its left end stays hidden by the clip until the bar is fully out. A switch
+  // hides the whole bar behind the icon column before it changes content.
+  const drawerSlideStyle = useAnimatedStyle(() => ({
+    transform: [{
+      translateX: Math.min(0, clipWidth - expandedWidth) - drawerHidden.value * expandedWidth,
+    }],
+  }), [clipWidth, expandedWidth]);
+
+  const handleItemPress = (item: ProgressiveMenuItem) => {
+    if (item.disabled) return;
+    if (activeId === item.id) {
+      if (switchPhase.current !== 'idle') return;
+      onSelect(null);
+      return;
+    }
+    if (switchPhase.current !== 'idle') return;
+    if (activeId === null) {
+      onSelect(item.id);
+      return;
+    }
+    // Another menu is open. Close it the same way, then open this one.
+    switchPhase.current = 'hiding';
+    switchTarget.current = item.id;
+    panelProgress.value = withTiming(0, {
+      duration: PANEL_CLOSE_DURATION,
+      easing: Easing.inOut(Easing.cubic),
+    });
+    drawerHidden.value = withTiming(1, { duration: MOTION_DURATION }, (finished) => {
+      'worklet';
+      if (finished) runOnJS(openSwitchTarget)();
+    });
+  };
 
   // The window under the bar grows down with the panel. The panel itself is
   // shifted up by the part that has not come out yet, so it slides down out of
@@ -224,7 +298,7 @@ export function ProgressiveMenuRail({
               aria-expanded={expanded}
               aria-controls={expanded ? panelTestID : undefined}
               disabled={item.disabled}
-              onPress={() => onSelect(expanded ? null : item.id)}
+              onPress={() => handleItemPress(item)}
               style={[
                 styles.iconButton,
                 {
@@ -261,15 +335,9 @@ export function ProgressiveMenuRail({
           <Animated.View
             style={[
               styles.expansionContent,
-              {
-                width: expandedWidth,
-                // Slide the full-width bar out from behind the icon: its right
-                // end leads, and its left end stays hidden by the clip until
-                // the bar is fully out.
-                transform: [{ translateX: Math.min(0, clipWidth - expandedWidth) }],
-              },
+              { width: expandedWidth },
               activeMenuOffsetStyle,
-              contentStyle,
+              drawerSlideStyle,
             ]}
             testID={testID ? `${testID}-expanded-content` : undefined}
           >
@@ -280,7 +348,10 @@ export function ProgressiveMenuRail({
                 accessibilityState={{ expanded: true }}
                 aria-expanded
                 aria-controls={panelTestID}
-                onPress={() => onSelect(null)}
+                onPress={() => {
+                  if (switchPhase.current !== 'idle') return;
+                  onSelect(null);
+                }}
                 style={styles.expandedTitleButton}
                 testID={`${shownItem.testID}-expanded`}
               >
