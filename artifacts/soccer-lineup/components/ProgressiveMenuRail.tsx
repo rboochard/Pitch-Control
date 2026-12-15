@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react';
 import { Feather } from '@expo/vector-icons';
 import Animated, {
+  Easing,
   useAnimatedStyle,
   useSharedValue,
   withDelay,
@@ -16,11 +17,13 @@ const BUTTON_SIZE = 44;
 const BUTTON_GAP = 6;
 const RAIL_WIDTH = BUTTON_SIZE;
 const PANEL_RIGHT_INSET = 8;
-// The bar slides out of the icon first. The options grow down only after that
-// move is well under way, so the two moves read as one step after the other.
-const PANEL_OPEN_DELAY = MOTION_DURATION * 0.55;
-const PANEL_OPEN_DURATION = MOTION_DURATION * 0.75;
-const PANEL_CLOSE_DURATION = MOTION_DURATION * 0.6;
+const OPTIONS_GAP = 12;
+// The bar slides out from behind its icon first. The options slide down out
+// of the bar only after that move is nearly done, with their own time and
+// curve, so the two moves read as two clear steps.
+const PANEL_OPEN_DELAY = MOTION_DURATION * 0.85;
+const PANEL_OPEN_DURATION = 300;
+const PANEL_CLOSE_DURATION = 200;
 
 export type ProgressiveMenuItem = {
   id: string;
@@ -33,11 +36,11 @@ export type ProgressiveMenuItem = {
 };
 
 /**
- * Keeps menu icons in a slim vertical rail. The selected icon slides out into a
- * wide title bar that sits against it and keeps the same left edge as the icon
- * while it moves. The options sit right under the bar, at the same left edge,
- * so they come out of the bar from below and fold back into it before the bar
- * slides back into its icon.
+ * Keeps menu icons in a slim vertical rail. The selected bar slides out from
+ * behind its icon like a drawer, with its full width, and slides back behind
+ * the icon on close. The options then slide down out of the bar from below,
+ * with their own time and curve, and slide back up into it before the bar
+ * goes back.
  */
 export function ProgressiveMenuRail({
   items,
@@ -101,6 +104,9 @@ export function ProgressiveMenuRail({
   );
   // Never ask for more height than the screen has room for below the bar.
   const visiblePanelHeight = Math.max(0, Math.min(panelContentHeight, maxPanelHeight));
+  // The reveal window starts at the bar's bottom edge and ends at the panel's
+  // bottom edge, so it holds the gap plus the panel.
+  const panelSpan = visiblePanelHeight + OPTIONS_GAP;
 
   useLayoutEffect(() => {
     if (activeItem) {
@@ -123,11 +129,13 @@ export function ProgressiveMenuRail({
 
   useEffect(() => {
     const open = !!activeItem;
-    // Open: the bar slides out first, then the options grow down.
+    // Open: the bar slides out first, then the options drop down. The drop has
+    // its own time and curve, so it reads as a separate move.
     panelProgress.value = withDelay(
       open ? PANEL_OPEN_DELAY : 0,
       withTiming(open ? 1 : 0, {
         duration: open ? PANEL_OPEN_DURATION : PANEL_CLOSE_DURATION,
+        easing: open ? Easing.out(Easing.cubic) : Easing.inOut(Easing.cubic),
       }),
     );
   }, [activeId, activeItem, panelProgress]);
@@ -171,11 +179,15 @@ export function ProgressiveMenuRail({
     paddingTop: activeMenuOffset.value,
   }));
 
-  // Only the height moves. The top of the options stays put, so they grow down
-  // from under the bar and fold back up into it.
+  // The window under the bar grows down with the panel. The panel itself is
+  // shifted up by the part that has not come out yet, so it slides down out of
+  // the bar and back up into it, instead of stretching in place.
   const panelRevealStyle = useAnimatedStyle(() => ({
-    height: panelProgress.value * visiblePanelHeight,
-  }), [visiblePanelHeight]);
+    height: panelProgress.value * panelSpan,
+  }), [panelSpan]);
+  const panelSlideStyle = useAnimatedStyle(() => ({
+    transform: [{ translateY: panelProgress.value * panelSpan - visiblePanelHeight }],
+  }), [panelSpan, visiblePanelHeight]);
 
   const measureRail = (event: LayoutChangeEvent) => {
     const nextWidth = event.nativeEvent.layout.width;
@@ -246,7 +258,13 @@ export function ProgressiveMenuRail({
           <Animated.View
             style={[
               styles.expansionContent,
-              { width: expandedWidth },
+              {
+                width: expandedWidth,
+                // Slide the full-width bar out from behind the icon: its right
+                // end leads, and its left end stays hidden by the clip until
+                // the bar is fully out.
+                transform: [{ translateX: Math.min(0, clipWidth - expandedWidth) }],
+              },
               activeMenuOffsetStyle,
               contentStyle,
             ]}
@@ -273,26 +291,28 @@ export function ProgressiveMenuRail({
                 <Feather name="chevron-up" size={15} color={colors.foreground} />
               </Pressable>
             </View>
-                          <Animated.View style={[styles.panelReveal, panelRevealStyle]}>
-              <View
-                ref={panelViewportRef}
-                nativeID={panelTestID}
-                style={[styles.menuPanelViewport, { maxHeight: maxPanelHeight }]}
-                onLayout={measurePanel}
-                testID={panelTestID}
-              >
-                <ScrollView
-                  style={styles.menuPanel}
-                  contentContainerStyle={styles.menuPanelContent}
-                  nestedScrollEnabled
-                  showsVerticalScrollIndicator={false}
-                >
-                  <View style={styles.menuPanelMeasure} onLayout={measurePanelContent}>
-                    {shownPanel}
+            <View ref={panelViewportRef} onLayout={measurePanel} style={styles.panelAnchor}>
+              <Animated.View style={[styles.panelReveal, panelRevealStyle]}>
+                <Animated.View style={[styles.panelSlide, panelSlideStyle]}>
+                  <View
+                    nativeID={panelTestID}
+                    style={[styles.menuPanelViewport, { maxHeight: maxPanelHeight }]}
+                    testID={panelTestID}
+                  >
+                    <ScrollView
+                      style={styles.menuPanel}
+                      contentContainerStyle={styles.menuPanelContent}
+                      nestedScrollEnabled
+                      showsVerticalScrollIndicator={false}
+                    >
+                      <View style={styles.menuPanelMeasure} onLayout={measurePanelContent}>
+                        {shownPanel}
+                      </View>
+                    </ScrollView>
                   </View>
-                </ScrollView>
-              </View>
-            </Animated.View>
+                </Animated.View>
+              </Animated.View>
+            </View>
           </Animated.View>
         ) : null}
       </View>
@@ -359,9 +379,12 @@ const styles = StyleSheet.create({
     fontSize: TEXT_ROLE_SIZE.controlLabel,
     fontWeight: TEXT_WEIGHT.bold,
   },
-  // No gap and no inset: the options start right at the bar's bottom edge and
-  // share its left edge, so they come out of the bar from below.
+  // The reveal starts at the bar's bottom edge. The gap to the options lives
+  // inside the reveal, so the options slide out from under the bar itself and
+  // still end a small gap below it.
+  panelAnchor: { width: '100%', minWidth: 0 },
   panelReveal: { width: '100%', minWidth: 0, overflow: 'hidden' },
+  panelSlide: { width: '100%', minWidth: 0 },
   menuPanelViewport: {
     width: '100%',
     minWidth: 0,
