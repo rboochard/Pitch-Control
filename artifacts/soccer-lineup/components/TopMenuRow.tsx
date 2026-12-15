@@ -4,6 +4,7 @@ import { Feather } from '@expo/vector-icons';
 import { AppPressable as Pressable, AppText as Text } from '@/components/AppControls';
 import { TEXT_ROLE_SIZE, TEXT_WEIGHT } from '@/constants/typography';
 import { StyleSheet, View } from 'react-native';
+import Animated, { useAnimatedStyle, type SharedValue } from 'react-native-reanimated';
 
 export const TOP_MENU_CONTROL_MIN_HEIGHT = 44;
 export const TOP_MENU_CONTROL_RADIUS = 11;
@@ -35,6 +36,8 @@ export function TopMenuButton({
   titleGroupTestID,
   iconTestID,
   labelTestID,
+  chevronProgress,
+  chevronOpen,
 }: {
   label: string;
   icon: ComponentProps<typeof Feather>['name'];
@@ -51,7 +54,19 @@ export function TopMenuButton({
   titleGroupTestID?: string;
   iconTestID?: string;
   labelTestID?: string;
+  /** Shared 0..1 value that turns the chevron with the menu open and close moves. */
+  chevronProgress?: SharedValue<number>;
+  /** When set, the chevron turns toward up while this is true. */
+  chevronOpen?: boolean;
 }) {
+  const chevronTurned = chevronOpen ?? expanded;
+  const chevronStyle = useAnimatedStyle(() => {
+    const turn = chevronProgress ? chevronProgress.value : 1;
+    return {
+      transform: [{ rotate: `${chevronTurned ? turn * 180 : 0}deg` }],
+    };
+  }, [chevronProgress, chevronTurned]);
+
   return (
     <Pressable
       accessibilityRole="button"
@@ -82,9 +97,9 @@ export function TopMenuButton({
             </Text>
           </View>
         </View>
-        <View style={styles.chevronSlot}>
-          <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={14} color={palette.chevronColor} />
-        </View>
+        <Animated.View style={[styles.chevronSlot, chevronStyle]}>
+          <Feather name="chevron-down" size={14} color={palette.chevronColor} />
+        </Animated.View>
       </View>
     </Pressable>
   );

@@ -34,7 +34,7 @@ import { formatIsoDate } from '@/data/dateFormat';
 import { getDefaultHalfLengthMinutes } from '@/data/gameday';
 import { getFieldKitOptions } from '@/data/kit';
 import type { FootFitPreference, FootFitRole, FootFitPreferences, FieldSide } from '@/data/footFitPreferences';
-import { TopMenuButton, TopMenuRow } from '@/components/TopMenuRow';
+import { PortraitMenuArea } from '@/components/PortraitMenuRow';
 import { SCREEN_STACK_GAP } from '@/components/ScreenHeader';
 import { ExpandedMenuContent } from '@/components/ExpandedMenuContent';
 import { InsetDivider } from '@/components/InsetDivider';
@@ -487,28 +487,18 @@ export function TeamManager({
             testID="teams-detail-menus"
             panelTestID="teams-control-options"
           />
-        ) : (
-          <TopMenuRow testID="teams-detail-menus">
-            {([
-              { id: 'club', label: 'Club', icon: APP_ICON_REGISTRY.teamPage.clubAndSeason },
-              { id: 'team', label: 'Team', icon: APP_ICON_REGISTRY.teamPage.identity },
-              { id: 'season', label: 'Season', icon: APP_ICON_REGISTRY.teamPage.season },
-            ] as const).map((menu) => {
-              const expanded = openEntityMenu === menu.id;
-              return (
-                <TopMenuButton
-                  key={menu.id}
-                  label={menu.label}
-                  icon={menu.icon}
-                  expanded={expanded}
-                  palette={submenuTogglePalette(colors, expanded)}
-                  onPress={() => toggleEntityMenu(menu.id)}
-                  testID={`teams-menu-${menu.id}`}
-                />
-              );
-            })}
-          </TopMenuRow>
-        )}
+        ) : null}
+        <PortraitMenuArea
+          wide={wideTeamLayout}
+          items={[
+            { id: 'club', label: 'Club', icon: APP_ICON_REGISTRY.teamPage.clubAndSeason, testID: 'teams-menu-club' },
+            { id: 'team', label: 'Team', icon: APP_ICON_REGISTRY.teamPage.identity, testID: 'teams-menu-team' },
+            { id: 'season', label: 'Season', icon: APP_ICON_REGISTRY.teamPage.season, testID: 'teams-menu-season' },
+          ]}
+          activeId={openEntityMenu}
+          onSelect={(id) => id ? toggleEntityMenu(id as 'club' | 'team' | 'season') : setOpenEntityMenu(null)}
+          testID="teams-detail-menus"
+        >
         {openEntityMenu ? (
         <View style={styles.selectedDetails} testID="team-selected-details">
           {openEntityMenu === 'club' ? (
@@ -687,17 +677,7 @@ export function TeamManager({
           ) : null}
         </View>
         ) : null}
-        </>
-      ) : (
-        <EmptyStateCard
-          icon={APP_ICON_REGISTRY.teamPage.identity}
-          title="No team selected"
-          message="Add or select a team above to see its club, team, and season details."
-          variant="embedded"
-          testID="team-overview-empty"
-        />
-      )}
-      {activeRoster && openEntityMenu === 'team' ? (
+        {activeRoster && openEntityMenu === 'team' ? (
         <View style={styles.teamMenuContent} testID="team-settings-container">
           <View
             style={styles.teamDetailDisclosure}
@@ -1000,7 +980,18 @@ export function TeamManager({
           </View>
         </View>
         </View>
-      ) : null}
+        ) : null}
+        </PortraitMenuArea>
+        </>
+      ) : (
+        <EmptyStateCard
+          icon={APP_ICON_REGISTRY.teamPage.identity}
+          title="No team selected"
+          message="Add or select a team above to see its club, team, and season details."
+          variant="embedded"
+          testID="team-overview-empty"
+        />
+      )}
       </ProgressiveControlPane>
       <View
         style={[styles.summaryPanel, wideTeamLayout && styles.summaryPanelWide]}

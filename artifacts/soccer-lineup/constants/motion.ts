@@ -3,3 +3,9 @@
  * side swaps all read this number, so nothing moves out of step.
  */
 export const MOTION_DURATION = 300;
+
+/** Time for a menu to open its options, in wide and portrait layouts. */
+export const PANEL_OPEN_DURATION = 300;
+
+/** Time for a menu to close or fold its options back up. */
+export const PANEL_CLOSE_DURATION = 200;

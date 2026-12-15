@@ -27,7 +27,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PlayerEditor } from '@/components/PlayerEditor';
 import { RosterPlayerDetails } from '@/components/RosterPlayerDetails';
 import { SCREEN_STACK_GAP, ScreenContextRow, ScreenHeader, ScreenHeaderActionButton, ScreenHeaderContextGroup, screenHeaderTopPadding } from '@/components/ScreenHeader';
-import { TopMenuButton, TopMenuRow } from '@/components/TopMenuRow';
+import { PortraitMenuRow } from '@/components/PortraitMenuRow';
 import { ProgressiveControlPane } from '@/components/ProgressiveControlPane';
 import { ProgressiveMenuRail } from '@/components/ProgressiveMenuRail';
 import { MOTION_DURATION } from '@/constants/motion';
@@ -37,7 +37,7 @@ import { RosterDisplayControls } from '@/components/RosterDisplayControls';
 import { RosterDisclosureHeader } from '@/components/RosterDisclosureHeader';
 import { ExpandedMenuContent } from '@/components/ExpandedMenuContent';
 import { InsetDivider } from '@/components/InsetDivider';
-import { submenuChoicePalette, submenuTogglePalette } from '@/components/submenuChoicePalette';
+import { submenuChoicePalette } from '@/components/submenuChoicePalette';
 import { contentCardPalette } from '@/components/surfacePalette';
 import { CalendarShortcut } from '@/components/SettingsShortcut';
 import { useColors } from '@/hooks/useColors';
@@ -459,40 +459,6 @@ export default function RosterScreen() {
     );
   };
 
-  const renderRosterToolButtons = () => (
-    <TopMenuRow testID="roster-controls">
-      {([
-        { id: 'search', label: 'Search', icon: APP_ICON_REGISTRY.rosterPage.search },
-        { id: 'sort', label: 'Sort', icon: APP_ICON_REGISTRY.rosterPage.sort },
-        { id: 'display', label: 'Display', icon: APP_ICON_REGISTRY.rosterPage.display },
-      ] as const).map((tool) => {
-        const expanded = activeTool === tool.id;
-        const palette = submenuTogglePalette(colors, expanded);
-        const summary = tool.id === 'sort'
-          ? `, ${sortSummary}`
-          : tool.id === 'search' && search
-            ? `, ${search} active`
-            : '';
-        return (
-          <TopMenuButton
-            key={tool.id}
-            label={tool.label}
-            icon={tool.icon}
-            expanded={expanded}
-            palette={palette}
-            accessibilityLabel={`${tool.label}${summary}`}
-            titleGroupTestID={`roster-${tool.id}-toggle-title-group`}
-            onPress={() => {
-              setActiveTool((current) => current === tool.id ? null : tool.id);
-              if (tool.id === 'sort') setOpenSortSections(new Set());
-            }}
-            testID={`roster-${tool.id}-toggle`}
-          />
-        );
-      })}
-    </TopMenuRow>
-  );
-
   const renderActiveRosterTool = () => (
     <>
       {activeTool === 'search' ? (
@@ -710,8 +676,42 @@ export default function RosterScreen() {
           />
         </ScreenHeaderContextGroup>
 
-        {!wideWorkspace ? renderRosterToolButtons() : null}
-        {!wideWorkspace ? renderActiveRosterTool() : null}
+        {!wideWorkspace ? (
+          <PortraitMenuRow
+            items={[
+              {
+                id: 'search',
+                label: 'Search',
+                icon: APP_ICON_REGISTRY.rosterPage.search,
+                testID: 'roster-search-toggle',
+                accessibilityLabel: `Search${search ? `, ${search} active` : ''}`,
+                titleGroupTestID: 'roster-search-toggle-title-group',
+              },
+              {
+                id: 'sort',
+                label: 'Sort',
+                icon: APP_ICON_REGISTRY.rosterPage.sort,
+                testID: 'roster-sort-toggle',
+                accessibilityLabel: `Sort, ${sortSummary}`,
+                titleGroupTestID: 'roster-sort-toggle-title-group',
+              },
+              {
+                id: 'display',
+                label: 'Display',
+                icon: APP_ICON_REGISTRY.rosterPage.display,
+                testID: 'roster-display-toggle',
+                titleGroupTestID: 'roster-display-toggle-title-group',
+              },
+            ]}
+            activeId={activeTool}
+            onSelect={(id) => {
+              setActiveTool(id as typeof activeTool);
+              if (id === 'sort' || (!id && activeTool === 'sort')) setOpenSortSections(new Set());
+            }}
+            panel={activeTool ? renderActiveRosterTool() : null}
+            testID="roster-controls"
+          />
+        ) : null}
 
         {transferNotice ? (
           <View

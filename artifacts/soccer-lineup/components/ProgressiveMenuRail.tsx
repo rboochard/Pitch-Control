@@ -13,7 +13,7 @@ import { AppPressable as Pressable, AppText as Text } from '@/components/AppCont
 import { MenuPanelInsetContext } from '@/components/ExpandedMenuContent';
 import { useColors } from '@/hooks/useColors';
 import { TEXT_ROLE_SIZE, TEXT_WEIGHT } from '@/constants/typography';
-import { MOTION_DURATION } from '@/constants/motion';
+import { MOTION_DURATION, PANEL_CLOSE_DURATION, PANEL_OPEN_DURATION } from '@/constants/motion';
 
 const BUTTON_SIZE = 44;
 const BUTTON_GAP = 6;
@@ -26,8 +26,6 @@ const PANEL_INSET = 12;
 // of the bar only after that move is nearly done, with their own time and
 // curve, so the two moves read as two clear steps.
 const PANEL_OPEN_DELAY = MOTION_DURATION * 0.85;
-const PANEL_OPEN_DURATION = 300;
-const PANEL_CLOSE_DURATION = 200;
 
 export type ProgressiveMenuItem = {
   id: string;

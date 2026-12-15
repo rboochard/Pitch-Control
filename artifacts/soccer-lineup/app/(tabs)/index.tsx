@@ -48,8 +48,8 @@ import type { PhaseSettings } from '@/data/phases';
 import type { TacticalSettings } from '@/data/tactics';
 import { TeamContextSwitcher } from '@/components/TeamContextSwitcher';
 import { SCREEN_STACK_GAP, ScreenContextRow, ScreenHeader, ScreenHeaderActionButton, ScreenHeaderContextGroup, screenHeaderTopPadding } from '@/components/ScreenHeader';
-import { TOP_MENU_CONTROL_MIN_HEIGHT, TOP_MENU_CONTROL_RADIUS, TopMenuButton, TopMenuRow } from '@/components/TopMenuRow';
-import { submenuTogglePalette } from '@/components/submenuChoicePalette';
+import { TOP_MENU_CONTROL_MIN_HEIGHT, TOP_MENU_CONTROL_RADIUS } from '@/components/TopMenuRow';
+import { PortraitMenuRow } from '@/components/PortraitMenuRow';
 import { InsetDivider } from '@/components/InsetDivider';
 import { getScreenContentBottomPadding, isWideWorkspace, MAX_SCREEN_CONTENT_WIDTH } from '@/constants/responsive';
 import { MOTION_DURATION } from '@/constants/motion';
@@ -672,32 +672,20 @@ export default function LineupScreen() {
             </ProgressiveControlPane>
           ) : (
             <View style={styles.controlWorkspace} testID="lineup-control-workspace">
-              <TopMenuRow testID="lineup-menu-row">
-                {([
-                  { id: 'formation', label: 'Formation', icon: 'git-commit' },
-                  { id: 'tactics', label: 'Adjust', icon: 'sliders' },
-                  { id: 'display', label: 'Display', icon: 'eye' },
-                ] as const).map((control) => {
-                  const expanded = activeControl === control.id;
-                  const palette = submenuTogglePalette(colors, expanded);
-                  return (
-                    <TopMenuButton
-                      key={control.id}
-                      label={control.label}
-                      icon={control.icon}
-                      expanded={expanded}
-                      palette={palette}
-                      titleGroupTestID={`lineup-control-${control.id}-title-group`}
-                      onPress={() => {
-                        setFormationFitExpanded(false);
-                        setActiveControl((current) => current === control.id ? null : control.id);
-                      }}
-                      testID={`lineup-control-${control.id}`}
-                    />
-                  );
-                })}
-              </TopMenuRow>
-              {activeControl ? renderExpandedControl(activeControl) : null}
+              <PortraitMenuRow
+                items={[
+                  { id: 'formation', label: 'Formation', icon: 'git-commit', testID: 'lineup-control-formation', titleGroupTestID: 'lineup-control-formation-title-group' },
+                  { id: 'tactics', label: 'Adjust', icon: 'sliders', testID: 'lineup-control-tactics', titleGroupTestID: 'lineup-control-tactics-title-group' },
+                  { id: 'display', label: 'Display', icon: 'eye', testID: 'lineup-control-display', titleGroupTestID: 'lineup-control-display-title-group' },
+                ]}
+                activeId={activeControl}
+                onSelect={(id) => {
+                  setFormationFitExpanded(false);
+                  setActiveControl(id as typeof activeControl);
+                }}
+                panel={activeControl ? renderExpandedControl(activeControl) : null}
+                testID="lineup-menu-row"
+              />
               {lineupDraftActions}
               {lineupStorageWarning}
             </View>

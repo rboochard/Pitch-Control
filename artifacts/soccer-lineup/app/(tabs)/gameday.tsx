@@ -33,7 +33,7 @@ import { getMatchGoalkeeperAtMoment, getMatchLineupHistory } from '@/data/matchL
 import { CalendarShortcut } from '@/components/SettingsShortcut';
 import { TeamContextSwitcher } from '@/components/TeamContextSwitcher';
 import { SCREEN_STACK_GAP, ScreenContextRow, ScreenHeader, ScreenHeaderActionButton, ScreenHeaderContextGroup, screenHeaderTopPadding } from '@/components/ScreenHeader';
-import { TopMenuButton, TopMenuRow } from '@/components/TopMenuRow';
+import { PortraitMenuRow } from '@/components/PortraitMenuRow';
 import { ProgressiveMenuRail } from '@/components/ProgressiveMenuRail';
 import { ProgressiveControlPane } from '@/components/ProgressiveControlPane';
 import { ExpandedMenuContent } from '@/components/ExpandedMenuContent';
@@ -3423,42 +3423,42 @@ export default function GameDayScreen() {
             />
             ) : (
             <>
-            <TopMenuRow testID="gameday-menu-row">
-              {([
-                ['lineup', 'Lineup', 'layout'],
-                ['events', 'Events', 'activity'],
-                ['display', 'Display', 'eye'],
-              ] as const).map(([id, label, icon]) => {
-                const selected = activeMatchMenu === id;
-                const needsSetup = id === 'lineup' && lineupNeedsSetup;
-                const palette = submenuTogglePalette(colors, selected);
-                return (
-                  <TopMenuButton
-                    key={id}
-                    label={label}
-                    icon={icon}
-                    expanded={selected}
-                    selected={selected}
-                    palette={palette}
-                    accessibilityLabel={needsSetup ? 'Lineup, starting player required' : label}
-                    leadingAccessory={needsSetup ? (
-                      <Feather name="alert-circle" size={14} color={colors.primary} testID="gameday-menu-lineup-required" />
-                    ) : undefined}
-                    onPress={() => {
-                      if (selected) {
-                        setActiveMatchMenu(null);
-                        return;
-                      }
-                      setActiveMatchMenu(id);
-                    }}
-                    testID={`gameday-menu-${id}`}
-                    titleGroupTestID={`gameday-menu-${id}-title-group`}
-                  />
-                );
-              })}
-            </TopMenuRow>
-            {activeMatchMenu ? (
-            <ExpandedMenuContent insetContent testID="gameday-menu-panel">
+            <PortraitMenuRow
+              items={[
+                {
+                  id: 'lineup',
+                  label: 'Lineup',
+                  icon: 'layout',
+                  testID: 'gameday-menu-lineup',
+                  accessibilityLabel: lineupNeedsSetup ? 'Lineup, starting player required' : 'Lineup',
+                  leadingAccessory: lineupNeedsSetup ? (
+                    <Feather name="alert-circle" size={14} color={colors.primary} testID="gameday-menu-lineup-required" />
+                  ) : undefined,
+                  titleGroupTestID: 'gameday-menu-lineup-title-group',
+                  selected: activeMatchMenu === 'lineup',
+                },
+                {
+                  id: 'events',
+                  label: 'Events',
+                  icon: 'activity',
+                  testID: 'gameday-menu-events',
+                  titleGroupTestID: 'gameday-menu-events-title-group',
+                  selected: activeMatchMenu === 'events',
+                },
+                {
+                  id: 'display',
+                  label: 'Display',
+                  icon: 'eye',
+                  testID: 'gameday-menu-display',
+                  titleGroupTestID: 'gameday-menu-display-title-group',
+                  selected: activeMatchMenu === 'display',
+                },
+              ]}
+              activeId={activeMatchMenu}
+              onSelect={(id) => setActiveMatchMenu(id as typeof activeMatchMenu)}
+              testID="gameday-menu-row"
+              panel={activeMatchMenu ? (
+              <ExpandedMenuContent insetContent testID="gameday-menu-panel">
               <View style={styles.matchMenuContentInset}>
                 {activeMatchMenu === 'lineup' ? renderLineupContent() : null}
                 {activeMatchMenu === 'events' ? eventLogSection : null}
@@ -3747,6 +3747,7 @@ export default function GameDayScreen() {
               </View>
             </ExpandedMenuContent>
             ) : null}
+            />
             </>
             )}
             </ProgressiveControlPane>

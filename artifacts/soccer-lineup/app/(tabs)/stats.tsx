@@ -8,7 +8,7 @@ import { HelpQuestionMark } from '@/components/HelpTooltip';
 import { PlayerLinkModal } from '@/components/PlayerLinkModal';
 import { CalendarShortcut } from '@/components/SettingsShortcut';
 import { SCREEN_STACK_GAP, ScreenContextRow, ScreenHeader, ScreenHeaderActionButton, ScreenHeaderContextGroup, screenHeaderTopPadding } from '@/components/ScreenHeader';
-import { TopMenuButton, TopMenuRow } from '@/components/TopMenuRow';
+import { PortraitMenuArea } from '@/components/PortraitMenuRow';
 import { ExpandedMenuContent } from '@/components/ExpandedMenuContent';
 import { InsetDivider } from '@/components/InsetDivider';
 import { SubsectionHeader } from '@/components/SubsectionHeader';
@@ -2538,39 +2538,42 @@ export default function PlayerStatsScreen() {
               testID="stats-controls"
               panelTestID="stats-control-options"
             />
-          ) : (
-            <TopMenuRow testID="stats-controls">
-              {([
-                { id: 'report', label: 'Report', icon: 'file-text' },
-                { id: 'filters', label: 'Filters', icon: 'filter' },
-              ] as const).map((menu) => {
-                const expanded = expandedMenu === menu.id;
-                const disabled = menu.id === 'filters' &&
-                  filterOptions.length === 0 && !hasSummaryFilters && !usesPositionFilter;
-                const currentValue = menu.id === 'report'
-                  ? activeSubviewLabel
-                  : summaryFilterValue || 'None';
-                return (
-                  <TopMenuButton
-                    key={menu.id}
-                    label={menu.label}
-                    icon={menu.icon}
-                    expanded={expanded}
-                    palette={submenuTogglePalette(colors, expanded)}
-                    accessibilityLabel={`${menu.label}, ${currentValue}`}
-                    titleGroupTestID={`stats-menu-${menu.id}-title-group`}
-                    labelTestID={`stats-menu-label-${menu.id}`}
-                    disabled={disabled}
-                    onPress={() => {
-                      setExpandedMenu((current) => current === menu.id ? null : menu.id);
-                      setExpandedFilter(null);
-                    }}
-                    testID={`stats-menu-${menu.id}`}
-                  />
-                );
-              })}
-            </TopMenuRow>
-          )}
+          ) : null}
+          <PortraitMenuArea
+            wide={wideStatsWorkspace}
+            items={[
+              {
+                id: 'report',
+                label: 'Report',
+                icon: 'file-text',
+                testID: 'stats-menu-report',
+                accessibilityLabel: `Report, ${activeSubviewLabel}`,
+                titleGroupTestID: 'stats-menu-report-title-group',
+                labelTestID: 'stats-menu-label-report',
+              },
+              {
+                id: 'filters',
+                label: 'Filters',
+                icon: 'filter',
+                testID: 'stats-menu-filters',
+                accessibilityLabel: `Filters, ${summaryFilterValue || 'None'}`,
+                titleGroupTestID: 'stats-menu-filters-title-group',
+                labelTestID: 'stats-menu-label-filters',
+                disabled: filterOptions.length === 0 && !hasSummaryFilters && !usesPositionFilter,
+              },
+            ]}
+            activeId={expandedMenu}
+            onSelect={(id) => {
+              if (!id) {
+                setExpandedMenu(null);
+                setExpandedFilter(null);
+                return;
+              }
+              setExpandedMenu(id as StatsMenu);
+              setExpandedFilter(null);
+            }}
+            testID="stats-controls"
+          >
 
           {expandedMenu === 'report' ? (
             <ExpandedMenuContent insetContent testID="stats-report-options">
@@ -2827,7 +2830,7 @@ export default function PlayerStatsScreen() {
               ) : null}
             </View>
           ) : null}
-
+          </PortraitMenuArea>
         </ProgressiveControlPane>
         <View
           style={[styles.statsReportMain, wideStatsWorkspace && styles.statsReportMainWide]}
