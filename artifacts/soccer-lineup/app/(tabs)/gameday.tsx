@@ -256,7 +256,7 @@ const MatchClockText = React.memo(function MatchClockText({
   match: GameDayMatch | null;
   style: StyleProp<TextStyle>;
 }) {
-  const [, setTick] = useState(0);
+  const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const clockStartedAt = match?.clockStartedAt;
     if (!clockStartedAt) return;
@@ -267,7 +267,7 @@ const MatchClockText = React.memo(function MatchClockText({
       if (disposed || AppState.currentState !== 'active') return;
       timer = setTimeout(() => {
         if (disposed) return;
-        setTick((tick) => tick + 1);
+        setNow(Date.now());
         scheduleNextTick();
       }, getMatchClockTickDelayMs(clockStartedAt));
     };
@@ -275,7 +275,7 @@ const MatchClockText = React.memo(function MatchClockText({
       if (timer) clearTimeout(timer);
       timer = null;
       if (state === 'active') {
-        setTick((tick) => tick + 1);
+        setNow(Date.now());
         scheduleNextTick();
       }
     });
@@ -287,7 +287,7 @@ const MatchClockText = React.memo(function MatchClockText({
     };
   }, [match?.clockStartedAt]);
 
-  const seconds = match ? getMatchElapsedSeconds(match) : 0;
+  const seconds = match ? getMatchElapsedSeconds(match, now) : 0;
   const clock = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
   return (
     <Text style={style} testID="gameday-match-time">

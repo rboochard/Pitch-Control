@@ -231,7 +231,7 @@ export function EventChoiceMenu({
             style={[styles.reveal, revealStyle]}
             pointerEvents={expanded ? 'auto' : 'none'}
           >
-            <Animated.View style={optionsStyle}>
+            <Animated.View style={[styles.optionsLayer, optionsStyle]}>
               <View style={[styles.bodyGap, { paddingTop: optionsGap }]}>
                 <View style={styles.bodyContent} onLayout={measureBody}>
                   {shownBody}
@@ -262,6 +262,9 @@ const styles = StyleSheet.create({
   sectionSummary: { flex: 1, textAlign: 'right', fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },
   chevron: { width: 16, alignItems: 'center', justifyContent: 'center' },
   reveal: { width: '100%', overflow: 'hidden' },
+  // Keep the options at their natural height while the clip is folded, even
+  // when Android measures the zero-height parent first.
+  optionsLayer: { position: 'absolute', top: 0, left: 0, right: 0 },
   bodyGap: { width: '100%' },
   bodyContent: { width: '100%' },
   options: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
