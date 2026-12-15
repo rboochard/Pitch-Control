@@ -9,6 +9,7 @@ const appDir = path.resolve(__dirname, '..');
 const buildDir = fs.mkdtempSync(path.join(os.tmpdir(), 'pitch-control-web-'));
 const profileDir = fs.mkdtempSync(path.join(os.tmpdir(), 'pitch-control-chrome-'));
 const chromiumPath = process.env.CHROMIUM_PATH || '/repl/tools/bin/chromium';
+const liveClockOnly = process.env.PC_LIVE_CLOCK_ONLY === '1' || process.argv.includes('--live-clock');
 let server;
 let browser;
 let socket;
@@ -443,6 +444,55 @@ async function getPageText() {
   return evaluate('document.body.innerText');
 }
 
+async function getDisplayedMatchSeconds() {
+  return evaluate(`(() => {
+    const clock = [...document.querySelectorAll('[data-testid="gameday-match-time"]')].find((element) => {
+      const rect = element.getBoundingClientRect();
+      if (rect.width === 0 || rect.height === 0) return false;
+      for (let parent = element; parent; parent = parent.parentElement) {
+        const style = getComputedStyle(parent);
+        if (style.display === 'none' || style.visibility === 'hidden' || style.opacity === '0') return false;
+      }
+      return true;
+    });
+    const match = (clock?.innerText ?? '').trim().match(/^(\\d+):(\\d{2})$/);
+    return match ? Number(match[1]) * 60 + Number(match[2]) : null;
+  })()`);
+}
+
+async function waitForNumberAbove(description, readNumber, threshold, timeoutMs) {
+  const deadline = Date.now() + timeoutMs;
+  let lastValue = null;
+  while (Date.now() < deadline) {
+    lastValue = await readNumber();
+    if (lastValue !== null && lastValue > threshold) return lastValue;
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  }
+  throw new Error(`Timed out waiting for ${description}. Last result: ${JSON.stringify(lastValue)}`);
+}
+
+async function assertDisplayedMatchClockAdvances() {
+  const startedSeconds = await getDisplayedMatchSeconds();
+  assert.notEqual(startedSeconds, null, 'the running match shows its clock as minutes and seconds');
+  const advancedSeconds = await waitForNumberAbove(
+    'the displayed match clock to increase while running',
+    getDisplayedMatchSeconds,
+    startedSeconds,
+    4000,
+  );
+  assert.ok(advancedSeconds > startedSeconds,
+    `the displayed match clock increases while running (${startedSeconds}s -> ${advancedSeconds}s)`);
+  return advancedSeconds;
+}
+
+const STATS_LIVE_MINUTE_PATTERN = /In progress · 1ST HALF · ([0-9]+) min/;
+
+async function getDisplayedStatsMinute() {
+  const text = await evaluate(`document.querySelector('[data-testid="stats-match-report-layout"]')?.textContent ?? ''`);
+  const match = text.match(STATS_LIVE_MINUTE_PATTERN);
+  return match ? Number(match[1]) : null;
+}
+
 async function runBrowserTest(origin) {
   const devToolsPort = await waitForDevToolsPort();
   const deadline = Date.now() + 5000;
@@ -460,7 +510,8 @@ async function runBrowserTest(origin) {
   await cdp('Emulation.setDeviceMetricsOverride', {
     width: 400, height: 720, deviceScaleFactor: 1, mobile: true,
   });
-  if (process.env.PC_PREGAME_READINESS_ONLY === '1') {
+  if (liveClockOnly) testData.matches[0].elapsedSeconds = 50;
+  if (process.env.PC_PREGAME_READINESS_ONLY === '1' || liveClockOnly) {
     const teamId = 'warmup-browser-team';
     const rosterId = 'warmup-browser-roster';
     testData.clubs = [{ id: 'warmup-browser-club', name: 'Warmup Browser Club', abbreviation: 'WBC' }];
@@ -500,13 +551,41 @@ async function runBrowserTest(origin) {
     }];
     testData.activeTeamId = rosterId;
   }
-  await cdp('Page.addScriptToEvaluateOnNewDocument', {
+  const initialFixtureScript = await cdp('Page.addScriptToEvaluateOnNewDocument', {
     source: `localStorage.setItem('soccer-lineup.local-data.v1', ${JSON.stringify(JSON.stringify(testData))});`,
   });
   await cdp('Page.navigate', { url: `${origin}/gameday` });
 
   await waitFor('the Game Day screen', `!!document.querySelector('[data-testid="gameday-new-match"]')`);
   await waitFor('the default Events tab controls', `!!document.querySelector('[data-testid="gameday-us-shot"]')`);
+  if (liveClockOnly) {
+    await clickTestId('gameday-fix-required-lineup');
+    await waitForVisibleTestId('gameday-starting-lineup-picker', 'the lineup action opens the saved-lineup picker');
+    await clickTestId('gameday-starting-lineup-option-saved-lineup-browser-test');
+    await waitFor('the saved lineup applies before kickoff', `(() =>
+      document.querySelector('[data-testid="gameday-pregame-status"]')?.innerText.includes('Lineup applied') &&
+      !document.querySelector('[data-testid="gameday-starting-lineup-picker"]')
+    )()`);
+    await clickTestId('gameday-clock-action');
+    await waitFor('the running first half', `document.querySelector('[data-testid="gameday-clock-status"]')?.innerText.includes('LIVE')`);
+    const advancedSeconds = await assertDisplayedMatchClockAdvances();
+    console.log(`PASS: the displayed match clock increased while running (${advancedSeconds}s).`);
+    await cdp('Page.removeScriptToEvaluateOnNewDocument', { identifier: initialFixtureScript.identifier });
+    await cdp('Page.navigate', { url: `${origin}/stats?scope=match&subview=total` });
+    await waitFor('the live match Stats report', `!!document.querySelector('[data-testid="stats-match-report-layout"]')`);
+    const startedStatsMinute = await getDisplayedStatsMinute();
+    assert.notEqual(startedStatsMinute, null, 'the live match Stats report shows its current minute');
+    const advancedStatsMinute = await waitForNumberAbove(
+      'the live match Stats minute to increase while the clock runs',
+      getDisplayedStatsMinute,
+      startedStatsMinute,
+      12000,
+    );
+    assert.ok(advancedStatsMinute > startedStatsMinute,
+      `the live match Stats minute increases while the clock runs (${startedStatsMinute} min -> ${advancedStatsMinute} min)`);
+    console.log(`PASS: the live match Stats minute increased from ${startedStatsMinute} to ${advancedStatsMinute} while the clock ran.`);
+    return;
+  }
   if (process.env.PC_PREGAME_READINESS_ONLY === '1') {
     const initialReadiness = await evaluate(`(() => ({
       status: document.querySelector('[data-testid="gameday-pregame-status"]')?.innerText,
@@ -3953,6 +4032,7 @@ async function runBrowserTest(origin) {
     console.log('PASS: captain selection, three-captain limit, stale-assignment recovery, kickoff validation, and live match visibility.');
     return;
   }
+  await assertDisplayedMatchClockAdvances();
   await clickTestId('gameday-clock-action');
   await waitFor('the stop button pauses the clock immediately', `document.querySelector('[data-testid="gameday-clock-status"]')?.innerText.includes('CLOCK STOPPED')`);
   await clickTestId('gameday-clock-reason-injury');
@@ -6803,7 +6883,7 @@ async function main() {
       'about:blank',
     ], { stdio: 'ignore' });
     await runBrowserTest(origin);
-    if (!process.env.CAPTAIN_TEST_ONLY && !process.env.PC_MATCH_RAIL_ONLY) {
+    if (!process.env.CAPTAIN_TEST_ONLY && !process.env.PC_MATCH_RAIL_ONLY && !liveClockOnly) {
       console.log('PASS: browser Game Day flow, shared Player Details styles and Position Fit rankings, keeper correction persistence, player summary, team foot-fit preferences, and Settings navigation.');
     }
   } finally {

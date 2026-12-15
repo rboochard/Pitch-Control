@@ -27,6 +27,7 @@ import { getPrimaryPositionGroup, type Player } from '@/data/squad';
 import { getScoreboardSides } from '@/data/scoreboardDisplay';
 import { useColors } from '@/hooks/useColors';
 import { useCompactCardStyle } from '@/hooks/useCompactCardStyle';
+import { useMatchNow } from '@/hooks/useMatchNow';
 import { useSquadSelection } from '@/store/SquadContext';
 import { MODAL_SCRIM_COLOR } from '@/constants/colors';
 import { APP_ICON_REGISTRY } from '@/constants/iconRegistry';
@@ -650,7 +651,8 @@ export default function PlayerStatsScreen() {
     matches.find((match) => match.id === activeMatchId) ??
     matches[0] ??
     null;
-  const matchSeconds = selectedMatch ? getMatchElapsedSeconds(selectedMatch, Date.now()) : 0;
+  const matchNow = useMatchNow(selectedMatch, 'minute');
+  const matchSeconds = selectedMatch ? getMatchElapsedSeconds(selectedMatch, matchNow) : 0;
   const matchMinute = Math.floor(matchSeconds / 60);
   const matchStateLabel = selectedMatch
     ? `${selectedMatch.status === 'scheduled' ? 'Scheduled'

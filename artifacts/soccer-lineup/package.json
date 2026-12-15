@@ -17,6 +17,7 @@
     "test:local-data-migration": "node scripts/test-local-data-migration.cjs",
     "test:match-captains": "node scripts/test-match-captains.cjs",
     "test:gameday-browser": "node scripts/test-gameday-browser.cjs",
+    "test:live-clock-browser": "node scripts/test-gameday-browser.cjs --live-clock",
     "test:bundle-serving": "node scripts/test-bundle-serving.cjs",
     "test:wear-sync": "node scripts/test-wearable-sync.cjs",
     "test:performance-diagnostics": "node scripts/test-performance-diagnostics.cjs",
