@@ -80,3 +80,4 @@ build now stops when the tag and `app.json` disagree.
 | `v1.2.20` | `1bff0f9` | The bar slides out from behind its icon like a drawer and slides back behind it; 300 ms moves; the data slides down out of the bar after the bar is out, to a 12 px gap; watch unchanged |
 | `v1.2.21` | `f60367b` | Every open menu keeps 12 px of space between its items and the icon rail; no card or field touches an icon; watch unchanged |
 | `v1.2.22` | `f22251f` | Tapping another icon while a menu is open closes the old menu like a normal close, then opens the new one like a normal open; watch unchanged |
+| `v1.2.23` | `316e8a2` | Portrait menus unfold their options down from the button row, the content below moves with them, and the chevron turns at the same time; close folds up and a switch closes the old menu first; wide menus and the watch are unchanged |
