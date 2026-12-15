@@ -4205,6 +4205,8 @@ async function runBrowserTest(origin) {
     return;
   }
 
+  await waitFor('the phone Game Day menu layout returns after the viewport change',
+    `window.innerWidth <= 400 && !document.querySelector('[data-testid="gameday-menu-row-icons"]')`);
   await clickTestId('gameday-menu-lineup');
   await waitFor('the in-progress lineup panel shows direct actions', `!!document.querySelector('[data-testid="gameday-live-lineup-actions"]') &&
     !!document.querySelector('[data-testid="gameday-manage-saved-lineups"]') &&
@@ -4625,7 +4627,7 @@ async function runBrowserTest(origin) {
     'Round preview centers side labels in the visible area outside the clock circle');
   await clickTestId('wear-layout-button-size-large');
   await waitFor('Round event size is saved', `JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1'))
-    .wearableLayout.buttonStyles.us_goal.size === 'large'`);
+    .wearableLayout.buttonStyles?.us_goal?.size === 'large'`);
   const largeRoundButtonHeight = Number.parseFloat(await evaluate(
     `getComputedStyle(document.querySelector('[data-testid="wear-layout-round-action-us_goal"]')).height`,
   ));
@@ -4644,7 +4646,7 @@ async function runBrowserTest(origin) {
     'Scrollable mode exposes its button-mapping visibility setting');
   await clickTestId('wear-layout-shape-square');
   await waitFor('Scrollable event shape is saved', `JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1'))
-    .wearableLayout.buttonStyles.us_goal.shape === 'square'`);
+    .wearableLayout.buttonStyles?.us_goal?.shape === 'square'`);
   await clickTestId('wear-layout-mode-round');
   await waitFor('the one-screen layout selection to persist', `JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1'))
     .wearableLayout.screenMode === 'round'`);
