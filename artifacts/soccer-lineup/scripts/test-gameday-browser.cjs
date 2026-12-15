@@ -2088,13 +2088,9 @@ async function runBrowserTest(origin) {
         'Collapsed Formation Fit hides its recommendations',
       );
       await clickTestId('lineup-control-formation');
-      await waitFor('Lineup Formation menu closes',
-        `document.querySelector('[data-testid="lineup-control-formation"]')?.getAttribute('aria-expanded') === 'false'`);
-      assert.equal(
-        await evaluate(`!document.querySelector('[data-testid="lineup-roster-fit-formation-toggle"]')`),
-        true,
-        'Closing Lineup → Formation removes the nested Formation Fit dropdown',
-      );
+      await waitFor('Closing Lineup → Formation removes the nested Formation Fit dropdown',
+        `document.querySelector('[data-testid="lineup-control-formation"]')?.getAttribute('aria-expanded') === 'false' &&
+          !document.querySelector('[data-testid="lineup-roster-fit-formation-toggle"]')`);
       await clickTestId('lineup-control-formation');
       await waitFor('Lineup Formation reopens with Formation Fit collapsed',
         `document.querySelector('[data-testid="lineup-control-formation"]')?.getAttribute('aria-expanded') === 'true' &&
@@ -2254,15 +2250,18 @@ async function runBrowserTest(origin) {
     `(() => {
       const trigger = document.querySelector('[data-testid="lineup-control-formation"]')?.getBoundingClientRect();
       const title = document.querySelector('[data-testid="lineup-control-formation-expanded"]')?.getBoundingClientRect();
-      return !!trigger && !!title && title.left - trigger.right >= 7;
+      const pane = document.querySelector('[data-testid="lineup-control-workspace"]')?.getBoundingClientRect();
+      const options = document.querySelector('[data-testid="lineup-control-panel"]')?.getBoundingClientRect();
+      return !!trigger && !!title && !!pane && !!options && pane.width > 300 &&
+        Math.abs(title.left - trigger.right) <= 1 && options.top - title.bottom >= 11.5;
     })()`);
   const lineupRailGap = await evaluate(`(() => {
     const trigger = document.querySelector('[data-testid="lineup-control-formation"]').getBoundingClientRect();
     const title = document.querySelector('[data-testid="lineup-control-formation-expanded"]').getBoundingClientRect();
     return title.left - trigger.right;
   })()`);
-  assert.ok(Math.abs(lineupRailGap - 8) <= 1.5,
-    `the expanded Lineup menu has a clear 8px gap after its icon rail (${lineupRailGap}px)`);
+  assert.ok(Math.abs(lineupRailGap) <= 1,
+    `the expanded Lineup menu joins its icon rail with no gap (${lineupRailGap}px)`);
   const lineupTitleOptionsGap = await evaluate(`(() => {
     const title = document.querySelector('[data-testid="lineup-control-formation-expanded"]')?.getBoundingClientRect();
     const options = document.querySelector('[data-testid="lineup-control-panel"]')?.getBoundingClientRect();
@@ -2380,8 +2379,15 @@ async function runBrowserTest(origin) {
   for (const controlId of ['formation', 'tactics', 'display']) {
     await clickTestId(`lineup-control-${controlId}`);
     await waitFor(`wide Lineup ${controlId} expands its pane`,
-      `document.querySelector('[data-testid="lineup-control-${controlId}"]')?.getAttribute('aria-expanded') === 'true' &&
-        document.querySelector('[data-testid="lineup-control-workspace"]')?.getBoundingClientRect().width > 200`);
+      `(() => {
+        const button = document.querySelector('[data-testid="lineup-control-${controlId}"]');
+        const pane = document.querySelector('[data-testid="lineup-control-workspace"]')?.getBoundingClientRect();
+        const title = document.querySelector('[data-testid="lineup-control-${controlId}-expanded"]')?.getBoundingClientRect();
+        const panel = document.querySelector('[data-testid="lineup-expanded-menu"]')?.getBoundingClientRect();
+        if (button?.getAttribute('aria-expanded') !== 'true' || !pane || !title || !panel || pane.width < 319) return false;
+        const gap = panel.top - title.bottom;
+        return gap >= 11 && gap <= 18 && panel.left >= pane.left && panel.right <= pane.right + 1;
+      })()`);
     const expandedControlLayout = await evaluate(`(() => {
       const rail = document.querySelector('[data-testid="lineup-control-workspace"]').getBoundingClientRect();
       const title = document.querySelector('[data-testid="lineup-control-${controlId}-expanded"]').getBoundingClientRect();
