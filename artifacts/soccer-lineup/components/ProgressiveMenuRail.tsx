@@ -9,6 +9,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { ScrollView, StyleSheet, useWindowDimensions, View, type LayoutChangeEvent } from 'react-native';
 import { AppPressable as Pressable, AppText as Text } from '@/components/AppControls';
+import { MenuPanelInsetContext } from '@/components/ExpandedMenuContent';
 import { useColors } from '@/hooks/useColors';
 import { TEXT_ROLE_SIZE, TEXT_WEIGHT } from '@/constants/typography';
 import { MOTION_DURATION } from '@/constants/motion';
@@ -18,6 +19,8 @@ const BUTTON_GAP = 6;
 const RAIL_WIDTH = BUTTON_SIZE;
 const PANEL_RIGHT_INSET = 8;
 const OPTIONS_GAP = 12;
+// Keep every option off the icon rail, so no card or field touches an icon.
+const PANEL_INSET = 12;
 // The bar slides out from behind its icon first. The options slide down out
 // of the bar only after that move is nearly done, with their own time and
 // curve, so the two moves read as two clear steps.
@@ -306,7 +309,9 @@ export function ProgressiveMenuRail({
                       showsVerticalScrollIndicator={false}
                     >
                       <View style={styles.menuPanelMeasure} onLayout={measurePanelContent}>
-                        {shownPanel}
+                        <MenuPanelInsetContext.Provider value>
+                          {shownPanel}
+                        </MenuPanelInsetContext.Provider>
                       </View>
                     </ScrollView>
                   </View>
@@ -392,6 +397,6 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   menuPanel: { width: '100%', minWidth: 0, maxHeight: '100%' },
-  menuPanelContent: { width: '100%', minWidth: 0 },
+  menuPanelContent: { width: '100%', minWidth: 0, paddingHorizontal: PANEL_INSET },
   menuPanelMeasure: { width: '100%', minWidth: 0 },
 });
