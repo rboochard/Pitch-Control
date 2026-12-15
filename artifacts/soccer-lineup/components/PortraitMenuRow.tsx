@@ -291,7 +291,7 @@ export function PortraitMenuArea({
 const styles = StyleSheet.create({
   root: { width: '100%' },
   reveal: { width: '100%', overflow: 'hidden' },
-  options: { width: '100%' },
+  options: { position: 'absolute', top: 0, left: 0, right: 0 },
   optionsGap: { width: '100%', paddingTop: OPTIONS_GAP },
   optionsContent: { width: '100%', gap: SCREEN_STACK_GAP },
 });
