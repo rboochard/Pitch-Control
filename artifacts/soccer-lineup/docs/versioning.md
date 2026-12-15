@@ -82,3 +82,4 @@ build now stops when the tag and `app.json` disagree.
 | `v1.2.22` | `f22251f` | Tapping another icon while a menu is open closes the old menu like a normal close, then opens the new one like a normal open; watch unchanged |
 | `v1.2.23` | `316e8a2` | Portrait menus unfold their options down from the button row, the content below moves with them, and the chevron turns at the same time; close folds up and a switch closes the old menu first; wide menus and the watch are unchanged |
 | `v1.2.24` | `61aa084` | Portrait menu options keep their full height on Android, so they open, switch, and close on the phone; wide menus and the watch are unchanged |
+| `v1.2.25` | `8e9eb2e` | A portrait menu switch keeps the panel open and swaps the options in place, moving the height straight to the new menu and fading the new options in over 220 ms; wide menus and the watch are unchanged |
