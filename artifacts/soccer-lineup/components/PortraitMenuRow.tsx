@@ -13,7 +13,7 @@ import { TopMenuButton, TopMenuRow } from '@/components/TopMenuRow';
 import { submenuTogglePalette } from '@/components/submenuChoicePalette';
 import { SCREEN_STACK_GAP } from '@/components/ScreenHeader';
 import { useColors } from '@/hooks/useColors';
-import { PANEL_CLOSE_DURATION, PANEL_OPEN_DURATION } from '@/constants/motion';
+import { PANEL_CLOSE_DURATION, PANEL_OPEN_DURATION, PANEL_SWITCH_DURATION } from '@/constants/motion';
 
 // The space between the button row and the options. It grows and folds with
 // the options, so no empty gap stays behind when the menu is closed.
@@ -46,9 +46,9 @@ type PortraitMenuRowProps = {
 /**
  * The portrait menu. The buttons stay in a full-width row. The options unfold
  * down from under the row, and the page content below moves down with them.
- * A close folds the options back up into the row. A switch folds the open menu
- * up first, then unfolds the new menu down. The chevron on the button turns in
- * step with the options.
+ * A close folds the options back up into the row. A switch keeps the options
+ * open, moves the height straight to the new menu, and fades the new options
+ * in. The chevron on the button turns in step with the open and close moves.
  */
 export function PortraitMenuRow({
   items,
@@ -60,6 +60,10 @@ export function PortraitMenuRow({
   const colors = useColors();
   // 0 holds the options folded up, 1 shows them at their full height.
   const progress = useSharedValue(activeId !== null ? 1 : 0);
+  // The open panel's height and the options fade, kept apart from progress so
+  // a switch can move the height and fade the new options while staying open.
+  const revealHeight = useSharedValue(0);
+  const optionsOpacity = useSharedValue(0);
   const activeIndex = items.findIndex((item) => item.id === activeId);
   const activeItem = activeIndex >= 0 ? items[activeIndex] : null;
   // Hold the open menu's options as one frozen snapshot while they fold up.
@@ -73,121 +77,133 @@ export function PortraitMenuRow({
   // Only use a height measured for the options that are on screen now. A new
   // menu waits for its own measure before it starts to unfold.
   const contentHeight = shownId && measured?.id === shownId ? measured.height : 0;
-  const span = contentHeight > 0 ? contentHeight + OPTIONS_GAP : 0;
 
-  // A switch from one open menu to another folds the open menu first, then
-  // opens the new one, like a normal close and open one after the other.
-  const switchPhase = useRef<'idle' | 'closing' | 'opening'>('idle');
-  const switchTarget = useRef<string | null>(null);
-  const onSelectRef = useRef(onSelect);
-  onSelectRef.current = onSelect;
   const activeIdRef = useRef(activeId);
   activeIdRef.current = activeId;
-  const previousActiveIdRef = useRef(activeId);
+  const previousActiveIdRef = useRef<string | null>(null);
+  const pendingRef = useRef<'none' | 'open' | 'switch'>('none');
+  const shownMenuIdRef = useRef<string | null>(null);
 
   useLayoutEffect(() => {
     if (activeItem) {
       lastMenuRef.current = { item: activeItem, panel };
       setClosingVisible(false);
+      // Replacing the open options hides the new ones until their height is
+      // known, so they fade in while the panel moves to the new height.
+      if (
+        shownMenuIdRef.current !== null
+        && shownMenuIdRef.current !== activeItem.id
+        && activeIdRef.current !== null
+      ) {
+        optionsOpacity.value = 0;
+      }
+      shownMenuIdRef.current = activeItem.id;
       return;
     }
     if (lastMenuRef.current) setClosingVisible(true);
-  }, [activeItem, panel]);
+  }, [activeItem, panel, optionsOpacity]);
 
   const clearClosing = () => {
     // A new menu may open before an old close move reports its end.
     if (activeIdRef.current !== null) return;
-    if (switchPhase.current !== 'idle') return;
     lastMenuRef.current = null;
     setClosingVisible(false);
   };
 
-  // Stop a pending switch if the row unmounts while a menu is folding up.
-  useEffect(() => () => {
-    switchPhase.current = 'idle';
-    switchTarget.current = null;
-  }, []);
-
   useEffect(() => {
     const previous = previousActiveIdRef.current;
-    previousActiveIdRef.current = activeId;
 
-    if (switchPhase.current === 'closing') {
-      // The tap handler folds the open menu and opens the new one at the end.
-      return;
+    if (activeId !== previous) {
+      previousActiveIdRef.current = activeId;
+      if (activeId === null) {
+        pendingRef.current = 'none';
+        if (previous === null) return;
+        progress.value = withTiming(0, {
+          duration: PANEL_CLOSE_DURATION,
+          easing: Easing.inOut(Easing.cubic),
+        }, (finished) => {
+          'worklet';
+          if (finished) runOnJS(clearClosing)();
+        });
+        revealHeight.value = withTiming(0, {
+          duration: PANEL_CLOSE_DURATION,
+          easing: Easing.inOut(Easing.cubic),
+        });
+        optionsOpacity.value = withTiming(0, {
+          duration: PANEL_CLOSE_DURATION,
+          easing: Easing.inOut(Easing.cubic),
+        });
+        return;
+      }
+      pendingRef.current = previous === null ? 'open' : 'switch';
+      optionsOpacity.value = 0;
     }
 
-    if (activeId === null) {
-      if (previous === null) return;
-      progress.value = withTiming(0, {
-        duration: PANEL_CLOSE_DURATION,
-        easing: Easing.inOut(Easing.cubic),
-      }, (finished) => {
-        'worklet';
-        if (finished) runOnJS(clearClosing)();
-      });
-      return;
-    }
+    if (activeId === null) return;
 
-    const switchingIn = switchPhase.current === 'opening';
-    if (switchingIn) {
-      switchPhase.current = 'idle';
-      switchTarget.current = null;
-    }
-
-    if (switchingIn || previous === null) {
-      // Start folded, so the options unfold down from the row.
-      progress.value = 0;
-    } else if (previous !== activeId) {
-      // An outside change between two open menus swaps the content in place.
-      progress.value = 1;
+    if (pendingRef.current === 'none') {
+      // Same menu still open: if its options change height, follow them.
+      if (contentHeight > 0) {
+        const nextHeight = contentHeight + OPTIONS_GAP;
+        if (
+          progress.value > 0
+          && Math.abs(revealHeight.value - nextHeight) >= 1
+        ) {
+          revealHeight.value = withTiming(nextHeight, {
+            duration: PANEL_SWITCH_DURATION,
+            easing: Easing.inOut(Easing.cubic),
+          });
+        }
+      }
       return;
     }
 
     if (contentHeight <= 0) return;
-    progress.value = withTiming(1, {
-      duration: PANEL_OPEN_DURATION,
-      easing: Easing.out(Easing.cubic),
-    });
-  }, [activeId, contentHeight, progress]);
+    const nextHeight = contentHeight + OPTIONS_GAP;
+    const pending = pendingRef.current;
+    pendingRef.current = 'none';
 
-  const openSwitchTarget = () => {
-    if (switchPhase.current !== 'closing') return;
-    const target = switchTarget.current;
-    switchTarget.current = null;
-    if (!target) {
-      switchPhase.current = 'idle';
+    if (pending === 'open') {
       progress.value = withTiming(1, {
+        duration: PANEL_OPEN_DURATION,
+        easing: Easing.out(Easing.cubic),
+      });
+      revealHeight.value = withTiming(nextHeight, {
+        duration: PANEL_OPEN_DURATION,
+        easing: Easing.out(Easing.cubic),
+      });
+      optionsOpacity.value = withTiming(1, {
         duration: PANEL_OPEN_DURATION,
         easing: Easing.out(Easing.cubic),
       });
       return;
     }
-    switchPhase.current = 'opening';
-    onSelectRef.current(target);
-  };
+
+    // Switch in place: the panel stays open and its chevron stays up. The
+    // height moves straight to the new menu and the new options fade in.
+    if (progress.value < 1) {
+      progress.value = withTiming(1, {
+        duration: PANEL_SWITCH_DURATION,
+        easing: Easing.out(Easing.cubic),
+      });
+    }
+    revealHeight.value = withTiming(nextHeight, {
+      duration: PANEL_SWITCH_DURATION,
+      easing: Easing.inOut(Easing.cubic),
+    });
+    optionsOpacity.value = withTiming(1, {
+      duration: PANEL_SWITCH_DURATION,
+      easing: Easing.out(Easing.cubic),
+    });
+  }, [activeId, contentHeight, optionsOpacity, progress, revealHeight]);
 
   const handleItemPress = (item: PortraitMenuItem) => {
     if (item.disabled) return;
-    if (switchPhase.current !== 'idle') return;
     if (activeId === item.id) {
       onSelect(null);
       return;
     }
-    if (activeId === null) {
-      onSelect(item.id);
-      return;
-    }
-    // Another menu is open. Fold it up the same way, then open this one.
-    switchPhase.current = 'closing';
-    switchTarget.current = item.id;
-    progress.value = withTiming(0, {
-      duration: PANEL_CLOSE_DURATION,
-      easing: Easing.inOut(Easing.cubic),
-    }, (finished) => {
-      'worklet';
-      if (finished) runOnJS(openSwitchTarget)();
-    });
+    onSelect(item.id);
   };
 
   const measureOptions = (event: LayoutChangeEvent) => {
@@ -201,10 +217,10 @@ export function PortraitMenuRow({
   };
 
   const revealStyle = useAnimatedStyle(() => ({
-    height: progress.value * span,
-  }), [span]);
+    height: revealHeight.value,
+  }));
   const optionsStyle = useAnimatedStyle(() => ({
-    opacity: progress.value,
+    opacity: optionsOpacity.value,
   }));
 
   return (
