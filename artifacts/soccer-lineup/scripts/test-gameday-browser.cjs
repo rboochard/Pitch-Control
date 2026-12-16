@@ -5061,7 +5061,7 @@ async function runBrowserTest(origin) {
   await waitFor('team warmup defaults open for editing', `!!document.querySelector('[data-testid="team-warmup-editor"]')`);
   assert.deepEqual(await evaluate(`['calisthenics', 'stretches', 'warmupDrills'].map((category) =>
     document.querySelector('[data-testid="team-warmup-' + category + '"]')?.value)`),
-  ['Jogging\\nHigh knees', 'Dynamic leg swings', 'Passing gates'],
+  ['Jogging\nHigh knees', 'Dynamic leg swings', 'Passing gates'],
   'team settings load the saved warmup categories');
   if (process.env.PC_TEAMS_TOP_MENU_SCREENSHOT) {
     const image = await cdp('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true });
