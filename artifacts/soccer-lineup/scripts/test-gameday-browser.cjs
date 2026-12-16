@@ -5955,14 +5955,16 @@ async function runBrowserTest(origin) {
   await clickTestId('team-context-season');
   await waitFor('the Season breadcrumb opens directly to season choices',
     `!!document.querySelector('[data-testid="team-context-option-stats-roster"]') &&
-    !document.querySelector('[data-testid="team-context-step-club"]')`);
+    !document.querySelector('[data-testid^="team-context-club-option-"]') &&
+    !document.querySelector('[data-testid^="team-context-team-option-"]')`);
   await clickTestId('team-context-option-stats-roster');
   await waitFor('choosing the current season closes its picker',
     `!document.querySelector('[data-testid="manage-teams"]')`);
   await clickTestId('team-context-team');
   await waitFor('the Team breadcrumb opens directly to team choices',
     `!!document.querySelector('[data-testid="team-context-team-option-stats-team"]') &&
-    !document.querySelector('[data-testid="team-context-step-club"]')`);
+    !document.querySelector('[data-testid^="team-context-club-option-"]') &&
+    !document.querySelector('[data-testid^="team-context-option-"]')`);
   await clickTestId('team-context-team-option-stats-team');
   await waitFor('choosing the current team opens its season choices',
     `!!document.querySelector('[data-testid="team-context-option-stats-roster"]')`);
@@ -6004,6 +6006,7 @@ async function runBrowserTest(origin) {
     const data = JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1'));
     const roster = data.savedTeams.find((item) => item.id === data.activeTeamId);
     const team = data.teams.find((item) => item.id === roster.teamId);
+    const club = data.clubs.find((item) => item.id === team.clubId);
     const completed = roster.matches.filter((item) => item.status === 'ended');
     const scores = completed.map((item) => ({
       team: item.goals.length,
@@ -6030,7 +6033,7 @@ async function runBrowserTest(origin) {
     return {
       teamName: document.querySelector('[data-testid="team-overview-team"]').innerText,
       rosterCount: Number(document.querySelector('[data-testid="team-overview-roster-count"]').innerText),
-      matchCount: Number(document.querySelector('[data-testid="team-overview-match-count"]').innerText),
+      matchCount: Number.parseInt(document.querySelector('[data-testid="team-overview-match-count"]').innerText, 10),
       record: document.querySelector('[data-testid="team-overview-record-value"]').innerText,
       groupCounts: Object.fromEntries(Object.keys(expectedGroups).map((group) => [
         group,
@@ -6040,6 +6043,7 @@ async function runBrowserTest(origin) {
         .map((node) => node.innerText.trim()).sort(),
       expected: {
         teamName: team.name,
+        clubName: club?.name ?? '',
         rosterCount: roster.players.length,
         matchCount: roster.matches.length,
         record: record.wins + '–' + record.losses + '–' + record.ties,
