@@ -6650,8 +6650,8 @@ async function runBrowserTest(origin) {
       homeVenue: getComputedStyle(homeVenue).backgroundColor,
       homeVenueToggle: getComputedStyle(homeVenueToggle).backgroundColor,
       homeVenueCard: getComputedStyle(homeVenueCard).backgroundColor,
-      kitToggleRadius: getComputedStyle(kitToggle).borderRadius,
-      homeVenueToggleRadius: getComputedStyle(homeVenueToggle).borderRadius,
+      kitToggleRadius: parseFloat(getComputedStyle(kitToggle).borderRadius),
+      homeVenueToggleRadius: parseFloat(getComputedStyle(homeVenueToggle).borderRadius),
       kitToggleHeight: kitToggle.getBoundingClientRect().height,
       homeVenueToggleHeight: homeVenueToggle.getBoundingClientRect().height,
       groupSurfaces: settingGroups.map((id) => {

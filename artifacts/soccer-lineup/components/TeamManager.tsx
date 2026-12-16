@@ -930,6 +930,7 @@ export function TeamManager({
                                       accessibilityRole="button"
                                       accessibilityLabel={`${group.label}, ${side.label}: ${option.accessibilityLabel}`}
                                       accessibilityState={{ selected }}
+                                      aria-pressed={selected}
                                       onPress={() => {
                                         const currentPreferences: FootFitPreferences = activeSquad.footFitPreferences ?? {
                                           backs: { left: 'neutral', right: 'neutral' },
