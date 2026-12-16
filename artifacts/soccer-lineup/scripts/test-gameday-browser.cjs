@@ -6920,9 +6920,14 @@ async function cleanup() {
     await new Promise((resolve) => browser.once('exit', resolve));
   }
   if (server) await new Promise((resolve) => server.close(resolve));
-  // Chrome can keep writing to its profile for a short time after it exits.
+  // Chrome can keep writing to its profile after it exits. A leftover temp
+  // folder is harmless, so do not fail a passing test on cleanup.
   for (const dir of [buildDir, profileDir]) {
-    fs.rmSync(dir, { recursive: true, force: true, maxRetries: 20, retryDelay: 250 });
+    try {
+      fs.rmSync(dir, { recursive: true, force: true, maxRetries: 20, retryDelay: 250 });
+    } catch {
+      // The system cleans its temp folder later.
+    }
   }
 }
 
