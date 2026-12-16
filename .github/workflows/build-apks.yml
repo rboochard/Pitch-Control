@@ -27,7 +27,82 @@ permissions:
   contents: write
 
 jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v4
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 12.26.0
+
+      - name: Set up Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'pnpm'
+          cache-dependency-path: pnpm-lock.yaml
+
+      - name: Install packages
+        run: pnpm install --frozen-lockfile --ignore-scripts
+
+      - name: Run typecheck
+        run: pnpm run typecheck
+
+      - name: Run unit tests
+        working-directory: artifacts/soccer-lineup
+        run: |
+          pnpm run test:practices
+          pnpm run test:lineups
+          pnpm run test:local-data-migration
+          pnpm run test:match-captains
+          pnpm run test:bundle-serving
+          pnpm run test:wear-sync
+          pnpm run test:performance-diagnostics
+          pnpm run test:theme-contrast
+
+      - name: Find the browser for the browser tests
+        run: |
+          if [ -z "${CHROMIUM_PATH:-}" ]; then
+            CHROMIUM_PATH="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium || command -v chromium-browser || true)"
+          fi
+          if [ -z "$CHROMIUM_PATH" ]; then
+            for candidate in /usr/bin/google-chrome /usr/bin/google-chrome-stable /opt/google/chrome/google-chrome; do
+              if [ -x "$candidate" ]; then
+                CHROMIUM_PATH="$candidate"
+                break
+              fi
+            done
+          fi
+          if [ -z "$CHROMIUM_PATH" ]; then
+            echo "No Chrome browser found for the browser tests."
+            exit 1
+          fi
+          echo "CHROMIUM_PATH=$CHROMIUM_PATH" >> "$GITHUB_ENV"
+          echo "Browser: $CHROMIUM_PATH"
+
+      - name: Run practices browser tests
+        working-directory: artifacts/soccer-lineup
+        run: pnpm run test:practices-browser
+
+      - name: Run demo replacement browser tests
+        working-directory: artifacts/soccer-lineup
+        run: pnpm run test:demo-replacement-browser
+
+      - name: Run Game Day browser tests
+        working-directory: artifacts/soccer-lineup
+        run: pnpm run test:gameday-browser
+
+      - name: Run live clock browser tests
+        working-directory: artifacts/soccer-lineup
+        run: pnpm run test:live-clock-browser
+
   build:
+    needs: test
     runs-on: ubuntu-latest
     timeout-minutes: 90
 
