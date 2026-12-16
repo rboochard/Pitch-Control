@@ -4975,16 +4975,6 @@ async function runBrowserTest(origin) {
   ]) {
     const menu = menuId.replace('teams-menu-', '');
     await setTeamMenuOpen(menu, true);
-    if (menu !== 'club') {
-      await waitFor('submenu content fades during a menu switch',
-        `parseFloat(getComputedStyle(
-          document.querySelector('[data-testid="teams-detail-menus-expanded-content"]')
-        ).opacity) < 0.95`);
-      await waitFor('submenu switch animation finishes',
-        `parseFloat(getComputedStyle(
-          document.querySelector('[data-testid="teams-detail-menus-expanded-content"]')
-        ).opacity) > 0.98`);
-    }
     await waitFor(`${detailId} opens from its top menu`,
       `!!document.querySelector('[data-testid="${detailId}"]')`);
     await waitFor(`${detailId} settles beside the selected menu`,
@@ -5027,6 +5017,9 @@ async function runBrowserTest(origin) {
       !document.querySelector('[data-testid="' + id + '"]'))`), true,
       `${detailId} is shown without the other entity cards`);
     await setTeamMenuOpen(menu, false);
+    await waitFor(`${menu} panel collapses before the next Team menu`,
+      `document.querySelector('[data-testid="teams-control-rail"]')?.getBoundingClientRect().width <= 48 &&
+        !document.querySelector('[data-testid="teams-detail-menus-expanded-content"]')`);
   }
   await setTeamMenuOpen('club', true);
   await setTeamMenuOpen('season', true);
