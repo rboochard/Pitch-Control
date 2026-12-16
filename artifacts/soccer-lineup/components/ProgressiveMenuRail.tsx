@@ -70,6 +70,7 @@ export function ProgressiveMenuRail({
   const [panelTopInWindow, setPanelTopInWindow] = useState<number | null>(null);
   const [panelContentHeight, setPanelContentHeight] = useState(0);
   const panelViewportRef = useRef<View>(null);
+  const panelScrollRef = useRef<ScrollView>(null);
   // 0 hides the options, 1 shows them at their full height.
   const panelProgress = useSharedValue(0);
   // A switch from one open menu to another closes the open menu first, then
@@ -151,6 +152,11 @@ export function ProgressiveMenuRail({
     switchPhase.current = 'idle';
     switchTarget.current = null;
   }, []);
+
+  // Each menu starts at its top, not at the scroll position of the last one.
+  useEffect(() => {
+    panelScrollRef.current?.scrollTo({ y: 0, animated: false });
+  }, [activeId]);
 
   useEffect(() => {
     if (switchPhase.current === 'opening' && activeId === switchTarget.current) {
@@ -372,6 +378,7 @@ export function ProgressiveMenuRail({
                     testID={panelTestID}
                   >
                     <ScrollView
+                      ref={panelScrollRef}
                       style={styles.menuPanel}
                       contentContainerStyle={styles.menuPanelContent}
                       nestedScrollEnabled
