@@ -1373,8 +1373,10 @@ async function cleanup() {
     await new Promise((resolve) => browser.once('exit', resolve));
   }
   if (server) await new Promise((resolve) => server.close(resolve));
-  fs.rmSync(buildDir, { recursive: true, force: true });
-  fs.rmSync(profileDir, { recursive: true, force: true });
+  // Chrome can keep writing to its profile for a short time after it exits.
+  for (const dir of [buildDir, profileDir]) {
+    fs.rmSync(dir, { recursive: true, force: true, maxRetries: 20, retryDelay: 250 });
+  }
 }
 
 async function main() {
