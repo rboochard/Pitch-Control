@@ -5232,8 +5232,8 @@ async function runBrowserTest(origin) {
   `Stats Filters stays beside the buttons under its selected menu (${JSON.stringify(statsFilterSectionWidth)})`);
   assert.equal(statsFilterSectionWidth.background, 'rgba(0, 0, 0, 0)',
     'Stats Filters uses the page background instead of a nested panel fill');
-  assert.deepEqual(statsFilterSectionWidth.inset, ['12px', '12px'],
-    'Stats Filters content uses the shared compact inner inset');
+  assert.deepEqual(statsFilterSectionWidth.inset, ['0px', '0px'],
+    'Stats Filters content uses the shared menu panel inset without a second inner inset');
   const statsFilterDividerMetrics = await evaluate(`Array.from(
     document.querySelectorAll('[data-testid^="stats-filter-divider-"]')
   ).map((divider) => ({
