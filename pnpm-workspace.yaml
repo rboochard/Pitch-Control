@@ -25,6 +25,10 @@
 #     - typescript
 #
 # ============================================================================
+# Windows builds need a flat node_modules: the CMake object paths inside the
+# .pnpm folder pass the 250-character limit. build-android-apk.cmd sets this too.
+nodeLinker: hoisted
+
 minimumReleaseAge: 1440
 
 minimumReleaseAgeExclude:
