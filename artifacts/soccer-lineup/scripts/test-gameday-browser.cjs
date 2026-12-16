@@ -5573,9 +5573,10 @@ async function runBrowserTest(origin) {
     return;
   }
   await clickTestId('stats-report-card');
+  await clickTestId('stats-menu-filters');
   await waitFor('Club Player Card with same-name players on separate teams',
-    `!!document.querySelector('[data-testid="stats-context-player"]')`);
-  await clickTestId('stats-context-player');
+    `!!document.querySelector('[data-testid="stats-player-primary-picker"]')`);
+  await clickTestId('stats-player-primary-picker');
   await waitFor('Club Player Card choices show both same-name players',
     `!!document.querySelector('[data-testid="stats-player-option-reserve-starter"]')`);
   assert.deepEqual(
@@ -5605,6 +5606,9 @@ async function runBrowserTest(origin) {
     clubRosterPlayersBeforeComparison,
     'choosing a second player for comparison does not add players to any roster',
   );
+  await clickTestId('stats-menu-report');
+  await waitFor('Report choices for restoring Player Summary',
+    `!!document.querySelector('[data-testid="stats-report-summary"]')`);
   await clickTestId('stats-report-summary');
   await waitFor('Club Player Summary restored before Team comparison',
     `!!document.querySelector('[data-testid="player-summary-table"]')`);
@@ -5613,7 +5617,10 @@ async function runBrowserTest(origin) {
   const teamAcrossSeasonsSummary = await evaluate(`document.querySelector('[data-testid="player-summary-table"]').innerText`);
   await clickTestId('stats-report-card');
   await waitFor('the landscape comparison test Player Card', `!!document.querySelector('[data-testid="player-card-view"]')`);
-  await clickTestId('stats-context-player');
+  await clickTestId('stats-menu-filters');
+  await waitFor('the landscape Player Card player pickers',
+    `!!document.querySelector('[data-testid="stats-player-primary-picker"]')`);
+  await clickTestId('stats-player-primary-picker');
   await waitFor('Player Card player choices for comparison', `!!document.querySelector('[data-testid="stats-player-option-starter"]')`);
   await clickTestId('stats-player-option-starter');
   await cdp('Emulation.setDeviceMetricsOverride', {
@@ -5652,6 +5659,7 @@ async function runBrowserTest(origin) {
     `!document.querySelector('[data-testid="stats-player-compare-controls"]')`);
   assert.equal(await evaluate(`!!document.querySelector('[data-testid="stats-player-card-comparison"]')`), false,
     'portrait Player Performance keeps the existing single-player card');
+  await clickTestId('stats-menu-report');
   await waitFor('Report choices remain available after player selection',
     `!!document.querySelector('[data-testid="stats-report-summary"]')`);
   await clickTestId('stats-report-summary');
@@ -5672,10 +5680,11 @@ async function runBrowserTest(origin) {
     'season',
     'selecting Season deselects Club and Team',
   );
-  assert.ok(await evaluate(`(() => {
-    const context = document.querySelector('[data-testid="stats-report-context"]').innerText;
-    return context === 'BTC · Browser Test Team · Browser Test Season';
-  })()`), 'the Season scope adds the selected season after the club and team');
+  assert.equal(
+    await evaluate(`document.querySelector('[data-testid="stats-report-context"]').innerText`),
+    'BTC · Browser Test Team · Fall 2026',
+    'the Season scope adds the selected season after the club and team',
+  );
   const selectedSeasonSummary = await evaluate(`document.querySelector('[data-testid="player-summary-table"]').innerText`);
   assert.notEqual(selectedSeasonSummary, teamAcrossSeasonsSummary,
     'Season scope excludes stats from the team’s other seasons');
@@ -5703,7 +5712,7 @@ async function runBrowserTest(origin) {
     const context = document.querySelector('[data-testid="stats-report-scope"]');
     const content = document.querySelector('[data-testid="stats-report-options-inset"]');
     const divider = panel?.lastElementChild;
-    return !!panel && !!context && context.parentElement === content && !!divider &&
+    return !!panel && !!context && !!content && content.contains(context) && !!divider &&
       divider.getBoundingClientRect().top >= context.getBoundingClientRect().bottom;
   })()`), 'the Report divider sits below the Team/Club choices');
   assert.ok(await evaluate(`!!document.querySelector('[data-testid="player-summary-sort-goals"]')`),
@@ -5730,16 +5739,26 @@ async function runBrowserTest(origin) {
     ['Overview', 'Def.', 'Off.', 'Pass', 'GK', 'All'],
     'category choices use compact labels',
   );
-  assert.ok(await evaluate(`(() => {
+  const categoryChoiceLayout = await evaluate(`(() => {
     const choices = document.querySelector('[data-testid="player-summary-category-choices"]');
     const divider = document.querySelector('[data-testid="player-summary-category-divider"]');
     const firstChoice = choices?.querySelector('button');
-    const reportChoice = document.querySelector('[data-testid="stats-report-summary"]');
+    const reportChoice = document.querySelector('[data-testid="stats-report-scope-club"]');
     const choiceHeight = firstChoice?.getBoundingClientRect().height ?? 0;
     const reportChoiceHeight = reportChoice?.getBoundingClientRect().height ?? 0;
-    return !!choices && !!divider && divider.getBoundingClientRect().top >= choices.getBoundingClientRect().bottom &&
-      choiceHeight > 0 && Math.abs(choiceHeight - reportChoiceHeight) <= 1;
-  })()`), 'category choices use shared dropdown button sizing and end with a short divider');
+    return {
+      hasChoices: !!choices,
+      hasDivider: !!divider,
+      dividerBelowChoices: !!choices && !!divider &&
+        divider.getBoundingClientRect().top >= choices.getBoundingClientRect().bottom,
+      choiceHeight,
+      reportChoiceHeight,
+    };
+  })()`);
+  assert.ok(categoryChoiceLayout.hasChoices && categoryChoiceLayout.hasDivider &&
+    categoryChoiceLayout.dividerBelowChoices && categoryChoiceLayout.choiceHeight > 0 &&
+    Math.abs(categoryChoiceLayout.choiceHeight - categoryChoiceLayout.reportChoiceHeight) <= 1,
+  `category choices use shared dropdown button sizing and end with a short divider (${JSON.stringify(categoryChoiceLayout)})`);
   await clickTestId('player-summary-category-defensive');
   assert.equal(await evaluate(`!!document.querySelector('[data-testid="player-summary-category-choices"]')`), false,
     'choosing a category closes its dropdown');
@@ -5805,6 +5824,8 @@ async function runBrowserTest(origin) {
     'the player inclusion toggle keeps its label stable when selected',
   );
   await clickTestId('stats-menu-report');
+  await waitFor('Report choices before the Player Card report',
+    `!!document.querySelector('[data-testid="stats-report-card"]')`);
   await clickTestId('stats-report-card');
   await waitFor('the FIFA-inspired season player card', `!!document.querySelector('[data-testid="player-card-view"]')`);
   assert.equal(
@@ -5817,6 +5838,9 @@ async function runBrowserTest(origin) {
     'the player card emphasizes real season totals rather than an invented overall rating');
   assert.match(playerCardText, /Selected season totals/,
     'the Player Card hero shows coverage rather than repeating the context line above');
+  await clickTestId('stats-menu-filters');
+  await waitFor('the Player Card player selector in Filters',
+    `!!document.querySelector('[data-testid="stats-context-player"]')`);
   assert.ok(await evaluate(`!!document.querySelector('[data-testid="stats-context-player"]')`),
     'the Player Card view provides a player selector in Team scope');
   await clickTestId('stats-context-player');
@@ -5832,13 +5856,24 @@ async function runBrowserTest(origin) {
     fs.writeFileSync(process.env.PC_PLAYER_CARD_SCREENSHOT, Buffer.from(image.data, 'base64'));
   }
   await clickTestId('stats-menu-report');
+  await waitFor('Report choices before Match Stats',
+    `!!document.querySelector('[data-testid="stats-report-match"]')`);
   await clickTestId('stats-report-match');
   await waitFor('Match Stats report', `!!document.querySelector('[data-testid="stats-match-comparison"]')`);
+  await clickTestId('stats-menu-filters');
+  await waitFor('the Match Stats match selector in Filters',
+    `!!document.querySelector('[data-testid="stats-context-match"]')`);
   assert.ok(await evaluate(`!!document.querySelector('[data-testid="stats-context-match"]')`),
     'Match Stats lets the user choose which match to review');
+  await clickTestId('stats-menu-report');
+  await waitFor('Report choices after Match Stats',
+    `!!document.querySelector('[data-testid="stats-report-card"]')`);
   await clickTestId('stats-report-card');
   await waitFor('the Player Card report after switching from Match Stats',
     `!!document.querySelector('[data-testid="player-card-view"]')`);
+  await clickTestId('stats-menu-filters');
+  await waitFor('the Player Card player selector after Match Stats',
+    `!!document.querySelector('[data-testid="stats-context-player"]')`);
   await clickTestId('stats-context-player');
   await waitFor('multi-row Stats player choices', `!!document.querySelector('[data-testid="stats-player-options-grid"]')`);
   assert.equal(
@@ -5882,7 +5917,7 @@ async function runBrowserTest(origin) {
     const connectors = document.querySelectorAll('[data-testid^="team-context-step-connector-"]');
     return club?.getAttribute('aria-label')?.includes('Browser Test Soccer Club Association') &&
       team?.getAttribute('aria-label')?.includes('Browser Test Team') &&
-      season?.getAttribute('aria-label')?.includes('Browser Test Season') &&
+      season?.getAttribute('aria-label')?.includes('Fall 2026') &&
       markers.length === 3 && connectors.length === 2;
   })()`), true,
   'the shared picker shows selected club, team, and season values with connected dot markers');
