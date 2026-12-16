@@ -57,9 +57,16 @@ let cdpId = 0;
 const pendingCommands = new Map();
 
 function buildWebApp() {
-  const result = spawnSync('pnpm', [
+  // Windows runs pnpm through a .cmd shim, which needs a shell.
+  const isWindows = process.platform === 'win32';
+  const result = spawnSync(isWindows ? 'pnpm.cmd' : 'pnpm', [
     'exec', 'expo', 'export', '--platform', 'web', '--output-dir', buildDir,
-  ], { cwd: appDir, env: { ...process.env, CI: '1' }, stdio: 'inherit' });
+  ], {
+    cwd: appDir,
+    env: { ...process.env, CI: '1' },
+    shell: isWindows,
+    stdio: 'inherit',
+  });
   if (result.error) throw result.error;
   assert.equal(result.status, 0, 'Expo web export must succeed before running practice browser tests');
 }
@@ -393,18 +400,30 @@ async function runBrowserTest(origin) {
       document.querySelector('[data-testid="practice-view-' + key + '"]').getBoundingClientRect());
     return {
       direction: getComputedStyle(row).flexDirection,
+      wrap: getComputedStyle(row).flexWrap,
       widths: buttons.map((rect) => rect.width),
+      tops: buttons.map((rect) => Math.round(rect.top)),
       expandedCount: ['sessions', 'drills', 'day', 'progress'].filter((key) =>
         document.querySelector('[data-testid="practice-view-' + key + '"]')?.getAttribute('aria-expanded') === 'true').length,
     };
   })()`);
-  assert.equal(portraitViewMenus.direction, 'row', 'portrait keeps both practice dropdowns in a row');
+  assert.equal(portraitViewMenus.direction, 'row', 'portrait keeps practice dropdowns in a row');
+  assert.equal(portraitViewMenus.wrap, 'wrap', 'portrait wraps practice dropdowns when the row is too narrow');
   assert.equal(portraitViewMenus.expandedCount, 1, 'the default Plan area starts expanded');
   assert.ok(await evaluate(`!!document.querySelector('[data-testid="practice-overview"]') &&
     !!document.querySelector('[data-testid^="practice-overview-compact-"]')`),
   'the compact overview remains visible while a view is expanded');
-  assert.ok(Math.max(...portraitViewMenus.widths) - Math.min(...portraitViewMenus.widths) <= 1,
-    `portrait dropdowns share the available width evenly (${JSON.stringify(portraitViewMenus)})`);
+  assert.ok(portraitViewMenus.widths.every((width) => width >= 112),
+    `portrait dropdowns keep their minimum readable width (${JSON.stringify(portraitViewMenus)})`);
+  const portraitViewRows = new Map();
+  portraitViewMenus.widths.forEach((width, index) => {
+    const top = portraitViewMenus.tops[index];
+    portraitViewRows.set(top, [...(portraitViewRows.get(top) || []), width]);
+  });
+  assert.equal(portraitViewRows.size, 2, `portrait dropdowns wrap onto two rows (${JSON.stringify(portraitViewMenus)})`);
+  assert.ok([...portraitViewRows.values()].every((rowWidths) =>
+    Math.max(...rowWidths) - Math.min(...rowWidths) <= 1),
+  `portrait dropdowns share the width of each row evenly (${JSON.stringify(portraitViewMenus)})`);
   const practiceViewIconLayout = await evaluate(`(() => ['sessions', 'drills', 'day', 'progress'].map((key) => {
     const icon = document.querySelector('[data-testid="practice-view-icon-' + key + '"]').getBoundingClientRect();
     const button = document.querySelector('[data-testid="practice-view-' + key + '"]').getBoundingClientRect();
@@ -768,16 +787,32 @@ async function runBrowserTest(origin) {
   await waitFor('the landscape Progress view and filters', `!!document.querySelector('[data-testid="practice-progress"]') &&
     !!document.querySelector('[data-testid="practice-history-player-toggle"]') &&
     !!document.querySelector('[data-testid="practice-history-skill-toggle"]')`);
+  await waitFor('the landscape Progress panel to settle in the left rail', `(() => {
+    const rail = document.querySelector('[data-testid="practice-view-rail"]').getBoundingClientRect();
+    const controls = document.querySelector('[data-testid="practice-view-progress-expanded"]').getBoundingClientRect();
+    const filters = document.querySelector('[data-testid="practice-progress-filters"]').getBoundingClientRect();
+    return filters.width > 0 && filters.top >= controls.bottom &&
+      filters.left >= rail.left && filters.right <= rail.right + 1;
+  })()`);
   const pageSelectorLayout = await evaluate(`(() => {
     const selector = document.querySelector('[data-testid="team-context-switcher-bar"]').getBoundingClientRect();
     const breadcrumb = document.querySelector('[data-testid="team-context-breadcrumb"]');
+    const header = document.querySelector('[data-testid="screen-header"]').getBoundingClientRect();
+    const actions = document.querySelector('[data-testid="screen-header-actions"]')?.getBoundingClientRect();
     const rail = document.querySelector('[data-testid="practice-view-rail"]').getBoundingClientRect();
     return {
       left: selector.left,
+      top: selector.top,
       width: selector.width,
       right: selector.right,
+      bottom: selector.bottom,
       contentWidth: breadcrumb.scrollWidth,
-      viewportWidth: breadcrumb.clientWidth,
+      breadcrumbViewportWidth: breadcrumb.clientWidth,
+      headerLeft: header.left,
+      headerTop: header.top,
+      headerRight: header.right,
+      headerBottom: header.bottom,
+      actionsLeft: actions?.left ?? null,
       railLeft: rail.left,
       railWidth: rail.width,
       railRight: rail.right,
@@ -785,10 +820,15 @@ async function runBrowserTest(origin) {
     };
   })()`);
   assert.ok(pageSelectorLayout.width < pageSelectorLayout.viewportWidth - 100 &&
-    pageSelectorLayout.contentWidth <= pageSelectorLayout.viewportWidth + 2 &&
-    Math.abs(pageSelectorLayout.left - pageSelectorLayout.railLeft) <= 1 &&
+    pageSelectorLayout.contentWidth <= pageSelectorLayout.breadcrumbViewportWidth + 2 &&
+    Math.abs(pageSelectorLayout.width - pageSelectorLayout.contentWidth) <= 8 &&
+    pageSelectorLayout.left >= pageSelectorLayout.headerLeft &&
+    pageSelectorLayout.right <= pageSelectorLayout.headerRight &&
+    pageSelectorLayout.top >= pageSelectorLayout.headerTop &&
+    pageSelectorLayout.bottom <= pageSelectorLayout.headerBottom &&
+    (pageSelectorLayout.actionsLeft === null || pageSelectorLayout.right <= pageSelectorLayout.actionsLeft) &&
     pageSelectorLayout.right <= pageSelectorLayout.viewportWidth - 16,
-  `landscape Practice selector hugs its breadcrumb content above the panes (${JSON.stringify(pageSelectorLayout)})`);
+  `landscape Practice selector sits inline in the header and hugs its breadcrumb content (${JSON.stringify(pageSelectorLayout)})`);
   const progressLayout = await evaluate(`(() => {
     const layout = document.querySelector('[data-testid="practice-progress"]').getBoundingClientRect();
     const workspace = document.querySelector('[data-testid="practice-workspace"]').getBoundingClientRect();
@@ -894,6 +934,15 @@ async function runBrowserTest(origin) {
     `document.querySelector('[data-testid="practice-progress-detail"]')?.innerText.includes('Created space under pressure')`);
   await saveVisualCheck('progress-landscape');
   await selectPracticeView('sessions');
+  await waitFor('the landscape Sessions panel to settle in the left rail', `(() => {
+    const rail = document.querySelector('[data-testid="practice-view-rail"]').getBoundingClientRect();
+    const controls = document.querySelector('[data-testid="practice-view-sessions-expanded"]').getBoundingClientRect();
+    const schedule = document.querySelector('[data-testid="practice-open-schedule"]');
+    if (!schedule) return false;
+    const bounds = schedule.getBoundingClientRect();
+    return bounds.width > 0 && bounds.top >= controls.bottom &&
+      bounds.left >= rail.left && bounds.right <= rail.right + 1;
+  })()`);
   const sessionOptionsLayout = await evaluate(`(() => {
     const rail = document.querySelector('[data-testid="practice-view-rail"]').getBoundingClientRect();
     const controls = document.querySelector('[data-testid="practice-view-sessions-expanded"]').getBoundingClientRect();

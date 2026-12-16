@@ -11,7 +11,8 @@ const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'pitch-control-bundle-tes
 const staticRoot = path.join(tempRoot, 'static-build');
 const webRoot = path.join(tempRoot, 'web-build');
 const canary = 'OUTSIDE_BUNDLE_MUST_NEVER_BE_SERVED';
-const canaryPath = path.join(tempRoot, 'outside-canary.txt');
+const outsideDir = path.join(tempRoot, 'outside-dir');
+const canaryPath = path.join(outsideDir, 'outside-canary.txt');
 
 function writeFixture(filePath, content) {
   fs.mkdirSync(path.dirname(filePath), { recursive: true });
@@ -65,8 +66,13 @@ async function main() {
   writeFixture(path.join(staticRoot, 'android', 'manifest.json'), '{"platform":"android"}');
   writeFixture(path.join(staticRoot, 'ios', 'manifest.json'), '{"platform":"ios"}');
   writeFixture(path.join(webRoot, 'index.html'), '<main>WEB_FALLBACK</main>');
-  fs.writeFileSync(canaryPath, canary);
-  fs.symlinkSync(canaryPath, path.join(staticRoot, 'assets', 'external.txt'));
+  writeFixture(canaryPath, canary);
+  // Windows needs a directory junction unless the account can create symlinks.
+  fs.symlinkSync(
+    outsideDir,
+    path.join(staticRoot, 'assets', 'external'),
+    process.platform === 'win32' ? 'junction' : 'dir',
+  );
 
   const server = bundleServer.createServer({
     staticRoot,
@@ -126,7 +132,7 @@ async function main() {
     const backslashTraversal = await request(port, '/%5c..%5coutside-canary.txt');
     assert.equal(backslashTraversal.status, 400, 'backslash paths should be rejected consistently across platforms');
 
-    const symlinkEscape = await request(port, '/assets/external.txt');
+    const symlinkEscape = await request(port, '/assets/external/outside-canary.txt');
     assert.notEqual(symlinkEscape.status, 200, 'a symlink resolving outside the bundle must not be served');
     assert.doesNotMatch(symlinkEscape.body, new RegExp(canary));
 
