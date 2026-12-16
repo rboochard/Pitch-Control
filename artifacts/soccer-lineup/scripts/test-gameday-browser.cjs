@@ -5308,13 +5308,19 @@ async function runBrowserTest(origin) {
     /Report, Match Stats/,
     'the Report control exposes the selected report to assistive technology',
   );
-  const statsHeaderContextGap = await evaluate(`(() => {
-    const header = document.querySelector('[data-testid="screen-header"]')?.getBoundingClientRect();
-    const context = document.querySelector('[data-testid="screen-context-row"]')?.getBoundingClientRect();
-    return header && context ? context.top - header.bottom : null;
+  const statsHeaderContextLayout = await evaluate(`(() => {
+    const headerElement = document.querySelector('[data-testid="screen-header"]');
+    const contextElement = document.querySelector('[data-testid="screen-context-row"]');
+    const header = headerElement?.getBoundingClientRect();
+    const context = contextElement?.getBoundingClientRect();
+    return header && context ? {
+      inline: headerElement.contains(contextElement),
+      withinHeader: context.top >= header.top - 1 && context.bottom <= header.bottom + 1 &&
+        context.left >= header.left - 1 && context.right <= header.right + 1,
+    } : null;
   })()`);
-  assert.ok(Math.abs(statsHeaderContextGap - 9) < 1,
-    `Stats uses the shared compact 9px header-to-context spacing (${statsHeaderContextGap}px)`);
+  assert.deepEqual(statsHeaderContextLayout, { inline: true, withinHeader: true },
+    'wide landscape Stats places its context row inline inside the header');
   assert.ok(await evaluate(`!!document.querySelector('[data-testid="stats-context-match"]')`),
     'the selected match is shown directly below the Stats controls');
   assert.equal(
