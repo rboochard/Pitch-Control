@@ -5321,6 +5321,8 @@ async function runBrowserTest(origin) {
   })()`);
   assert.deepEqual(statsHeaderContextLayout, { inline: true, withinHeader: true },
     'wide landscape Stats places its context row inline inside the header');
+  await clickTestId('stats-menu-filters');
+  await waitFor('the Stats Filters match context', `!!document.querySelector('[data-testid="stats-context-match"]')`);
   assert.ok(await evaluate(`!!document.querySelector('[data-testid="stats-context-match"]')`),
     'the selected match is shown directly below the Stats controls');
   assert.equal(
@@ -5464,6 +5466,7 @@ async function runBrowserTest(origin) {
   assert.equal(keeperReviewIntegrity.pairedShotKeeper, undefined,
     'assigning a goal leaves its paired shot record untouched');
 
+  await clickTestId('stats-menu-report');
   await waitFor('Report choices remain available for switching',
     `!!document.querySelector('[data-testid="stats-report-options"]')`);
   assert.deepEqual(

@@ -2523,7 +2523,7 @@ export default function PlayerStatsScreen() {
                   icon: 'filter',
                   testID: 'stats-menu-filters',
                   accessibilityLabel: `Filters, ${summaryFilterValue || 'None'}`,
-                  disabled: filterOptions.length === 0 && !hasSummaryFilters && !usesPositionFilter,
+                  disabled: filterOptions.length === 0 && !hasSummaryFilters && !usesPositionFilter && contextOptions.length === 0,
                 },
               ]}
               activeId={expandedMenu}
@@ -2561,7 +2561,7 @@ export default function PlayerStatsScreen() {
                 accessibilityLabel: `Filters, ${summaryFilterValue || 'None'}`,
                 titleGroupTestID: 'stats-menu-filters-title-group',
                 labelTestID: 'stats-menu-label-filters',
-                disabled: filterOptions.length === 0 && !hasSummaryFilters && !usesPositionFilter,
+                disabled: filterOptions.length === 0 && !hasSummaryFilters && !usesPositionFilter && contextOptions.length === 0,
               },
             ]}
             activeId={expandedMenu}
