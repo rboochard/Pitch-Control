@@ -85,3 +85,4 @@ build now stops when the tag and `app.json` disagree.
 | `v1.2.25` | `8e9eb2e` | A portrait menu switch keeps the panel open and swaps the options in place, moving the height straight to the new menu and fading the new options in over 220 ms; wide menus and the watch are unchanged |
 | `v1.2.26` | `741615f` | Event choice sections unfold, fade, and turn their chevron like the page menus; wide menus and the watch are unchanged |
 | `v1.2.27` | `8386aa8` | The running clock updates every second, and event choice options keep their full height inside the folded clip on Android; wide menus and the watch are unchanged |
+| `v1.2.28` | `e370d4c` | Team foot-fit choice, live clock every second, and browser test fixes; wide menus and the watch are unchanged |
