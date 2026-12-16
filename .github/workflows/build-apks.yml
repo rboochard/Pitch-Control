@@ -48,7 +48,25 @@ jobs:
           cache-dependency-path: pnpm-lock.yaml
 
       - name: Install packages
-        run: pnpm install --frozen-lockfile --ignore-scripts
+        # A short network fault on the runner can stop the install before
+        # the build starts. Let each download wait longer, then try the
+        # install again with a growing wait: 30, 60, and 120 seconds.
+        run: |
+          MAX_ATTEMPTS=4
+          DELAY=30
+          for attempt in $(seq 1 "$MAX_ATTEMPTS"); do
+            echo "Install attempt $attempt of $MAX_ATTEMPTS."
+            if pnpm install --frozen-lockfile --ignore-scripts --fetch-timeout 60000; then
+              exit 0
+            fi
+            if [ "$attempt" = "$MAX_ATTEMPTS" ]; then
+              echo "The install failed after $MAX_ATTEMPTS attempts. Stop here."
+              exit 1
+            fi
+            echo "The install failed. Try again in $DELAY seconds."
+            sleep "$DELAY"
+            DELAY=$((DELAY * 2))
+          done
 
       - name: Run typecheck
         run: pnpm run typecheck
