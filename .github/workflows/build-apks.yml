@@ -242,17 +242,29 @@ jobs:
             exit 0
           fi
           # Gradle downloads plugins and libraries. A short network fault on
-          # the runner stops the build, so try one more time before giving up.
-          for attempt in 1 2; do
-            if ./gradlew $TASKS -PreactNativeArchitectures=armeabi-v7a,arm64-v8a; then
+          # the runner can stop the build. Let each download wait longer and
+          # retry more times. If a build still fails, stop Gradle and try the
+          # build again. The wait grows: 30, 60, and 120 seconds.
+          MAX_ATTEMPTS=4
+          DELAY=30
+          for attempt in $(seq 1 "$MAX_ATTEMPTS"); do
+            echo "Build attempt $attempt of $MAX_ATTEMPTS."
+            if ./gradlew $TASKS \
+              -PreactNativeArchitectures=armeabi-v7a,arm64-v8a \
+              -Dorg.gradle.internal.http.connectionTimeout=60000 \
+              -Dorg.gradle.internal.http.socketTimeout=60000 \
+              -Dorg.gradle.internal.repository.max.retries=6 \
+              -Dorg.gradle.internal.repository.initial.backoff=1000; then
               exit 0
             fi
-            if [ "$attempt" = "2" ]; then
-              echo "The build failed twice. Stop here."
+            if [ "$attempt" = "$MAX_ATTEMPTS" ]; then
+              echo "The build failed after $MAX_ATTEMPTS attempts. Stop here."
               exit 1
             fi
-            echo "The build failed. Try again in 30 seconds."
-            sleep 30
+            echo "The build failed. Try again in $DELAY seconds."
+            ./gradlew --stop >/dev/null 2>&1 || true
+            sleep "$DELAY"
+            DELAY=$((DELAY * 2))
           done
 
       - name: Collect the APKs
