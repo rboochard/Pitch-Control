@@ -6316,6 +6316,10 @@ async function runBrowserTest(origin) {
     const image = await cdp('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true });
     fs.writeFileSync(process.env.PC_CLUB_SEASON_SCREENSHOT, Buffer.from(image.data, 'base64'));
   }
+  await setTeamMenuOpen('club', true);
+  await waitFor('the Club edit action is available',
+    `!!document.querySelector('[data-testid="team-club-section"]') &&
+    !!document.querySelector('[data-testid="team-club-edit"]')`);
   await clickTestId('team-club-edit');
   await waitFor('Club and team identity editor',
     `!!document.querySelector('[data-testid="season-roster-club"]') &&
@@ -6493,6 +6497,7 @@ async function runBrowserTest(origin) {
     const season = data.seasons.find((item) => item.id === roster.seasonId);
     return {
       rosterCount: data.savedTeams.length,
+      rosterIds: data.savedTeams.map((item) => item.id),
       teamId: roster.teamId,
       clubId: roster.clubId,
       seasonId: roster.seasonId,
@@ -6519,12 +6524,15 @@ async function runBrowserTest(origin) {
     `(() => {
       const data = JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1'));
       return data.savedTeams.length === ${beforeAddSeason.rosterCount + 1} &&
-        data.savedTeams.some((item) => item.id !== 'stats-roster' && item.teamId === '${beforeAddSeason.teamId}');
+        data.savedTeams.some((item) =>
+          !${JSON.stringify(beforeAddSeason.rosterIds)}.includes(item.id) &&
+          item.teamId === '${beforeAddSeason.teamId}');
     })()`);
   const afterAddSeason = await evaluate(`(() => {
     const data = JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1'));
     const previous = data.savedTeams.find((item) => item.id === 'stats-roster');
-    const added = data.savedTeams.find((item) => item.id !== 'stats-roster');
+    const added = data.savedTeams.find((item) =>
+      !${JSON.stringify(beforeAddSeason.rosterIds)}.includes(item.id));
     const previousSeason = data.seasons.find((item) => item.id === previous.seasonId);
     const addedSeason = data.seasons.find((item) => item.id === added.seasonId);
     return {
@@ -6542,6 +6550,7 @@ async function runBrowserTest(origin) {
       previousStartDate: previousSeason.startDate,
       previousEndDate: previousSeason.endDate,
       previousMatchCount: previous.matches.length,
+      previousPlayers: previous.players.length,
     };
   })()`);
   assert.equal(afterAddSeason.activeTeamId, afterAddSeason.addedId,
@@ -6554,7 +6563,7 @@ async function runBrowserTest(origin) {
   assert.equal(afterAddSeason.addedEndDate, '2028-06-30');
   assert.equal(afterAddSeason.addedMatchCount, 0,
     'a new season starts without carrying over previous match history');
-  assert.equal(afterAddSeason.addedPlayers, 4,
+  assert.equal(afterAddSeason.addedPlayers, afterAddSeason.previousPlayers,
     'Copy current starts the new season with the current players');
   assert.equal(afterAddSeason.previousClubId, beforeAddSeason.clubId);
   assert.equal(afterAddSeason.previousTeamId, beforeAddSeason.teamId);
