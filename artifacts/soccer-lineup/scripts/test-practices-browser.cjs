@@ -934,15 +934,35 @@ async function runBrowserTest(origin) {
     `document.querySelector('[data-testid="practice-progress-detail"]')?.innerText.includes('Created space under pressure')`);
   await saveVisualCheck('progress-landscape');
   await selectPracticeView('sessions');
-  await waitFor('the landscape Sessions panel to settle in the left rail', `(() => {
-    const rail = document.querySelector('[data-testid="practice-view-rail"]').getBoundingClientRect();
-    const controls = document.querySelector('[data-testid="practice-view-sessions-expanded"]').getBoundingClientRect();
-    const schedule = document.querySelector('[data-testid="practice-open-schedule"]');
-    if (!schedule) return false;
-    const bounds = schedule.getBoundingClientRect();
-    return bounds.width > 0 && bounds.top >= controls.bottom &&
-      bounds.left >= rail.left && bounds.right <= rail.right + 1;
-  })()`);
+  const sessionsPanelDeadline = Date.now() + 12000;
+  let sessionsPanelLayout;
+  while (Date.now() < sessionsPanelDeadline) {
+    sessionsPanelLayout = await evaluate(`(() => {
+      const railElement = document.querySelector('[data-testid="practice-view-rail"]');
+      const controlsElement = document.querySelector('[data-testid="practice-view-sessions-expanded"]');
+      const schedule = document.querySelector('[data-testid="practice-open-schedule"]');
+      if (!railElement || !controlsElement || !schedule) return { settled: false, missing: true };
+      const rail = railElement.getBoundingClientRect();
+      const controls = controlsElement.getBoundingClientRect();
+      const bounds = schedule.getBoundingClientRect();
+      const options = document.querySelector('[data-testid="practice-view-options"]')?.getBoundingClientRect();
+      const content = document.querySelector('[data-testid="practice-view-controls-expanded-content"]')?.getBoundingClientRect();
+      return {
+        settled: bounds.width > 0 && bounds.top >= controls.bottom &&
+          bounds.left >= rail.left && bounds.right <= rail.right + 1,
+        viewport: { width: window.innerWidth, height: window.innerHeight },
+        rail: { left: rail.left, top: rail.top, right: rail.right, bottom: rail.bottom, width: rail.width, height: rail.height },
+        controls: { left: controls.left, top: controls.top, right: controls.right, bottom: controls.bottom, width: controls.width, height: controls.height },
+        schedule: { left: bounds.left, top: bounds.top, right: bounds.right, bottom: bounds.bottom, width: bounds.width, height: bounds.height },
+        options: options ? { left: options.left, top: options.top, right: options.right, bottom: options.bottom, width: options.width, height: options.height } : null,
+        content: content ? { left: content.left, top: content.top, right: content.right, bottom: content.bottom, width: content.width, height: content.height } : null,
+      };
+    })()`);
+    if (sessionsPanelLayout.settled) break;
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  }
+  assert.ok(sessionsPanelLayout?.settled,
+    `landscape Sessions panel did not settle in the left rail (${JSON.stringify(sessionsPanelLayout)})`);
   const sessionOptionsLayout = await evaluate(`(() => {
     const rail = document.querySelector('[data-testid="practice-view-rail"]').getBoundingClientRect();
     const controls = document.querySelector('[data-testid="practice-view-sessions-expanded"]').getBoundingClientRect();
