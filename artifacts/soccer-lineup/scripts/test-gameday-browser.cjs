@@ -2104,6 +2104,18 @@ async function runBrowserTest(origin) {
         true,
         'Reopening Lineup → Formation never leaves Formation Fit permanently expanded',
       );
+      await waitFor('the loaded lineup fixture finishes its startup save',
+        `(() => {
+          try {
+            const saved = JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1') || '{}');
+            return Array.isArray(saved.players) && saved.players.length > 0 &&
+              saved.players.every((item) =>
+                typeof item.leftFoot === 'boolean' && typeof item.rightFoot === 'boolean') &&
+              !!saved.lineupDisplay;
+          } catch {
+            return false;
+          }
+        })()`);
       const savedLineupBeforeDraft = await evaluate(`localStorage.getItem('soccer-lineup.local-data.v1')`);
       const pitchBeforeDraft = await evaluate(`(() => {
         const pitch = document.querySelector('[data-testid="lineup-pitch"]') ??
