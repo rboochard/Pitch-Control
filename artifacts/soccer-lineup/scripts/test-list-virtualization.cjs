@@ -26,4 +26,16 @@ for (const screen of ['roster', 'gameday', 'stats', 'practices']) {
   assert.match(source, /ListHeaderComponent=/, `${screen}: page controls remain above the list`);
 }
 
-console.log('PASS: roster, Game Day, Stats, and Practices keep their page controls and virtualize long lists.');
+const gameday = read('app/(tabs)/gameday.tsx');
+assert.match(gameday, /<FlatList[\s\S]*?data=\{eventTimeline\}[\s\S]*?testID="gameday-event-log-list"/,
+  'Game Day renders the event log with FlatList');
+assert.doesNotMatch(gameday, /eventTimeline\.map\(/,
+  'Game Day no longer maps every event log row');
+
+const roster = read('app/(tabs)/roster.tsx');
+assert.match(roster, /virtualizeRosterGrid[\s\S]*?<FlatList[\s\S]*?numColumns=\{2\}[\s\S]*?testID="roster-two-column-list"/,
+  'wide Roster grid uses a FlatList');
+assert.doesNotMatch(roster, /renderPlayerCard\(player, false, true\)/,
+  'wide Roster grid no longer maps every player card');
+
+console.log('PASS: roster, Game Day, Stats, and Practices keep their page controls and virtualize long lists, including the Game Day event log and wide Roster grid.');

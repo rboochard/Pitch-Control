@@ -71,8 +71,10 @@ export function ProgressiveMenuRail({
   const [panelContentHeight, setPanelContentHeight] = useState(0);
   const panelViewportRef = useRef<View>(null);
   const panelScrollRef = useRef<ScrollView>(null);
-  // 0 hides the options, 1 shows them at their full height.
-  const panelProgress = useSharedValue(0);
+  // 0 hides the options, 1 shows them at their full height. A rail that mounts
+  // with a menu already open starts fully open, so a layout switch does not
+  // replay the opening move.
+  const panelProgress = useSharedValue(activeId ? 1 : 0);
   // A switch from one open menu to another closes the open menu first, then
   // opens the new one, so both moves look like a normal close and open. 1 means
   // the bar is fully hidden behind its icon.

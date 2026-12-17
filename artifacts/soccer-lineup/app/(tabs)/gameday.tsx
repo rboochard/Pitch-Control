@@ -1493,9 +1493,14 @@ export default function GameDayScreen() {
           </View>
         </View>
       </View>
-      <View style={styles.eventList} testID="gameday-event-log-list">
-        {eventTimeline.length ? eventTimeline.map((event) => (
-            <View key={event.id} style={[styles.goalRow, { borderColor: colors.border }]} testID={`gameday-event-${event.id}`}>
+      <FlatList
+        {...VIRTUALIZED_LIST_PROPS}
+        style={styles.eventList}
+        contentContainerStyle={styles.eventListContent}
+        data={eventTimeline}
+        keyExtractor={(event) => event.id}
+        renderItem={({ item: event }) => (
+            <View style={[styles.goalRow, { borderColor: colors.border }]} testID={`gameday-event-${event.id}`}>
               <View style={[styles.goalNumber, { backgroundColor: colors.secondary }]}>
                 <Feather
                   name={event.icon}
@@ -1523,10 +1528,14 @@ export default function GameDayScreen() {
                 <Feather name="trash-2" size={16} color={colors.mutedForeground} />
               </Pressable>
             </View>
-        )) : (
-          <Text style={[styles.body, { color: colors.mutedForeground }]}>No events yet.</Text>
         )}
-      </View>
+        ListEmptyComponent={
+          <Text style={[styles.body, { color: colors.mutedForeground }]}>No events yet.</Text>
+        }
+        nestedScrollEnabled
+        showsVerticalScrollIndicator={false}
+        testID="gameday-event-log-list"
+      />
     </View>
   ) : null;
   const recentEventSection = activeMatch && eventTimeline.length ? (
@@ -5516,7 +5525,8 @@ const styles = StyleSheet.create({
   sectionToggle: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   eventCountRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
   eventCountLabel: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.semibold },
-  eventList: { gap: 4 },
+  eventList: { maxHeight: 360 },
+  eventListContent: { gap: 4 },
   doneButton: { minHeight: 38, borderRadius: 10, alignItems: 'center', justifyContent: 'center', marginTop: 4 },
   formationGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingTop: 5 },
   formationOption: { borderWidth: 1, borderRadius: 11, paddingHorizontal: 11, paddingVertical: 9 },

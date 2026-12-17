@@ -117,6 +117,9 @@ export default function RosterScreen() {
   const [openSortSections, setOpenSortSections] = useState<
     Set<'mode' | 'nameField' | 'ratingGroup' | 'metric' | 'order'>
   >(() => new Set());
+  const [openDisplaySections, setOpenDisplaySections] = useState<
+    Set<'wideViewMode' | 'fields' | 'ratings' | 'mainLabel'>
+  >(() => new Set());
   const [sortMode, setSortMode] = useState<'name' | 'rating'>('name');
   const [nameField, setNameField] = useState<'firstName' | 'lastName'>('firstName');
   const [nameDirection, setNameDirection] = useState<'asc' | 'desc'>('asc');
@@ -582,6 +585,8 @@ export default function RosterScreen() {
             includeRatings={includeRatings}
             embedded
             showWideViewMode={wideWorkspace}
+            openSections={openDisplaySections}
+            onOpenSectionsChange={setOpenDisplaySections}
           />
         </ExpandedMenuContent>
       ) : null}
@@ -624,12 +629,14 @@ export default function RosterScreen() {
         onSelect={(id) => {
           if (!id) {
             setActiveTool(null);
+            setOpenDisplaySections(new Set());
             return;
           }
           const nextTool = id as NonNullable<typeof activeTool>;
           setActiveTool(nextTool);
           setLastSelectedTool(nextTool);
           if (nextTool === 'sort') setOpenSortSections(new Set());
+          if (nextTool !== 'display') setOpenDisplaySections(new Set());
         }}
         panel={activeTool ? renderActiveRosterTool() : null}
         testID="roster-sidebar-controls"
@@ -689,6 +696,7 @@ export default function RosterScreen() {
           activeId={activeTool}
           onSelect={(id) => {
             setActiveTool(id as typeof activeTool);
+            if (id !== 'display') setOpenDisplaySections(new Set());
             if (id === 'sort' || (!id && activeTool === 'sort')) setOpenSortSections(new Set());
           }}
           panel={activeTool ? renderActiveRosterTool() : null}
@@ -763,6 +771,7 @@ export default function RosterScreen() {
   );
 
   const virtualizeRosterList = ready && filteredPlayers.length > 0 && !detailsLayout && !wideWorkspace;
+  const virtualizeRosterGrid = ready && filteredPlayers.length > 0 && gridLayout;
 
   return (
     <KeyboardAvoidingView
@@ -776,7 +785,36 @@ export default function RosterScreen() {
       behavior="padding"
       keyboardVerticalOffset={0}
     >
-      {virtualizeRosterList ? (
+      {virtualizeRosterGrid ? (
+        <View style={[styles.rosterGridScreen, { paddingTop: Platform.OS === 'web' ? topInset : 0 }]}>
+          <View style={[styles.rosterGridScreenContent, { maxWidth: MAX_SCREEN_CONTENT_WIDTH }]}>
+            {rosterHeader}
+            <View style={[styles.rosterGridWorkspace, styles.rosterGridWorkspaceStretch]}>
+              {renderWideRosterToolsPane()}
+              <FlatList
+                {...VIRTUALIZED_LIST_PROPS}
+                style={styles.rosterGridList}
+                contentContainerStyle={[styles.rosterGridListContent, { paddingBottom: bottomInset }]}
+                data={filteredPlayers}
+                key="roster-wide-grid"
+                numColumns={2}
+                columnWrapperStyle={styles.rosterGridRow}
+                keyExtractor={(player) => player.id}
+                renderItem={({ item }) => (
+                  <View style={[styles.rosterListCell, styles.rosterListCellGrid]}>
+                    {renderPlayerCard(item, false, false)}
+                  </View>
+                )}
+                ListFooterComponent={rosterFooter}
+                keyboardShouldPersistTaps="handled"
+                keyboardDismissMode="on-drag"
+                showsVerticalScrollIndicator={false}
+                testID="roster-two-column-list"
+              />
+            </View>
+          </View>
+        </View>
+      ) : virtualizeRosterList ? (
         <FlatList
           {...VIRTUALIZED_LIST_PROPS}
           style={styles.rosterListScreen}
@@ -992,13 +1030,6 @@ export default function RosterScreen() {
                     </View>
                   )}
                 </Animated.View>
-              </View>
-            ) : wideWorkspace ? (
-              <View style={styles.rosterGridWorkspace}>
-                {renderWideRosterToolsPane()}
-                <View style={[styles.playerList, styles.playerListWide, styles.rosterGridList]} testID="roster-two-column-list">
-                  {filteredPlayers.map((player) => renderPlayerCard(player, false, true))}
-                </View>
               </View>
             ) : (
               <View style={[styles.playerList, responsiveGrid && styles.playerListWide]} testID={responsiveGrid ? 'roster-two-column-list' : undefined}>
@@ -1301,6 +1332,10 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   content: { width: '100%', alignSelf: 'center', paddingHorizontal: 16, gap: SCREEN_STACK_GAP },
   rosterListScreen: { flex: 1 },
+  rosterGridScreen: { flex: 1 },
+  rosterGridScreenContent: { flex: 1, width: '100%', alignSelf: 'center', paddingHorizontal: 16 },
+  rosterGridWorkspaceStretch: { flex: 1, minHeight: 0 },
+  rosterGridListContent: { width: '100%' },
   rosterVirtualContent: { gap: 0 },
   rosterListHeader: { gap: SCREEN_STACK_GAP, marginBottom: SCREEN_STACK_GAP },
   rosterListFooter: { marginTop: SCREEN_STACK_GAP },
@@ -1366,7 +1401,7 @@ const styles = StyleSheet.create({
   detailsPaneIncomingClip: { width: 0, flexShrink: 0, overflow: 'hidden', position: 'relative' },
   detailsPaneOutgoingCard: { flexShrink: 0 },
   detailsPaneIncomingCard: { position: 'absolute', top: 0, left: 0, bottom: 0 },
-  rosterGridList: { flex: 1, minWidth: 0 },
+  rosterGridList: { flex: 1, minWidth: 0, alignSelf: 'stretch' },
   playerPickerPanel: { width: '42%', minWidth: 0, gap: 8, borderWidth: 1, borderRadius: 14, padding: 10 },
   playerPickerHeading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 2 },
   playerPickerTitle: { fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.bold },

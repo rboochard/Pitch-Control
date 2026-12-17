@@ -52,21 +52,33 @@ function isSelected(display: RosterDisplay, option: DisplayOption): boolean {
     : display[option.key];
 }
 
+type DisplaySection = 'wideViewMode' | 'fields' | 'ratings' | 'mainLabel';
+
 export function RosterDisplayControls({
   includeRatings = true,
   embedded = false,
   showWideViewMode = false,
+  openSections: controlledOpenSections,
+  onOpenSectionsChange,
 }: {
   includeRatings?: boolean;
   embedded?: boolean;
   showWideViewMode?: boolean;
+  openSections?: Set<DisplaySection>;
+  onOpenSectionsChange?: (sections: Set<DisplaySection>) => void;
 }) {
   const colors = useColors();
   const compactCardStyle = useCompactCardStyle();
   const { rosterDisplay, setRosterDisplay } = useSquad();
-  const [openSections, setOpenSections] = React.useState<Set<'wideViewMode' | 'fields' | 'ratings' | 'mainLabel'>>(
+  const [localOpenSections, setLocalOpenSections] = React.useState<Set<DisplaySection>>(
     () => new Set(),
   );
+  const openSections = controlledOpenSections ?? localOpenSections;
+  const updateOpenSections = (updater: (current: Set<DisplaySection>) => Set<DisplaySection>) => {
+    const next = updater(openSections);
+    if (onOpenSectionsChange) onOpenSectionsChange(next);
+    else setLocalOpenSections(next);
+  };
 
   const toggleOption = (option: DisplayOption) => {
     if (option.kind === 'group') {
@@ -101,14 +113,14 @@ export function RosterDisplayControls({
     rosterDisplay.groupRatings ? `${selectedGroups} groups` : null,
   ].filter(Boolean).join(' + ') || 'Off';
 
-  const sectionHeader = (section: 'wideViewMode' | 'fields' | 'ratings' | 'mainLabel', title: string, summary: string) => {
+  const sectionHeader = (section: DisplaySection, title: string, summary: string) => {
     const expanded = openSections.has(section);
     return (
       <RosterDisclosureHeader
         title={title}
         summary={summary}
         expanded={expanded}
-        onPress={() => setOpenSections((current) => {
+        onPress={() => updateOpenSections((current) => {
           const next = new Set(current);
           if (next.has(section)) next.delete(section);
           else next.add(section);
