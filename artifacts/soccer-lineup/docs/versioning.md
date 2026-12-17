@@ -36,15 +36,37 @@ fall behind the APK that is already on the phone.
 
 ## Steps for one change
 
-1. Run `pnpm run release:version minor` (or `major`, or `patch`). It reads
-   the files that changed since the last tag and bumps only those parts.
-2. Commit the code and the version change together.
-3. Tag that commit: `git tag -a v1.2.0 -m "Pitch Control 1.2.0"`.
-4. Push the commit and the tag: `git push origin main v1.2.0`.
+From the repo root, on branch `main`, run one command:
+
+```sh
+cd artifacts/soccer-lineup
+pnpm run release patch "Move the live match clock into its own component"
+```
+
+Use `minor` or `major` in place of `patch`. The message is the commit message.
+If you leave it out, the script uses `Pitch Control X.Y.Z`.
+
+The script does these steps in order:
+
+1. Runs the typecheck, the unit tests, and the browser tests that the build
+   runs. It uses Chrome from `CHROMIUM_PATH`, or finds Chrome on the machine.
+   If a check fails, the script stops before it changes any version.
+2. Runs `scripts/version.cjs` to bump the version. It reads the files that
+   changed since the last tag and bumps only the parts that changed.
+3. Stages the tracked changes and the new files in the app, then commits them.
+4. Makes the tag `vX.Y.Z` on that commit.
+5. Pushes `main` and the tag to `origin` in one push.
 
 Pushing the tag also builds both APKs and makes a GitHub release, so the
 phone can install the new version from a web page. See
 [Get the APKs from GitHub and install them](apk-download-and-install.md).
+
+You can also run the steps by hand:
+
+1. Run `pnpm run release:version minor` (or `major`, or `patch`).
+2. Commit the code and the version change together.
+3. Tag that commit: `git tag -a v1.2.0 -m "Pitch Control 1.2.0"`.
+4. Push the commit and the tag: `git push origin main v1.2.0`.
 
 Do not move a tag. If a release is wrong, make a new patch version.
 

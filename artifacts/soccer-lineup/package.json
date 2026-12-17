@@ -9,6 +9,7 @@
     "build:web": "expo export --platform web --output-dir web-build",
     "serve": "node server/serve.js",
     "typecheck": "tsc -p tsconfig.json --noEmit",
+    "release": "node scripts/release.cjs",
     "release:version": "node scripts/version.cjs",
     "test:practices": "node scripts/test-practices.cjs",
     "test:practices-browser": "node scripts/test-practices-browser.cjs",
