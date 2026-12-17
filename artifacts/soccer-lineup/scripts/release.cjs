@@ -55,6 +55,21 @@ function runPnpm(args, cwd, env = {}) {
   }
 }
 
+// Run browser tests directly, so env prefixes in package.json (VAR=1 ...) work
+// on Windows too. CI runs the same script files and env values.
+function runBrowserTest(name, script, args, env) {
+  console.log('\n== ' + name + ' ==');
+  const result = spawnSync(process.execPath, [path.join(root, 'scripts', script), ...args], {
+    cwd: root,
+    env: { ...process.env, ...env },
+    stdio: 'inherit',
+  });
+  if (result.error) throw result.error;
+  if (result.status !== 0) {
+    throw new Error(name + ' failed. No version change, commit, or push was made.');
+  }
+}
+
 function findChrome() {
   if (process.env.CHROMIUM_PATH && fs.existsSync(process.env.CHROMIUM_PATH)) {
     return process.env.CHROMIUM_PATH;
@@ -141,9 +156,13 @@ function main() {
   for (const test of unitTests) runPnpm(['run', test], root);
 
   const browserEnv = { CHROMIUM_PATH: chrome };
-  for (const test of ['test:practices-browser', 'test:demo-replacement-browser', 'test:gameday-browser', 'test:live-clock-browser']) {
-    runPnpm(['run', test], root, browserEnv);
-  }
+  runBrowserTest('test:practices-browser', 'test-practices-browser.cjs', [], browserEnv);
+  runBrowserTest('test:demo-replacement-browser', 'test-practices-browser.cjs', [], {
+    ...browserEnv,
+    DEMO_REPLACEMENT_ONLY: '1',
+  });
+  runBrowserTest('test:gameday-browser', 'test-gameday-browser.cjs', [], browserEnv);
+  runBrowserTest('test:live-clock-browser', 'test-gameday-browser.cjs', ['--live-clock'], browserEnv);
 
   console.log('\n== Bump version ==');
   const bump = spawnSync(process.execPath, [path.join(root, 'scripts', 'version.cjs'), level], {
