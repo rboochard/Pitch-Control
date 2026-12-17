@@ -52,6 +52,7 @@ const profileDir = fs.mkdtempSync(path.join(os.tmpdir(), 'pitch-practices-chrome
 const chromiumPath = process.env.CHROMIUM_PATH || '/repl/tools/bin/chromium';
 let server;
 let browser;
+let browserStderr = '';
 let socket;
 let cdpId = 0;
 const pendingCommands = new Map();
@@ -110,14 +111,17 @@ function startStaticServer() {
 
 async function waitForDevToolsPort() {
   const activePortFile = path.join(profileDir, 'DevToolsActivePort');
-  const deadline = Date.now() + 10000;
+  const deadline = Date.now() + 30000;
   while (Date.now() < deadline) {
     if (fs.existsSync(activePortFile)) {
       return Number(fs.readFileSync(activePortFile, 'utf8').trim().split('\n')[0]);
     }
+    if (browser && browser.exitCode !== null) {
+      throw new Error(`Chromium exited with code ${browser.exitCode} before opening DevTools.${browserStderr ? `\n${browserStderr.slice(-2000)}` : ''}`);
+    }
     await new Promise((resolve) => setTimeout(resolve, 50));
   }
-  throw new Error('Chromium did not open its DevTools endpoint.');
+  throw new Error(`Chromium did not open its DevTools endpoint.${browser && browser.exitCode !== null ? ` Chrome exited with code ${browser.exitCode}.` : ''}${browserStderr ? `\n${browserStderr.slice(-2000)}` : ''}`);
 }
 
 function connectToPage(target) {
@@ -1419,7 +1423,10 @@ async function main() {
       '--remote-debugging-port=0',
       `--user-data-dir=${profileDir}`,
       'about:blank',
-    ], { stdio: 'ignore' });
+    ], { stdio: ['ignore', 'ignore', 'pipe'] });
+    browser.stderr?.setEncoding('utf8');
+    browser.stderr?.on('data', (chunk) => { browserStderr += chunk; });
+    browser.on('error', (error) => { browserStderr += `${error.message}\n`; });
     if (process.env.DEMO_REPLACEMENT_ONLY === '1') {
       await runDemoReplacementBrowserTest(origin);
       console.log('PASS: demo replacement creates a full backup, preserves data on cancel, and replaces all data after confirmation.');
