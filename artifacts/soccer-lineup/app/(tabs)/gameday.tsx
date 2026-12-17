@@ -1,7 +1,7 @@
 import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, FlatList, Linking, Modal, Platform, ScrollView, StyleSheet, View, useWindowDimensions, type StyleProp, type TextStyle } from 'react-native';
+import { Alert, FlatList, Linking, Modal, Platform, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppPressable as Pressable, AppText as Text, AppTextInput as TextInput } from '@/components/AppControls';
 import { GoalEntryModal } from '@/components/GoalEntryModal';
@@ -12,6 +12,7 @@ import { MatchLineupPlanner } from '@/components/MatchLineupPlanner';
 import { MatchSubstitutionPlanner } from '@/components/MatchSubstitutionPlanner';
 import { MatchSubstitutionModal } from '@/components/MatchSubstitutionModal';
 import { MatchCaptainPicker } from '@/components/MatchCaptainPicker';
+import { MatchClockText } from '@/components/MatchClockText';
 import { PlayerMarker } from '@/components/KitColors';
 import { PitchMarkings, PITCH_ASPECT_RATIO } from '@/components/PitchMarkings';
 import { OpponentManagerModal } from '@/components/OpponentManagerModal';
@@ -249,23 +250,6 @@ function confirmAction(title: string, message: string, action: () => void): void
     ]);
   }
 }
-
-const MatchClockText = React.memo(function MatchClockText({
-  match,
-  style,
-}: {
-  match: GameDayMatch | null;
-  style: StyleProp<TextStyle>;
-}) {
-  const now = useMatchNow(match);
-  const seconds = match ? getMatchElapsedSeconds(match, now) : 0;
-  const clock = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
-  return (
-    <Text style={style} testID="gameday-match-time">
-      {clock}
-    </Text>
-  );
-});
 
 const MatchLineupMinutes = React.memo(function MatchLineupMinutes({
   match,
