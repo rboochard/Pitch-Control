@@ -5,12 +5,14 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import {
   ActivityIndicator,
   AccessibilityInfo,
+  FlatList,
   Platform,
   ScrollView,
   StyleSheet,
   View,
   useWindowDimensions,
 } from 'react-native';
+import { VIRTUALIZED_LIST_PROPS } from '@/constants/listVirtualization';
 import Animated, {
   cancelAnimation,
   interpolate,
@@ -636,6 +638,132 @@ export default function RosterScreen() {
     </ProgressiveControlPane>
   );
 
+  const rosterHeader = (
+    <View style={styles.rosterListHeader}>
+      <ScreenHeaderContextGroup>
+        <ScreenHeader
+          title="Roster"
+          rightAction={
+            <View style={styles.headerActions}>
+              <ScreenHeaderActionButton
+                label="Add player"
+                disabled={!ready}
+                onPress={openNewPlayer}
+                testID="add-player"
+              />
+              <CalendarShortcut />
+            </View>
+          }
+          context={<ScreenContextRow><TeamContextSwitcher /></ScreenContextRow>}
+        />
+      </ScreenHeaderContextGroup>
+
+      {!wideWorkspace ? (
+        <PortraitMenuRow
+          items={[
+            {
+              id: 'search',
+              label: 'Search',
+              icon: APP_ICON_REGISTRY.rosterPage.search,
+              testID: 'roster-search-toggle',
+              accessibilityLabel: `Search${search ? `, ${search} active` : ''}`,
+              titleGroupTestID: 'roster-search-toggle-title-group',
+            },
+            {
+              id: 'sort',
+              label: 'Sort',
+              icon: APP_ICON_REGISTRY.rosterPage.sort,
+              testID: 'roster-sort-toggle',
+              accessibilityLabel: `Sort, ${sortSummary}`,
+              titleGroupTestID: 'roster-sort-toggle-title-group',
+            },
+            {
+              id: 'display',
+              label: 'Display',
+              icon: APP_ICON_REGISTRY.rosterPage.display,
+              testID: 'roster-display-toggle',
+              accessibilityLabel: 'Display',
+              titleGroupTestID: 'roster-display-toggle-title-group',
+            },
+          ]}
+          activeId={activeTool}
+          onSelect={(id) => {
+            setActiveTool(id as typeof activeTool);
+            if (id === 'sort' || (!id && activeTool === 'sort')) setOpenSortSections(new Set());
+          }}
+          panel={activeTool ? renderActiveRosterTool() : null}
+          testID="roster-controls"
+        />
+      ) : null}
+
+      {transferNotice ? (
+        <View
+          style={[
+            styles.transferNotice,
+            {
+              backgroundColor:
+                transferNotice.kind === 'error' ? colors.warningSurface : colors.accent,
+            },
+          ]}
+        >
+          <Feather
+            name={transferNotice.kind === 'error' ? 'alert-circle' : 'check-circle'}
+            size={15}
+            color={transferNotice.kind === 'error' ? colors.destructive : colors.accentForeground}
+          />
+          <Text
+            style={[
+              styles.transferNoticeText,
+              {
+                color:
+                  transferNotice.kind === 'error'
+                    ? colors.foreground
+                    : colors.accentForeground,
+              },
+            ]}
+          >
+            {transferNotice.text}
+          </Text>
+        </View>
+      ) : null}
+
+      {storageError ? (
+        <View style={[styles.storageWarning, { backgroundColor: colors.warningSurface }]}>
+          <Feather name="alert-circle" size={16} color={colors.destructive} />
+          <Text style={[styles.storageWarningText, { color: colors.foreground }]}>
+            {storageError}
+          </Text>
+        </View>
+      ) : null}
+    </View>
+  );
+
+  const rosterFooter = (
+    <View style={[styles.csvFooter, styles.rosterListFooter, { borderTopColor: colors.border }]}>
+      <Text style={[styles.csvFooterTitle, { color: colors.mutedForeground }]}>
+        Import & export
+      </Text>
+      <Text style={[styles.transferNoticeText, { color: colors.mutedForeground }]}>
+        Manage roster CSVs, matches, player stats, seasons, and backups in one place.
+      </Text>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Open Data & backups settings"
+        onPress={() => router.push({ pathname: '/settings', params: { expand: 'data' } })}
+        style={[styles.csvButton, { backgroundColor: colors.secondary, borderColor: colors.border, borderWidth: 1 }]}
+        testID="open-data-backups-from-roster"
+      >
+        <Feather name="archive" size={15} color={colors.primary} />
+        <Text style={[styles.csvButtonText, { color: colors.foreground }]}>
+          Data & backups
+        </Text>
+        <Feather name="arrow-up-right" size={14} color={colors.mutedForeground} />
+      </Pressable>
+    </View>
+  );
+
+  const virtualizeRosterList = ready && filteredPlayers.length > 0 && !detailsLayout && !wideWorkspace;
+
   return (
     <KeyboardAvoidingView
       style={[
@@ -648,6 +776,34 @@ export default function RosterScreen() {
       behavior="padding"
       keyboardVerticalOffset={0}
     >
+      {virtualizeRosterList ? (
+        <FlatList
+          {...VIRTUALIZED_LIST_PROPS}
+          style={styles.rosterListScreen}
+          data={filteredPlayers}
+          key={responsiveGrid ? 'roster-grid' : 'roster-list'}
+          numColumns={responsiveGrid ? 2 : 1}
+          columnWrapperStyle={responsiveGrid ? styles.rosterGridRow : undefined}
+          keyExtractor={(player) => player.id}
+          renderItem={({ item }) => (
+            <View style={[styles.rosterListCell, responsiveGrid && styles.rosterListCellGrid]}>
+              {renderPlayerCard(item, false, false)}
+            </View>
+          )}
+          ListHeaderComponent={rosterHeader}
+          ListFooterComponent={rosterFooter}
+          contentContainerStyle={[
+            styles.content,
+            styles.rosterVirtualContent,
+            { maxWidth: MAX_SCREEN_CONTENT_WIDTH },
+            { paddingTop: Platform.OS === 'web' ? topInset : 0, paddingBottom: bottomInset },
+          ]}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
+          showsVerticalScrollIndicator={false}
+          testID={responsiveGrid ? 'roster-two-column-list' : 'roster-list'}
+        />
+      ) : (
       <ScrollView
         contentContainerStyle={[
           styles.content,
@@ -878,28 +1034,9 @@ export default function RosterScreen() {
           </View>
         )}
 
-        <View style={[styles.csvFooter, { borderTopColor: colors.border }]}>
-          <Text style={[styles.csvFooterTitle, { color: colors.mutedForeground }]}>
-            Import & export
-          </Text>
-          <Text style={[styles.transferNoticeText, { color: colors.mutedForeground }]}>
-            Manage roster CSVs, matches, player stats, seasons, and backups in one place.
-          </Text>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Open Data & backups settings"
-            onPress={() => router.push({ pathname: '/settings', params: { expand: 'data' } })}
-            style={[styles.csvButton, { backgroundColor: colors.secondary, borderColor: colors.border, borderWidth: 1 }]}
-            testID="open-data-backups-from-roster"
-          >
-            <Feather name="archive" size={15} color={colors.primary} />
-            <Text style={[styles.csvButtonText, { color: colors.foreground }]}>
-              Data & backups
-            </Text>
-            <Feather name="arrow-up-right" size={14} color={colors.mutedForeground} />
-          </Pressable>
-        </View>
+        {rosterFooter}
       </ScrollView>
+      )}
 
       {editorOpen && editingPlayer ? (
         <PlayerEditor
@@ -1163,6 +1300,13 @@ function PlayerCard({
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   content: { width: '100%', alignSelf: 'center', paddingHorizontal: 16, gap: SCREEN_STACK_GAP },
+  rosterListScreen: { flex: 1 },
+  rosterVirtualContent: { gap: 0 },
+  rosterListHeader: { gap: SCREEN_STACK_GAP, marginBottom: SCREEN_STACK_GAP },
+  rosterListFooter: { marginTop: SCREEN_STACK_GAP },
+  rosterListCell: { marginBottom: 7 },
+  rosterListCellGrid: { flex: 1, minWidth: 0 },
+  rosterGridRow: { gap: 8 },
   headerActions: { flexDirection: 'row', alignItems: 'center', gap: 2 },
   searchField: {
     height: 46,

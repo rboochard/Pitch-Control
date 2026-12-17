@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { Feather } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { Modal, Platform, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { FlatList, Modal, Platform, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppPressable as Pressable, AppText as Text } from '@/components/AppControls';
 import { HelpQuestionMark } from '@/components/HelpTooltip';
@@ -32,6 +32,7 @@ import { useSquadSelection } from '@/store/SquadContext';
 import { MODAL_SCRIM_COLOR } from '@/constants/colors';
 import { APP_ICON_REGISTRY } from '@/constants/iconRegistry';
 import { getScreenContentBottomPadding, isWideWorkspace, MAX_SCREEN_CONTENT_WIDTH, ROSTER_TWO_COLUMN_MIN_WIDTH, WIDE_LAYOUT_MIN_WIDTH } from '@/constants/responsive';
+import { VIRTUALIZED_LIST_PROPS } from '@/constants/listVirtualization';
 import { EmptyStateCard } from '@/components/EmptyStateCard';
 
 type ExtraMetric = 'fouls' | 'interceptions' | 'yellowCards' | 'redCards';
@@ -992,6 +993,7 @@ export default function PlayerStatsScreen() {
         summaryCardWidth - 16 - (summaryCardWidth >= 760 ? 260 : 0),
         132 + summaryColumns.length * 54,
       );
+  const summaryTableMaxHeight = Math.max(180, Math.min(480, Math.round(viewportHeight * 0.55)));
   const summaryPlayerColumnStyle = fitSummaryTable ? { width: collapsedPlayerWidth } : null;
   const summaryMetricColumnStyle = fitSummaryTable ? { width: collapsedMetricWidth } : null;
   // A narrow column needs a smaller heading so words like Assists stay on one line.
@@ -1914,101 +1916,116 @@ export default function PlayerStatsScreen() {
           ]}
           testID="player-summary-table-grid"
         >
-          <View style={[
-            styles.summaryTableRow,
-            useWideStatGrid && styles.summaryTableRowWide,
-            styles.summaryTableHeader,
-            useWideStatGrid && styles.summaryTableHeaderWide,
-            { borderBottomColor: colors.border },
-          ]}>
-            <Text style={[
-              useWideStatGrid ? styles.summaryPlayerColumnWide : styles.summaryPlayerColumn,
-              summaryPlayerColumnStyle,
-              styles.summaryTableHeading,
-              { color: colors.mutedForeground },
-            ]}>Player</Text>
-            {summaryColumns.map((column) => {
-              const sorted = summarySortMetric === column.metric;
-              return (
-                <Pressable
-                  key={`${column.metric}-${column.label}`}
-                  accessibilityRole="button"
-                  accessibilityLabel={`Sort by ${column.label}`}
-                  onPress={() => {
-                    if (summarySortMetric === column.metric) {
-                      setSummarySortDirection((direction) => direction === 'desc' ? 'asc' : 'desc');
-                    } else {
-                      setSummarySortMetric(column.metric);
-                      setSummarySortDirection('desc');
-                    }
-                  }}
-                  style={[
-                    useWideStatGrid ? styles.summaryMetricColumnWide : styles.summaryMetricColumn,
-                    summaryMetricColumnStyle,
-                    styles.summarySortButton,
-                  ]}
-                  testID={`player-summary-sort-${column.metric}`}
-                >
-                  <Text numberOfLines={2} style={[styles.summaryTableHeading, summaryMetricHeadingStyle, { color: sorted ? colors.primary : colors.mutedForeground }]}>
-                    {column.label}
-                  </Text>
-                  {sorted ? (
-                    <Feather name={summarySortDirection === 'desc' ? 'arrow-down' : 'arrow-up'} size={11} color={colors.primary} />
-                  ) : null}
-                </Pressable>
-              );
-            })}
-          </View>
-          {visibleSummaryRows.length ? visibleSummaryRows.map((row) => (
-            <View key={row.id} style={[
-              styles.summaryTableRow,
-              useWideStatGrid && styles.summaryTableRowWide,
-              { borderBottomColor: colors.border },
+          <FlatList
+            {...VIRTUALIZED_LIST_PROPS}
+            style={[
+              { width: summaryGridWidth },
+              visibleSummaryRows.length > 8 ? { maxHeight: summaryTableMaxHeight } : null,
             ]}
-              testID={`player-summary-row-${row.id}`}>
+            data={visibleSummaryRows}
+            keyExtractor={(row) => row.id}
+            nestedScrollEnabled
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={visibleSummaryRows.length > 8}
+            ListHeaderComponent={(
               <View style={[
-                useWideStatGrid ? styles.summaryPlayerColumnWide : styles.summaryPlayerColumn,
-                summaryPlayerColumnStyle,
+                styles.summaryTableRow,
+                useWideStatGrid && styles.summaryTableRowWide,
+                styles.summaryTableHeader,
+                useWideStatGrid && styles.summaryTableHeaderWide,
+                { borderBottomColor: colors.border },
               ]}>
-                {row.jerseyNumber ? (
-                  <Text style={[styles.summaryJersey, { color: colors.primary }]}>{`#${row.jerseyNumber}`}</Text>
-                ) : null}
-                <View style={styles.summaryPlayerCopy}>
-                  <Text numberOfLines={1} style={[styles.summaryPlayerName, { color: colors.foreground }]}>{row.name}</Text>
-                  <Text numberOfLines={1} style={[styles.summaryPlayerPosition, { color: colors.mutedForeground }]}>
-                    {[...(positionGroupsByIdentity.get(row.id) ?? [])].join(' · ') || '—'}
-                  </Text>
-                </View>
+                <Text style={[
+                  useWideStatGrid ? styles.summaryPlayerColumnWide : styles.summaryPlayerColumn,
+                  summaryPlayerColumnStyle,
+                  styles.summaryTableHeading,
+                  { color: colors.mutedForeground },
+                ]}>Player</Text>
+                {summaryColumns.map((column) => {
+                  const sorted = summarySortMetric === column.metric;
+                  return (
+                    <Pressable
+                      key={`${column.metric}-${column.label}`}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Sort by ${column.label}`}
+                      onPress={() => {
+                        if (summarySortMetric === column.metric) {
+                          setSummarySortDirection((direction) => direction === 'desc' ? 'asc' : 'desc');
+                        } else {
+                          setSummarySortMetric(column.metric);
+                          setSummarySortDirection('desc');
+                        }
+                      }}
+                      style={[
+                        useWideStatGrid ? styles.summaryMetricColumnWide : styles.summaryMetricColumn,
+                        summaryMetricColumnStyle,
+                        styles.summarySortButton,
+                      ]}
+                      testID={`player-summary-sort-${column.metric}`}
+                    >
+                      <Text numberOfLines={2} style={[styles.summaryTableHeading, summaryMetricHeadingStyle, { color: sorted ? colors.primary : colors.mutedForeground }]}>
+                        {column.label}
+                      </Text>
+                      {sorted ? (
+                        <Feather name={summarySortDirection === 'desc' ? 'arrow-down' : 'arrow-up'} size={11} color={colors.primary} />
+                      ) : null}
+                    </Pressable>
+                  );
+                })}
               </View>
-              {summaryColumns.map((column) => {
-                const value = column.metric === 'apps'
-                  ? String(row.apps)
-                  : formatPlayerStatMetricValue(
-                      getReportMetricValue(row.stats, column.metric),
-                      column.metric,
-                      metricAttempts(row.stats, column.metric),
-                    );
-                return (
-                  <Text
-                    key={`${row.id}-${column.metric}-${column.label}`}
-                    numberOfLines={1}
-                    style={[
-                      useWideStatGrid ? styles.summaryMetricColumnWide : styles.summaryMetricColumn,
-                      summaryMetricColumnStyle,
-                      styles.summaryTableValue,
-                      { color: colors.foreground },
-                    ]}
-                  >
-                    {value}
-                  </Text>
-                );
-              })}
-            </View>
-          )) : (
-            <Text style={[styles.summaryEmptyText, { color: colors.mutedForeground }]}>
-              No player stats match these filters yet.
-            </Text>
-          )}
+            )}
+            ListEmptyComponent={(
+              <Text style={[styles.summaryEmptyText, { color: colors.mutedForeground }]}>
+                No player stats match these filters yet.
+              </Text>
+            )}
+            renderItem={({ item: row }) => (
+              <View style={[
+                styles.summaryTableRow,
+                useWideStatGrid && styles.summaryTableRowWide,
+                { borderBottomColor: colors.border },
+              ]}
+                testID={`player-summary-row-${row.id}`}>
+                <View style={[
+                  useWideStatGrid ? styles.summaryPlayerColumnWide : styles.summaryPlayerColumn,
+                  summaryPlayerColumnStyle,
+                ]}>
+                  {row.jerseyNumber ? (
+                    <Text style={[styles.summaryJersey, { color: colors.primary }]}>{`#${row.jerseyNumber}`}</Text>
+                  ) : null}
+                  <View style={styles.summaryPlayerCopy}>
+                    <Text numberOfLines={1} style={[styles.summaryPlayerName, { color: colors.foreground }]}>{row.name}</Text>
+                    <Text numberOfLines={1} style={[styles.summaryPlayerPosition, { color: colors.mutedForeground }]}>
+                      {[...(positionGroupsByIdentity.get(row.id) ?? [])].join(' · ') || '—'}
+                    </Text>
+                  </View>
+                </View>
+                {summaryColumns.map((column) => {
+                  const value = column.metric === 'apps'
+                    ? String(row.apps)
+                    : formatPlayerStatMetricValue(
+                        getReportMetricValue(row.stats, column.metric),
+                        column.metric,
+                        metricAttempts(row.stats, column.metric),
+                      );
+                  return (
+                    <Text
+                      key={`${row.id}-${column.metric}-${column.label}`}
+                      numberOfLines={1}
+                      style={[
+                        useWideStatGrid ? styles.summaryMetricColumnWide : styles.summaryMetricColumn,
+                        summaryMetricColumnStyle,
+                        styles.summaryTableValue,
+                        { color: colors.foreground },
+                      ]}
+                    >
+                      {value}
+                    </Text>
+                  );
+                })}
+              </View>
+            )}
+          />
         </View>
       </ScrollView>
       </View>
@@ -3082,22 +3099,28 @@ export default function PlayerStatsScreen() {
                   ? 'Choose who made this save.'
                   : 'Choose who faced this shot.'}
             </Text>
-            <ScrollView style={styles.goalkeeperChoices} keyboardShouldPersistTaps="handled">
-              <Pressable
-                accessibilityRole="button"
-                accessibilityState={{ selected: currentGoalkeeperEvent?.goalkeeperPlayerId === null }}
-                onPress={() => chooseGoalkeeperForEvent(null)}
-                style={[styles.goalkeeperChoice, { borderColor: colors.border, backgroundColor: colors.secondary }]}
-                testID="match-goalkeeper-choice-unassigned"
-              >
-                <Text style={[styles.goalkeeperChoiceText, { color: colors.foreground }]}>Leave unassigned</Text>
-                {currentGoalkeeperEvent?.goalkeeperPlayerId === null
-                  ? <Feather name="check" size={18} color={colors.primary} />
-                  : null}
-              </Pressable>
-              {goalkeeperCandidates.map((candidate) => (
+            <FlatList
+              {...VIRTUALIZED_LIST_PROPS}
+              style={styles.goalkeeperChoices}
+              keyboardShouldPersistTaps="handled"
+              data={goalkeeperCandidates}
+              keyExtractor={(candidate) => candidate.id}
+              ListHeaderComponent={(
                 <Pressable
-                  key={candidate.id}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: currentGoalkeeperEvent?.goalkeeperPlayerId === null }}
+                  onPress={() => chooseGoalkeeperForEvent(null)}
+                  style={[styles.goalkeeperChoice, { borderColor: colors.border, backgroundColor: colors.secondary }]}
+                  testID="match-goalkeeper-choice-unassigned"
+                >
+                  <Text style={[styles.goalkeeperChoiceText, { color: colors.foreground }]}>Leave unassigned</Text>
+                  {currentGoalkeeperEvent?.goalkeeperPlayerId === null
+                    ? <Feather name="check" size={18} color={colors.primary} />
+                    : null}
+                </Pressable>
+              )}
+              renderItem={({ item: candidate }) => (
+                <Pressable
                   accessibilityRole="button"
                   accessibilityState={{ selected: currentGoalkeeperEvent?.goalkeeperPlayerId === candidate.id }}
                   onPress={() => chooseGoalkeeperForEvent(candidate.id)}
@@ -3109,8 +3132,8 @@ export default function PlayerStatsScreen() {
                     ? <Feather name="check" size={18} color={colors.primary} />
                     : null}
                 </Pressable>
-              ))}
-            </ScrollView>
+              )}
+            />
           </View>
         </View>
       </Modal>

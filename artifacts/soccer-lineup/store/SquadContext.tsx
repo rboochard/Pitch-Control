@@ -666,7 +666,13 @@ export function SquadProvider({ children }: { children: ReactNode }) {
   }
   const wearablePublishedContextRef = useRef('');
   const wearableContextPublishInFlightRef = useRef(false);
+  const wearableContextPublishPendingRef = useRef(false);
+  const wearablePublishContextRef = useRef<() => void>(() => undefined);
   const wearablePollInFlightRef = useRef(false);
+  const wearablePollRequestedRef = useRef(false);
+  const wearablePollRef = useRef<() => void>(() => undefined);
+  const wearablePendingPollRef = useRef(true);
+  const wearableLastContextRef = useRef('');
   const wearableProcessingIdsRef = useRef(new Set<string>());
   const wearableProcessedEventIdsRef = useRef(new Set<string>());
   const wearableReviewBacklogIdsRef = useRef(new Set<string>());
@@ -769,6 +775,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
     setWearableSyncReviewAccepted(true);
     setWearableSyncReviewRequired(skippedItems.length > 0);
     setWearableSyncReviewItems(skippedItems);
+    wearablePollRef.current();
     void AsyncStorage.setItem(WEARABLE_SYNC_REVIEW_KEY, JSON.stringify({
       accepted: true,
       backlogIds: [...backlogIds],
@@ -835,6 +842,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
       });
     }
 
+    wearablePollRef.current();
     if (failures.length > 0) {
       throw new Error(
         `${discardedIds.length} removed; ${failures.length} could not be removed. ${failures[0]}`,
@@ -3613,7 +3621,11 @@ export function SquadProvider({ children }: { children: ReactNode }) {
     const eventEmitter = new NativeEventEmitter(NativeModules.PitchControlWearBridge);
     let cancelled = false;
     const publishContext = async () => {
-      if (wearableContextPublishInFlightRef.current) return;
+      if (wearableContextPublishInFlightRef.current) {
+        wearableContextPublishPendingRef.current = true;
+        return;
+      }
+      wearableContextPublishPendingRef.current = false;
       const json = wearableContextJson;
       if (json.length > 256_000) {
         const issue: WearableSyncIssue = {
@@ -3641,10 +3653,17 @@ export function SquadProvider({ children }: { children: ReactNode }) {
         await bridge.syncContext!(json);
         if (!cancelled) wearablePublishedContextRef.current = json;
       } catch {
-        // Keep the last successful payload so a later interval can retry.
+        // Keep the last successful payload so the next publish trigger can retry.
       } finally {
         wearableContextPublishInFlightRef.current = false;
+        if (wearableContextPublishPendingRef.current) {
+          wearableContextPublishPendingRef.current = false;
+          wearablePublishContextRef.current();
+        }
       }
+    };
+    wearablePublishContextRef.current = () => {
+      void publishContext();
     };
 
     const importEvent = (event: WearableEvent): string | null => {
@@ -3915,11 +3934,16 @@ export function SquadProvider({ children }: { children: ReactNode }) {
 
     const poll = async () => {
       if (
+        cancelled ||
         AppState.currentState !== 'active' ||
         wearableSyncPaused ||
-        !wearableSyncReviewReady ||
-        wearablePollInFlightRef.current
+        !wearableSyncReviewReady
       ) return;
+      if (wearablePollInFlightRef.current) {
+        wearablePollRequestedRef.current = true;
+        return;
+      }
+      wearablePollRequestedRef.current = false;
       const pollStartedAt = performanceNow();
       let queueSize = 0;
       let oldestEventAgeMs = 0;
@@ -3968,6 +3992,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
           left.key.localeCompare(right.key),
         );
         if (!wearableSyncReviewAccepted && reviewItems.length > 0) {
+          wearablePendingPollRef.current = true;
           setWearableSyncReviewRequired(true);
           setWearableSyncReviewItems((previous) =>
             JSON.stringify(previous) === JSON.stringify(reviewItems) ? previous : reviewItems,
@@ -4075,11 +4100,13 @@ export function SquadProvider({ children }: { children: ReactNode }) {
           }
         }
         const nextIssues = issues.slice(0, 100);
+        wearablePendingPollRef.current = nextIssues.length > 0 || skippedItems.length > 0;
         setWearableSyncIssues((previous) =>
           JSON.stringify(previous) === JSON.stringify(nextIssues) ? previous : nextIssues,
         );
       } catch (error) {
         failed = true;
+        wearablePendingPollRef.current = true;
         const issue: WearableSyncIssue = {
           key: 'inbox-read-error',
           eventId: null,
@@ -4103,9 +4130,16 @@ export function SquadProvider({ children }: { children: ReactNode }) {
           oldestEventAgeMs,
           failed,
         });
+        if (wearablePollRequestedRef.current) {
+          wearablePollRequestedRef.current = false;
+          wearablePollRef.current();
+        }
       }
     };
 
+    wearablePollRef.current = () => {
+      if (AppState.currentState === 'active' && !wearableSyncPaused) void poll();
+    };
     const appStateSubscription = AppState.addEventListener('change', (state) => {
       if (state === 'active') {
         void publishContext();
@@ -4113,22 +4147,21 @@ export function SquadProvider({ children }: { children: ReactNode }) {
       }
     });
     const inboxSubscription = eventEmitter.addListener('wearableInboxChanged', () => {
-      if (AppState.currentState === 'active' && !wearableSyncPaused) void poll();
+      if (AppState.currentState === 'active' && !wearableSyncPaused) {
+        void publishContext();
+        void poll();
+      }
     });
+    const contextChanged = wearableLastContextRef.current !== wearableContextJson;
+    wearableLastContextRef.current = wearableContextJson;
     if (AppState.currentState === 'active') {
       void publishContext();
-      if (!wearableSyncPaused) void poll();
+      if (!wearableSyncPaused && (!contextChanged || wearablePendingPollRef.current)) void poll();
     }
-    const intervalMs = wearableSyncPaused ? 30_000 : 10_000;
-    const timer = setInterval(() => {
-      if (AppState.currentState === 'active') {
-        void publishContext();
-        if (!wearableSyncPaused) void poll();
-      }
-    }, intervalMs);
     return () => {
       cancelled = true;
-      clearInterval(timer);
+      wearablePollRef.current = () => undefined;
+      wearablePublishContextRef.current = () => undefined;
       appStateSubscription.remove();
       inboxSubscription.remove();
     };

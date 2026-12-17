@@ -1,7 +1,7 @@
 import { Feather } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import React, { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Alert, Modal, Platform, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { ActivityIndicator, Alert, FlatList, Modal, Platform, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { EmptyStateCard } from '@/components/EmptyStateCard';
 import { PracticeSessionEditor } from '@/components/PracticeSessionEditor';
@@ -23,6 +23,7 @@ import {
   screenHeaderTopPadding,
 } from '@/components/ScreenHeader';
 import { getScreenContentBottomPadding, MAX_SCREEN_CONTENT_WIDTH, isWideWorkspace } from '@/constants/responsive';
+import { VIRTUALIZED_LIST_PROPS } from '@/constants/listVirtualization';
 import { CARD_SPACING } from '@/constants/cardSpacing';
 import { MODAL_SCRIM_COLOR } from '@/constants/colors';
 import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
@@ -291,15 +292,16 @@ function PracticeSelector({
   };
 
   const optionList = (
-    <ScrollView
+    <FlatList
+      {...VIRTUALIZED_LIST_PROPS}
       style={styles.practiceSelectorOptions}
       contentContainerStyle={styles.practiceSelectorOptionsContent}
       keyboardShouldPersistTaps="handled"
       showsVerticalScrollIndicator={false}
-    >
-      {renderOption(null)}
-      {sessions.map((session) => renderOption(session))}
-    </ScrollView>
+      data={[null, ...sessions]}
+      keyExtractor={(session) => session?.id ?? 'all-practices'}
+      renderItem={({ item }) => renderOption(item)}
+    />
   );
 
   if (inlinePicker) return optionList;
@@ -1392,75 +1394,297 @@ export default function PracticesScreen() {
     ]);
   };
 
+  const renderPracticeSessionCard = (session: PracticeSession) => (
+    <View
+      style={[
+        compactCardStyle(styles.sessionCard),
+        { backgroundColor: colors.card, borderColor: colors.border, width: '100%' },
+        styles.sessionCardListItem,
+      ]}
+      testID={`practice-session-card-${session.id}`}
+    >
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`Edit practice ${formatIsoDate(session.date, dateFormat)}`}
+        onPress={() => {
+          setIsNewSession(false);
+          setEditingSessionId(session.id);
+        }}
+        style={styles.sessionCardMain}
+        testID={`practice-session-${session.id}`}
+      >
+        <View style={styles.sessionTopLine}>
+          <View style={styles.sessionTitleGroup}>
+            <Text style={[styles.sessionDate, { color: colors.primary }]}>
+              {formatIsoDate(session.date, dateFormat)}
+              {session.time ? ` · ${formatPracticeTime(session.time)}` : ''}
+            </Text>
+            <Text numberOfLines={1} style={[styles.sessionTitle, { color: colors.foreground }]}>
+              {session.title.trim() || 'Practice'}
+            </Text>
+          </View>
+          <Feather name="chevron-right" size={19} color={colors.mutedForeground} />
+        </View>
+        <Text style={[styles.sessionSummary, { color: colors.mutedForeground }]}>
+          {attendanceSummary(session)}
+        </Text>
+        <View style={styles.sessionMetadata}>
+          {session.drills.length ? (
+            <Text style={[styles.metadataChip, { backgroundColor: colors.secondary, color: colors.foreground }]}>
+              {session.drills.length} {session.drills.length === 1 ? 'drill' : 'drills'}
+            </Text>
+          ) : null}
+          {session.observations.length ? (
+            <Text style={[styles.metadataChip, { backgroundColor: colors.secondary, color: colors.foreground }]}>
+              {session.observations.length} log {session.observations.length === 1 ? 'entry' : 'entries'}
+            </Text>
+          ) : null}
+          {!session.drills.length && !session.observations.length ? (
+            <Text style={[styles.attendanceOnly, { color: colors.mutedForeground }]}>Attendance only</Text>
+          ) : null}
+        </View>
+      </Pressable>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`Quick log for ${session.title.trim() || 'Practice'}`}
+        onPress={() => setQuickLogSessionId(session.id)}
+        style={[styles.sessionQuickLogButton, { backgroundColor: colors.secondary, borderColor: colors.border }]}
+        testID={`practice-session-quick-log-${session.id}`}
+      >
+        <Feather name="plus" size={15} color={colors.primary} />
+        <Text style={[styles.sessionQuickLogText, { color: colors.foreground }]}>Quick log</Text>
+      </Pressable>
+    </View>
+  );
+
+  const screenHeader = (
+    <ScreenHeaderContextGroup>
+      <ScreenHeader
+        title="Practices"
+        rightAction={
+          <View style={styles.headerActions}>
+            <ScreenHeaderActionButton
+              label="Add practice"
+              disabled={!ready || !activeTeamId}
+              onPress={openNewSession}
+              testID="practice-new"
+            />
+            <CalendarShortcut />
+          </View>
+        }
+        context={<ScreenContextRow>
+          <TeamContextSwitcher
+            openContextPickerRequest={practicePickerRequest}
+            contextSegments={ready && activeTeamId ? [{
+              id: 'practice',
+              label: practiceContextLabel,
+              accessibilityLabel: `Choose practice. Current: ${practiceContextLabel}`,
+              expanded: practiceSelectorOpen,
+              onPress: () => setPracticeSelectorOpen(true),
+              testID: 'practice-selector-toggle',
+              picker: {
+                stepLabel: 'Practice',
+                title: 'Choose a practice',
+                summary: practiceContextLabel,
+                hint: 'Choose a practice to focus the page.',
+                onClose: () => setPracticeSelectorOpen(false),
+                renderContent: (onComplete) => (
+                  <PracticeSelector
+                    sessions={practiceSessions}
+                    selectedSessionId={selectedPractice?.id ?? null}
+                    dateFormat={dateFormat}
+                    wideLayout={wideLayout}
+                    expanded={practiceSelectorOpen}
+                    onExpandedChange={setPracticeSelectorOpen}
+                    showTrigger={false}
+                    inlinePicker
+                    onComplete={onComplete}
+                    onSelect={(sessionId) => {
+                      setSelectedPracticeId(sessionId);
+                      setFocusedPracticeId(null);
+                      setSelectedHistoryKey(null);
+                      setSelectedDrillId(null);
+                      setIsChoosingProgressPractice(false);
+                    }}
+                  />
+                ),
+              },
+            }] : []}
+          />
+        </ScreenContextRow>}
+      />
+    </ScreenHeaderContextGroup>
+  );
+
+  const phoneViewMenu = (
+    <View style={styles.viewMenuRail} testID="practice-view-rail">
+      <TopMenuRow testID="practice-view-controls">
+        {PRACTICE_VIEWS.map((option) => {
+          const expanded = view === option.id;
+          const palette = submenuTogglePalette(colors, expanded);
+          return (
+            <TopMenuButton
+              key={option.id}
+              label={option.label}
+              accessibilityLabel={option.accessibilityLabel}
+              icon={option.icon}
+              style={styles.practiceFocusButton}
+              expanded={expanded}
+              palette={palette}
+              controls="practice-view-content"
+              onPress={() => {
+                setView((current) => current === option.id ? null : option.id);
+                setOpenProgressFilter(null);
+                setIsChoosingProgressPractice(false);
+              }}
+              testID={`practice-view-${option.id}`}
+              titleGroupTestID={`practice-view-label-group-${option.id}`}
+              iconTestID={`practice-view-icon-${option.id}`}
+              labelTestID={`practice-view-label-${option.id}`}
+            />
+          );
+        })}
+      </TopMenuRow>
+    </View>
+  );
+
+  const practiceOverview = (
+    <PracticeOverview
+      sessions={filteredPracticeSessions}
+      selectedSession={wideLayout && activePracticeMenu === 'sessions' ? focusedPractice : selectedPractice}
+      dateFormat={dateFormat}
+      wideLayout={wideLayout && activePracticeMenu !== 'sessions'}
+      compact={!wideLayout && view !== null}
+      onOpenSession={(sessionId) => {
+        setIsNewSession(false);
+        setEditingSessionId(sessionId);
+      }}
+      onQuickLog={setQuickLogSessionId}
+      onAddPractice={openNewSession}
+      onViewProgress={() => {
+        setView('progress');
+        if (wideLayout) setActivePracticeMenu('progress');
+        setOpenProgressFilter(null);
+      }}
+    />
+  );
+
+  const planReadinessSection = view === 'sessions' && practicePlanSession ? (
+    <View
+      style={[styles.planReadinessCard, { backgroundColor: colors.card, borderColor: colors.border }]}
+      testID="practice-plan-readiness"
+    >
+      <View style={styles.overviewCardHeading}>
+        <View style={styles.overviewSkillCopy}>
+          <Text style={[styles.overviewCardLabel, { color: colors.foreground }]}>Practice setup</Text>
+          <Text style={[styles.helperText, { color: colors.mutedForeground }]}>
+            {practicePlanSession.title.trim() || 'Practice'}
+          </Text>
+        </View>
+        <Text style={[styles.helperText, { color: colors.primary, fontWeight: TEXT_WEIGHT.bold }]}>
+          {[practicePlanSession.date, practicePlanSession.attendance.length, practicePlanSession.drills.length]
+            .filter(Boolean).length}/3 ready
+        </Text>
+      </View>
+      <View style={styles.planReadinessItems}>
+        {[
+          { label: 'Scheduled', complete: Boolean(practicePlanSession.date) },
+          { label: 'Players on roster', complete: practicePlanSession.attendance.length > 0 },
+          { label: 'Drills planned', complete: practicePlanSession.drills.length > 0 },
+        ].map((item) => (
+          <View key={item.label} style={styles.planReadinessItem}>
+            <Feather
+              name={item.complete ? 'check-circle' : 'circle'}
+              size={15}
+              color={item.complete ? colors.primary : colors.mutedForeground}
+            />
+            <Text style={[styles.overviewMeta, { color: item.complete ? colors.foreground : colors.mutedForeground }]}>
+              {item.label}
+            </Text>
+          </View>
+        ))}
+      </View>
+      <Pressable
+        accessibilityRole="button"
+        onPress={() => openPracticeEditor(practicePlanSession.id)}
+        style={[styles.overviewActionButton, { backgroundColor: colors.secondary, borderColor: colors.border }]}
+        testID="practice-plan-edit"
+      >
+        <Feather name="edit-2" size={14} color={colors.primary} />
+        <Text style={[styles.overviewActionText, { color: colors.foreground }]}>Edit practice setup</Text>
+      </Pressable>
+    </View>
+  ) : null;
+
+  const phoneScheduleAction = view === 'sessions' && !wideLayout ? (
+    <Pressable
+      accessibilityRole="button"
+      onPress={() => setScheduleVisible(true)}
+      style={[styles.scheduleAction, { backgroundColor: colors.secondary, borderColor: colors.border }]}
+      testID="practice-open-schedule"
+    >
+      <Feather name="repeat" size={16} color={colors.primary} />
+      <Text style={[styles.scheduleActionText, { color: colors.foreground }]}>Schedule repeating practices</Text>
+    </Pressable>
+  ) : null;
+
+  const phoneSessionListMode = ready && activeTeamId && view === 'sessions' &&
+    !wideLayout && practiceSessions.length > 0;
+
+  const phoneSessionListHeader = (
+    <View style={styles.practiceHeaderStack}>
+      {phoneViewMenu}
+      {practiceOverview}
+      {planReadinessSection}
+      {phoneScheduleAction}
+    </View>
+  );
+
   return (
     <View style={[styles.screen, { backgroundColor: colors.background, paddingTop: Platform.OS === 'web' ? 0 : topInset }]}>
+      <View
+        style={[
+          styles.practiceScreenHeader,
+          { maxWidth: MAX_SCREEN_CONTENT_WIDTH, paddingTop: Platform.OS === 'web' ? topInset : 0 },
+        ]}
+      >
+        {screenHeader}
+      </View>
+      {phoneSessionListMode ? (
+        <View style={[styles.practiceWorkspace, styles.practiceListWorkspace]} testID="practice-workspace">
+          <View
+            style={styles.practiceListViewContent}
+            nativeID="practice-view-content"
+            testID="practice-view-content"
+          >
+            <FlatList
+              {...VIRTUALIZED_LIST_PROPS}
+              style={styles.screen}
+              contentContainerStyle={[
+                styles.content,
+                styles.practiceFlatListContent,
+                { maxWidth: MAX_SCREEN_CONTENT_WIDTH, paddingBottom: contentBottomPadding },
+              ]}
+              data={filteredPracticeSessions}
+              keyExtractor={(session) => session.id}
+              renderItem={({ item }) => renderPracticeSessionCard(item)}
+              ListHeaderComponent={phoneSessionListHeader}
+              testID="practice-session-list"
+              showsVerticalScrollIndicator={false}
+              keyboardShouldPersistTaps="handled"
+            />
+          </View>
+        </View>
+      ) : (
       <ScrollView
         style={styles.screen}
         contentContainerStyle={[
           styles.content,
           { maxWidth: MAX_SCREEN_CONTENT_WIDTH, paddingBottom: contentBottomPadding },
-          { paddingTop: Platform.OS === 'web' ? topInset : 0 },
         ]}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
       >
-        <ScreenHeaderContextGroup>
-          <ScreenHeader
-            title="Practices"
-            rightAction={
-              <View style={styles.headerActions}>
-                <ScreenHeaderActionButton
-                  label="Add practice"
-                  disabled={!ready || !activeTeamId}
-                  onPress={openNewSession}
-                  testID="practice-new"
-                />
-                <CalendarShortcut />
-              </View>
-            }
-            context={<ScreenContextRow>
-            <TeamContextSwitcher
-              openContextPickerRequest={practicePickerRequest}
-              contextSegments={ready && activeTeamId ? [{
-                id: 'practice',
-                label: practiceContextLabel,
-                accessibilityLabel: `Choose practice. Current: ${practiceContextLabel}`,
-                expanded: practiceSelectorOpen,
-                onPress: () => setPracticeSelectorOpen(true),
-                testID: 'practice-selector-toggle',
-                picker: {
-                  stepLabel: 'Practice',
-                  title: 'Choose a practice',
-                  summary: practiceContextLabel,
-                  hint: 'Choose a practice to focus the page.',
-                  onClose: () => setPracticeSelectorOpen(false),
-                  renderContent: (onComplete) => (
-                    <PracticeSelector
-                      sessions={practiceSessions}
-                      selectedSessionId={selectedPractice?.id ?? null}
-                      dateFormat={dateFormat}
-                      wideLayout={wideLayout}
-                      expanded={practiceSelectorOpen}
-                      onExpandedChange={setPracticeSelectorOpen}
-                      showTrigger={false}
-                      inlinePicker
-                      onComplete={onComplete}
-                      onSelect={(sessionId) => {
-                        setSelectedPracticeId(sessionId);
-                        setFocusedPracticeId(null);
-                        setSelectedHistoryKey(null);
-                        setSelectedDrillId(null);
-                        setIsChoosingProgressPractice(false);
-                      }}
-                    />
-                  ),
-                },
-              }] : []}
-            />
-          </ScreenContextRow>}
-          />
-        </ScreenHeaderContextGroup>
-
         {!ready ? (
           <View style={styles.loading}>
             <ActivityIndicator color={colors.primary} />
@@ -1521,199 +1745,28 @@ export default function PracticesScreen() {
                   panelTestID="practice-view-options"
                 />
               </ProgressiveControlPane>
-            ) : (
-              <View style={styles.viewMenuRail} testID="practice-view-rail">
-                <TopMenuRow testID="practice-view-controls">
-                  {PRACTICE_VIEWS.map((option) => {
-                    const expanded = view === option.id;
-                    const palette = submenuTogglePalette(colors, expanded);
-                    return (
-                      <TopMenuButton
-                        key={option.id}
-                        label={option.label}
-                        accessibilityLabel={option.accessibilityLabel}
-                        icon={option.icon}
-                        style={styles.practiceFocusButton}
-                        expanded={expanded}
-                        palette={palette}
-                        controls="practice-view-content"
-                        onPress={() => {
-                          setView((current) => current === option.id ? null : option.id);
-                          setOpenProgressFilter(null);
-                          setIsChoosingProgressPractice(false);
-                        }}
-                        testID={`practice-view-${option.id}`}
-                        titleGroupTestID={`practice-view-label-group-${option.id}`}
-                        iconTestID={`practice-view-icon-${option.id}`}
-                        labelTestID={`practice-view-label-${option.id}`}
-                      />
-                    );
-                  })}
-                </TopMenuRow>
-              </View>
-            )}
+            ) : phoneViewMenu}
             <View
               nativeID="practice-view-content"
               style={[styles.practiceViewContent, wideLayout && styles.practiceViewContentWide]}
               testID="practice-view-content"
             >
-            {view === 'sessions' || view === null ? (
-              <PracticeOverview
-                sessions={filteredPracticeSessions}
-                selectedSession={wideLayout && activePracticeMenu === 'sessions' ? focusedPractice : selectedPractice}
-                dateFormat={dateFormat}
-                wideLayout={wideLayout && activePracticeMenu !== 'sessions'}
-                compact={!wideLayout && view !== null}
-                onOpenSession={(sessionId) => {
-                  setIsNewSession(false);
-                  setEditingSessionId(sessionId);
-                }}
-                onQuickLog={setQuickLogSessionId}
-                onAddPractice={openNewSession}
-                onViewProgress={() => {
-                  setView('progress');
-                  if (wideLayout) setActivePracticeMenu('progress');
-                  setOpenProgressFilter(null);
-                }}
+            {view === 'sessions' || view === null ? practiceOverview : null}
+
+            {planReadinessSection}
+
+            {phoneScheduleAction}
+
+            {view === 'sessions' && !wideLayout && !practiceSessions.length ? (
+              <EmptyStateCard
+                icon="calendar"
+                title="No practices yet"
+                message="Start with attendance. Add drills and skill tracking only when you need them."
+                actionLabel="Add practice"
+                onAction={openNewSession}
+                actionTestID="practice-empty-add"
+                testID="practice-empty"
               />
-            ) : null}
-
-            {view === 'sessions' && practicePlanSession ? (
-              <View
-                style={[styles.planReadinessCard, { backgroundColor: colors.card, borderColor: colors.border }]}
-                testID="practice-plan-readiness"
-              >
-                <View style={styles.overviewCardHeading}>
-                  <View style={styles.overviewSkillCopy}>
-                    <Text style={[styles.overviewCardLabel, { color: colors.foreground }]}>Practice setup</Text>
-                    <Text style={[styles.helperText, { color: colors.mutedForeground }]}>
-                      {practicePlanSession.title.trim() || 'Practice'}
-                    </Text>
-                  </View>
-                  <Text style={[styles.helperText, { color: colors.primary, fontWeight: TEXT_WEIGHT.bold }]}>
-                    {[practicePlanSession.date, practicePlanSession.attendance.length, practicePlanSession.drills.length]
-                      .filter(Boolean).length}/3 ready
-                  </Text>
-                </View>
-                <View style={styles.planReadinessItems}>
-                  {[
-                    { label: 'Scheduled', complete: Boolean(practicePlanSession.date) },
-                    { label: 'Players on roster', complete: practicePlanSession.attendance.length > 0 },
-                    { label: 'Drills planned', complete: practicePlanSession.drills.length > 0 },
-                  ].map((item) => (
-                    <View key={item.label} style={styles.planReadinessItem}>
-                      <Feather
-                        name={item.complete ? 'check-circle' : 'circle'}
-                        size={15}
-                        color={item.complete ? colors.primary : colors.mutedForeground}
-                      />
-                      <Text style={[styles.overviewMeta, { color: item.complete ? colors.foreground : colors.mutedForeground }]}>
-                        {item.label}
-                      </Text>
-                    </View>
-                  ))}
-                </View>
-                <Pressable
-                  accessibilityRole="button"
-                  onPress={() => openPracticeEditor(practicePlanSession.id)}
-                  style={[styles.overviewActionButton, { backgroundColor: colors.secondary, borderColor: colors.border }]}
-                  testID="practice-plan-edit"
-                >
-                  <Feather name="edit-2" size={14} color={colors.primary} />
-                  <Text style={[styles.overviewActionText, { color: colors.foreground }]}>Edit practice setup</Text>
-                </Pressable>
-              </View>
-            ) : null}
-
-            {view === 'sessions' && !wideLayout ? (
-              <Pressable
-                accessibilityRole="button"
-                onPress={() => setScheduleVisible(true)}
-                style={[styles.scheduleAction, { backgroundColor: colors.secondary, borderColor: colors.border }]}
-                testID="practice-open-schedule"
-              >
-                <Feather name="repeat" size={16} color={colors.primary} />
-                <Text style={[styles.scheduleActionText, { color: colors.foreground }]}>Schedule repeating practices</Text>
-              </Pressable>
-            ) : null}
-
-            {view === 'sessions' && !wideLayout ? (
-              practiceSessions.length ? (
-                <View style={[styles.sessionGrid, wideLayout && styles.sessionGridWide]} testID="practice-session-list">
-                  {filteredPracticeSessions.map((session) => (
-                    <View
-                      key={session.id}
-                      style={[
-                        compactCardStyle(styles.sessionCard),
-                        { backgroundColor: colors.card, borderColor: colors.border, width: '100%' },
-                      ]}
-                      testID={`practice-session-card-${session.id}`}
-                    >
-                      <Pressable
-                        accessibilityRole="button"
-                        accessibilityLabel={`Edit practice ${formatIsoDate(session.date, dateFormat)}`}
-                        onPress={() => {
-                          setIsNewSession(false);
-                          setEditingSessionId(session.id);
-                        }}
-                        style={styles.sessionCardMain}
-                        testID={`practice-session-${session.id}`}
-                      >
-                      <View style={styles.sessionTopLine}>
-                        <View style={styles.sessionTitleGroup}>
-                          <Text style={[styles.sessionDate, { color: colors.primary }]}>
-                            {formatIsoDate(session.date, dateFormat)}
-                            {session.time ? ` · ${formatPracticeTime(session.time)}` : ''}
-                          </Text>
-                          <Text numberOfLines={1} style={[styles.sessionTitle, { color: colors.foreground }]}>
-                            {session.title.trim() || 'Practice'}
-                          </Text>
-                        </View>
-                        <Feather name="chevron-right" size={19} color={colors.mutedForeground} />
-                      </View>
-                      <Text style={[styles.sessionSummary, { color: colors.mutedForeground }]}>
-                        {attendanceSummary(session)}
-                      </Text>
-                      <View style={styles.sessionMetadata}>
-                        {session.drills.length ? (
-                          <Text style={[styles.metadataChip, { backgroundColor: colors.secondary, color: colors.foreground }]}>
-                            {session.drills.length} {session.drills.length === 1 ? 'drill' : 'drills'}
-                          </Text>
-                        ) : null}
-                        {session.observations.length ? (
-                          <Text style={[styles.metadataChip, { backgroundColor: colors.secondary, color: colors.foreground }]}>
-                            {session.observations.length} log {session.observations.length === 1 ? 'entry' : 'entries'}
-                          </Text>
-                        ) : null}
-                        {!session.drills.length && !session.observations.length ? (
-                          <Text style={[styles.attendanceOnly, { color: colors.mutedForeground }]}>Attendance only</Text>
-                        ) : null}
-                      </View>
-                    </Pressable>
-                    <Pressable
-                      accessibilityRole="button"
-                      accessibilityLabel={`Quick log for ${session.title.trim() || 'Practice'}`}
-                      onPress={() => setQuickLogSessionId(session.id)}
-                      style={[styles.sessionQuickLogButton, { backgroundColor: colors.secondary, borderColor: colors.border }]}
-                      testID={`practice-session-quick-log-${session.id}`}
-                    >
-                      <Feather name="plus" size={15} color={colors.primary} />
-                      <Text style={[styles.sessionQuickLogText, { color: colors.foreground }]}>Quick log</Text>
-                    </Pressable>
-                    </View>
-                  ))}
-                </View>
-              ) : (
-                <EmptyStateCard
-                  icon="calendar"
-                  title="No practices yet"
-                  message="Start with attendance. Add drills and skill tracking only when you need them."
-                  actionLabel="Add practice"
-                  onAction={openNewSession}
-                  actionTestID="practice-empty-add"
-                  testID="practice-empty"
-                />
-              )
             ) : view === 'drills' ? (
               <View style={styles.practiceAreaPage} testID="practice-drills">
                 <View style={styles.practiceAreaHeading}>
@@ -2144,6 +2197,7 @@ export default function PracticesScreen() {
           </View>
         )}
       </ScrollView>
+      )}
 
       {editingSession ? (
         <PracticeSessionEditor
@@ -2241,6 +2295,11 @@ const styles = StyleSheet.create({
   overviewDelta: { minWidth: 26, fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold, textAlign: 'right' },
   practiceWorkspace: { width: '100%', gap: SCREEN_STACK_GAP },
   practiceWorkspaceWide: { flexDirection: 'row', alignItems: 'stretch' },
+  practiceListWorkspace: { flex: 1 },
+  practiceListViewContent: { flex: 1, width: '100%' },
+  practiceFlatListContent: { gap: 0, paddingTop: 0 },
+  practiceScreenHeader: { width: '100%', alignSelf: 'center', paddingHorizontal: 16, paddingBottom: SCREEN_STACK_GAP },
+  practiceHeaderStack: { width: '100%', gap: SCREEN_STACK_GAP, marginBottom: SCREEN_STACK_GAP },
   viewMenuRail: { width: '100%' },
   practiceFocusButton: { paddingHorizontal: 5 },
   viewMenuRailWide: { minWidth: 0, maxWidth: 420, flexShrink: 0, gap: 8 },
@@ -2258,6 +2317,7 @@ const styles = StyleSheet.create({
   sessionGrid: { gap: 10 },
   sessionGridWide: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'stretch' },
   sessionCard: { minHeight: 104, borderWidth: 1, borderRadius: 14, padding: CARD_SPACING.compact.padding, gap: 8 },
+  sessionCardListItem: { marginBottom: 10 },
   sessionCardMain: { width: '100%', padding: 0, gap: 8 },
   sessionQuickLogButton: { minHeight: 40, alignSelf: 'flex-start', borderWidth: 1, borderRadius: 10, paddingHorizontal: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
   sessionQuickLogText: { fontSize: TEXT_SIZE.button, fontWeight: TEXT_WEIGHT.semibold },

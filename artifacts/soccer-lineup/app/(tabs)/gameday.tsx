@@ -1,7 +1,7 @@
 import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, Linking, Modal, Platform, ScrollView, StyleSheet, View, useWindowDimensions, type StyleProp, type TextStyle } from 'react-native';
+import { Alert, FlatList, Linking, Modal, Platform, ScrollView, StyleSheet, View, useWindowDimensions, type StyleProp, type TextStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppPressable as Pressable, AppText as Text, AppTextInput as TextInput } from '@/components/AppControls';
 import { GoalEntryModal } from '@/components/GoalEntryModal';
@@ -104,6 +104,7 @@ import { formatDateTime, formatIsoDate, parseDisplayDate } from '@/data/dateForm
 import { CARD_SPACING } from '@/constants/cardSpacing';
 import { MODAL_SCRIM_COLOR } from '@/constants/colors';
 import { getScreenContentBottomPadding, isWideWorkspace, MAX_SCREEN_CONTENT_WIDTH } from '@/constants/responsive';
+import { VIRTUALIZED_LIST_PROPS } from '@/constants/listVirtualization';
 
 const CARD_RECIPIENT_MENU_OPTIONS: EventChoiceOption[] = [
   { id: 'player', label: 'Player' },
@@ -2982,13 +2983,16 @@ export default function GameDayScreen() {
                     hint: 'Choose a match to view and record its events.',
                     renderContent: (onComplete) => (
                       <>
-                        <ScrollView style={styles.matchOptions}>
-                          {matches.map((match) => {
+                        <FlatList
+                          {...VIRTUALIZED_LIST_PROPS}
+                          style={styles.matchOptions}
+                          data={matches}
+                          keyExtractor={(match) => match.id}
+                          renderItem={({ item: match }) => {
                             const selected = match.id === activeMatchId;
                             const palette = selectableCardPalette(colors, selected);
                             return (
                               <Pressable
-                                key={match.id}
                                 accessibilityRole="button"
                                 accessibilityState={{ selected }}
                                 onPress={() => {
@@ -3014,8 +3018,8 @@ export default function GameDayScreen() {
                                 {selected ? <Feather name="check-circle" size={18} color={colors.primary} /> : null}
                               </Pressable>
                             );
-                          })}
-                        </ScrollView>
+                          }}
+                        />
                         <Pressable
                           accessibilityRole="button"
                           accessibilityLabel="Edit selected match"
@@ -4324,12 +4328,14 @@ export default function GameDayScreen() {
                 {lineupIssue}
               </Text>
             ) : null}
-            <ScrollView
+            <FlatList
+              {...VIRTUALIZED_LIST_PROPS}
               style={styles.matchOptions}
               contentContainerStyle={styles.startingLineupOptionsContent}
+              data={savedLineups}
+              keyExtractor={(lineup) => lineup.id}
               testID="gameday-starting-lineup-options"
-            >
-              {(() => {
+              ListHeaderComponent={(() => {
                 const currentAssigned = Object.values(assignments).filter(Boolean).length;
                 const currentSelected = savedStartingPlan?.name === 'Current pitch' ||
                   (!savedStartingPlan && hasSavedMatchAssignments && activeMatch?.lineupFormationId === formation.id &&
@@ -4357,14 +4363,18 @@ export default function GameDayScreen() {
                   </Pressable>
                 );
               })()}
-              {savedLineups.map((lineup) => {
+              ListFooterComponent={!savedLineups.length ? (
+                <Text style={[styles.emptyRoster, { color: colors.mutedForeground }]}>
+                  No saved lineups yet. Use Edit / Create to build one.
+                </Text>
+              ) : null}
+              renderItem={({ item: lineup }) => {
                 const assigned = Object.entries(lineup.assignments).filter(([, id]) => !!id);
                 const selected = savedStartingPlan?.name === lineup.name &&
                   savedStartingPlan.formationId === lineup.formationId;
                 const palette = selectableCardPalette(colors, selected);
                 return (
                   <Pressable
-                    key={lineup.id}
                     accessibilityRole="button"
                     accessibilityState={{ selected }}
                     testID={`gameday-starting-lineup-option-${lineup.id}`}
@@ -4385,13 +4395,8 @@ export default function GameDayScreen() {
                     {selected ? <Feather name="check-circle" size={18} color={colors.primary} /> : null}
                   </Pressable>
                 );
-              })}
-              {!savedLineups.length ? (
-                <Text style={[styles.emptyRoster, { color: colors.mutedForeground }]}>
-                  No saved lineups yet. Use Edit / Create to build one.
-                </Text>
-              ) : null}
-            </ScrollView>
+              }}
+            />
           </View>
         </View>
       </Modal>
