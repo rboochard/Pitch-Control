@@ -15,6 +15,7 @@
     "test:demo-replacement-browser": "DEMO_REPLACEMENT_ONLY=1 node scripts/test-practices-browser.cjs",
     "test:lineups": "node scripts/test-lineups.cjs",
     "test:local-data-migration": "node scripts/test-local-data-migration.cjs",
+    "test:local-data-encryption": "node scripts/test-local-data-encryption.cjs",
     "test:match-captains": "node scripts/test-match-captains.cjs",
     "test:gameday-browser": "node scripts/test-gameday-browser.cjs",
     "test:live-clock-browser": "node scripts/test-gameday-browser.cjs --live-clock",
