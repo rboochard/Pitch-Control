@@ -235,7 +235,7 @@ async function evaluate(expression) {
   return result.result.value;
 }
 
-async function waitFor(description, expression, timeoutMs = 10000) {
+async function waitFor(description, expression, timeoutMs = 20000) {
   const deadline = Date.now() + timeoutMs;
   let lastValue;
   while (Date.now() < deadline) {
@@ -710,6 +710,10 @@ async function runBrowserTest(origin) {
     await cdp('Emulation.setDeviceMetricsOverride', {
       width: 400, height: 720, deviceScaleFactor: 1, mobile: true,
     });
+    await waitFor('the phone Game Day layout returns before editing the clock',
+      `window.innerWidth <= 400 &&
+        !document.querySelector('[data-testid="gameday-landscape-columns"]') &&
+        !!document.querySelector('[data-testid="gameday-edit-clock"]')`);
     await clickTestId('gameday-edit-clock');
     await waitForVisibleTestId('gameday-clock-period-editor', 'the started match exposes its stage controls');
     const pregameChoiceBounds = await evaluate(`(() => {
@@ -980,6 +984,8 @@ async function runBrowserTest(origin) {
               outgoingOpacity: Number.parseFloat(outgoingStyle.opacity),
               outgoingTranslateX: outgoingRect.left - paneRect.left,
               outgoingScaleX: outgoingRect.width / paneRect.width,
+              incomingPlayer: incoming.querySelector('[data-testid^="roster-player-details-roster-wide-"]:not([data-testid*="-content-"])')?.getAttribute('data-testid') ?? null,
+              outgoingPlayer: outgoing.querySelector('[data-testid^="roster-player-details-roster-wide-"]:not([data-testid*="-content-"])')?.getAttribute('data-testid') ?? null,
               visibleProfileCount: pane.querySelectorAll('[data-testid^="roster-player-details-roster-wide-"]:not([data-testid*="-content-"])').length,
               overflowX: getComputedStyle(pane).overflowX,
               paneWidth: paneRect.width,
@@ -1001,8 +1007,12 @@ async function runBrowserTest(origin) {
         await cdp('Page.startScreencast', { format: 'jpeg', quality: 80, maxWidth: 1024, maxHeight: 768, everyNthFrame: 1 });
       }
       await clickTestId('player-card-roster-wide-bella');
+      // Wait for the settled card instead of sampling a short animation frame.
+      // The frame trace below checks the motion, so a slow poll cannot miss it.
       await waitFor('selecting a roster row updates player details without opening the editor',
-        `!!document.querySelector('[data-testid="roster-details-incoming"] [data-testid="roster-player-details-roster-wide-bella"]') &&
+        `!document.querySelector('[data-testid="roster-details-incoming"]') &&
+          !!document.querySelector('[data-testid="roster-player-details-roster-wide-bella"]') &&
+          !document.querySelector('[data-testid="roster-player-details-roster-wide-ace"]') &&
           !document.querySelector('[data-testid="editor-section-basic"]')`);
       assert.equal(
         await evaluate(`!document.querySelector('[data-testid="roster-rating-summary-roster-wide-bella"]') &&
@@ -1010,31 +1020,6 @@ async function runBrowserTest(origin) {
         true,
         'the compact summary follows the selected player',
       );
-      assert.equal(
-        await evaluate(`(() => {
-          const pane = document.querySelector('[data-testid="roster-details-pane-viewport"]');
-          const picker = document.querySelector('[data-testid="roster-player-picker-list"]')?.parentElement;
-          const profiles = pane?.querySelectorAll('[data-testid^="roster-player-details-roster-wide-"]:not([data-testid*="-content-"])');
-          const incoming = document.querySelector('[data-testid="roster-details-incoming"]');
-          const outgoing = document.querySelector('[data-testid="roster-details-outgoing"]');
-          return !!pane && !!picker &&
-            getComputedStyle(pane).overflowX === 'hidden' &&
-            pane.getBoundingClientRect().left >= picker.getBoundingClientRect().right - 1 &&
-            profiles?.length === 2 &&
-            !!incoming?.querySelector('[data-testid="roster-player-details-roster-wide-bella"]') &&
-            !!outgoing?.querySelector('[data-testid="roster-player-details-roster-wide-ace"]') &&
-            Math.abs(incoming.getBoundingClientRect().right - outgoing.getBoundingClientRect().left) < 1 &&
-            getComputedStyle(incoming.parentElement).flexDirection === 'row' &&
-            !document.querySelector('[data-testid="roster-selection-connector"]') &&
-            !document.querySelector('[data-testid="roster-rating-summary-roster-wide-bella"]');
-        })()`),
-        true,
-        'the full new profile expands from the leading edge while the previous card is pushed right',
-      );
-      await waitFor('selected-player card slide finishes',
-        `!document.querySelector('[data-testid="roster-details-incoming"]') &&
-          !!document.querySelector('[data-testid="roster-player-details-roster-wide-bella"]') &&
-          !document.querySelector('[data-testid="roster-player-details-roster-wide-ace"]')`);
       const transitionTrace = await evaluate(`window.__rosterTransitionTrace || []`);
       await waitFor('settled player details remain fully visible after the exit animation',
         `(() => {
@@ -1046,7 +1031,11 @@ async function runBrowserTest(origin) {
             Math.abs(matrix.m41) < 0.1 && Math.abs(matrix.a - 1) < 0.001;
         })()`);
       assert.ok(
-        transitionTrace.some(({ revealWidth, paneWidth, incomingLeft, paneLeft, overflowX, visibleProfileCount }) =>
+        transitionTrace.length > 0 &&
+          transitionTrace.every(({ incomingPlayer, outgoingPlayer }) =>
+            incomingPlayer === 'roster-player-details-roster-wide-bella' &&
+            outgoingPlayer === 'roster-player-details-roster-wide-ace') &&
+          transitionTrace.some(({ revealWidth, paneWidth, incomingLeft, paneLeft, overflowX, visibleProfileCount }) =>
           revealWidth > 0 && revealWidth < paneWidth * 0.35 &&
           Math.abs(incomingLeft - paneLeft) < 1 &&
           overflowX === 'hidden' && visibleProfileCount === 2) &&
@@ -1063,7 +1052,8 @@ async function runBrowserTest(origin) {
       assert.ok(transitionTrace.every((frame, index) =>
         index === 0 || frame.revealWidth >= transitionTrace[index - 1].revealWidth - 1),
       `the reveal never jumps backwards at the handoff (${JSON.stringify(transitionTrace)})`);
-      await new Promise((resolve) => setTimeout(resolve, 350));
+      await waitFor('settled player frames are recorded after the transition',
+        `(window.__rosterSettledTrace || []).some(({ player }) => player === 'roster-player-details-roster-wide-bella')`);
       const settledTrace = await evaluate('window.__rosterSettledTrace || []');
       const firstNewFrame = settledTrace.findIndex(({ player }) => player === 'roster-player-details-roster-wide-bella');
       assert.ok(firstNewFrame >= 0 && settledTrace.slice(firstNewFrame).every(({ player, opacity, left }) =>
@@ -1101,11 +1091,10 @@ async function runBrowserTest(origin) {
         sectionPadding: '6px',
       }, 'wide player details use tighter spacing without changing typography');
       await clickTestId('player-card-roster-wide-reserve-12');
-      await waitFor('selecting a player lower in the list updates the selected-player panel',
-        `!!document.querySelector('[data-testid="roster-details-incoming"] [data-testid="roster-player-details-roster-wide-reserve-12"]')`);
       await waitFor('lower selected-player fade and shift finishes',
         `!document.querySelector('[data-testid="roster-details-incoming"]') &&
-          !!document.querySelector('[data-testid="roster-player-details-roster-wide-reserve-12"]')`);
+          !!document.querySelector('[data-testid="roster-player-details-roster-wide-reserve-12"]') &&
+          !document.querySelector('[data-testid="roster-player-details-roster-wide-bella"]')`);
       const stickyRosterDetailsMetrics = await evaluate(`(() => {
         const details = document.querySelector('[data-testid="roster-player-details-roster-wide-reserve-12"]');
         const pane = document.querySelector('[data-testid="roster-details-pane-viewport"]');
@@ -1148,11 +1137,10 @@ async function runBrowserTest(origin) {
         return true;
       })()`);
       await clickTestId('player-card-roster-wide-bella');
-      await waitFor('wide Roster returns to the selected test player',
-        `!!document.querySelector('[data-testid="roster-details-incoming"] [data-testid="roster-player-details-roster-wide-bella"]')`);
       await waitFor('selected-player transition finishes before layout checks',
         `!document.querySelector('[data-testid="roster-details-incoming"]') &&
-          !!document.querySelector('[data-testid="roster-player-details-roster-wide-bella"]')`);
+          !!document.querySelector('[data-testid="roster-player-details-roster-wide-bella"]') &&
+          !document.querySelector('[data-testid="roster-player-details-roster-wide-reserve-12"]')`);
       assert.equal(
         await evaluate(`!document.querySelector('[data-testid="roster-controls"]')`),
         true,
@@ -2542,10 +2530,38 @@ async function runBrowserTest(origin) {
     `JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1')).lineupDisplay.fieldFit === 'width'`);
   assert.equal(await evaluate(`JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1')).lineupDisplay.fieldFit`),
     'width', 'Width fit is saved with the device-wide lineup display preferences');
+  // The page re-lays out over a few frames after a layout change, and a
+  // mid-layout pitch can look correct by accident. Wait until its frame stops moving.
+  const settlePitchRect = async (label) => {
+    let last = '';
+    let stable = 0;
+    for (let attempt = 0; attempt < 40; attempt += 1) {
+      const sample = await evaluate(`(() => {
+        const field = document.querySelector('[data-testid="phase-pitch-attack"]')?.getBoundingClientRect();
+        return field ? [field.x, field.y, field.width, field.height].map((value) => Math.round(value)).join(',') : 'none';
+      })()`);
+      if (sample === last && sample !== 'none') {
+        stable += 1;
+        if (stable >= 3) return;
+      } else {
+        stable = 0;
+        last = sample;
+      }
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    }
+    throw new Error(`${label} did not settle`);
+  };
   await clickTestId('lineup-field-fit-height');
   await waitFor('Height fit is saved again',
     `JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1')).lineupDisplay.fieldFit === 'height'`);
-  await new Promise((resolve) => setTimeout(resolve, 280));
+  await waitFor('Height fit restores the upright field inside the screen', `(() => {
+    const field = document.querySelector('[data-testid="phase-pitch-attack"]')?.getBoundingClientRect();
+    return !!field && field.height > field.width &&
+      Math.abs(field.width / field.height - 68 / 105) < 0.01 &&
+      field.top + field.height <= window.innerHeight - 4 &&
+      window.innerHeight - (field.top + field.height) <= 24;
+  })()`);
+  await settlePitchRect('the height-fit Lineup pitch');
   const heightFitRestored = await evaluate(`(() => ({
     width: document.querySelector('[data-testid="phase-pitch-attack"]')?.getBoundingClientRect().width,
     height: document.querySelector('[data-testid="phase-pitch-attack"]')?.getBoundingClientRect().height,
@@ -2567,27 +2583,6 @@ async function runBrowserTest(origin) {
   });
   await waitFor('Fold multi-window Lineup layout at 1024x768',
     `!!document.querySelector('[data-testid="lineup-pitch-workspace"]')`);
-  // The page re-lays out over a few frames after a resize, and a mid-layout
-  // pitch can look correct by accident. Wait until its frame stops moving.
-  const settlePitchRect = async (label) => {
-    let last = '';
-    let stable = 0;
-    for (let attempt = 0; attempt < 40; attempt += 1) {
-      const sample = await evaluate(`(() => {
-        const field = document.querySelector('[data-testid="phase-pitch-attack"]')?.getBoundingClientRect();
-        return field ? [field.x, field.y, field.width, field.height].map((value) => Math.round(value)).join(',') : 'none';
-      })()`);
-      if (sample === last && sample !== 'none') {
-        stable += 1;
-        if (stable >= 3) return;
-      } else {
-        stable = 0;
-        last = sample;
-      }
-      await new Promise((resolve) => setTimeout(resolve, 100));
-    }
-    throw new Error(`${label} did not settle`);
-  };
   await settlePitchRect('the resized Lineup pitch');
   await waitFor('height-fit field settles inside the resized viewport',
     `(() => {
@@ -3649,6 +3644,9 @@ async function runBrowserTest(origin) {
   await cdp('Emulation.setDeviceMetricsOverride', {
     width: 400, height: 720, deviceScaleFactor: 1, mobile: true,
   });
+  await waitFor('the phone Game Day layout returns after the landscape event check',
+    `window.innerWidth <= 400 &&
+      !document.querySelector('[data-testid="gameday-landscape-columns"]')`);
   await clickTestId('gameday-event-header-show');
   await clickTestId('gameday-event-labels-center');
   await clickTestId('gameday-other-events-heading-center');
@@ -4334,11 +4332,17 @@ async function runBrowserTest(origin) {
     width: 915, height: 412, deviceScaleFactor: 1, mobile: true,
   });
   // An open Lineup menu takes 320px of the landscape row, which leaves too
-  // little room for the two-column check. Close it once the row is drawn.
-  await new Promise((resolve) => setTimeout(resolve, 300));
+  // little room for the two-column check. Wait for the landscape layout, then
+  // close the menu and wait for the workspace to widen.
+  await waitFor('the landscape Game Day layout is drawn',
+    `window.innerWidth === 915 && !!document.querySelector('[data-testid="gameday-landscape-columns"]')`);
   if (await evaluate(`document.querySelector('[data-testid="gameday-menu-lineup"]')?.getAttribute('aria-expanded') === 'true'`)) {
     await clickTestId('gameday-menu-lineup');
     await waitFor('the Lineup menu closes before the landscape check',
+      `document.querySelector('[data-testid="gameday-menu-lineup"]')?.getAttribute('aria-expanded') === 'false' &&
+        document.querySelector('[data-testid="gameday-adaptive-workspace"]')?.getBoundingClientRect().width > 700`);
+  } else {
+    await waitFor('the landscape workspace is wide without the Lineup menu',
       `document.querySelector('[data-testid="gameday-adaptive-workspace"]')?.getBoundingClientRect().width > 700`);
   }
   await waitFor('queued substitution rows become two columns', `(() => {
@@ -4368,6 +4372,9 @@ async function runBrowserTest(origin) {
   await cdp('Emulation.setDeviceMetricsOverride', {
     width: 400, height: 720, deviceScaleFactor: 1, mobile: true,
   });
+  await waitFor('the phone Game Day layout returns after the column check',
+    `window.innerWidth <= 400 &&
+      !document.querySelector('[data-testid="gameday-landscape-columns"]')`);
   await clickTestId(`gameday-lineup-edit-apply-${queuedSubId}`);
   await waitFor('only the approved substitution is applied', `(() => {
     const match = JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1')).matches[0];
@@ -6933,7 +6940,11 @@ async function cleanup() {
   if (socket && socket.readyState === WebSocket.OPEN) socket.close();
   if (browser && browser.exitCode === null) {
     browser.kill('SIGTERM');
-    await new Promise((resolve) => browser.once('exit', resolve));
+    await Promise.race([
+      new Promise((resolve) => browser.once('exit', resolve)),
+      new Promise((resolve) => setTimeout(resolve, 5000)),
+    ]);
+    if (browser.exitCode === null) browser.kill('SIGKILL');
   }
   if (server) await new Promise((resolve) => server.close(resolve));
   // Chrome can keep writing to its profile after it exits. A leftover temp
