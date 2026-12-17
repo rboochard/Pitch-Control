@@ -1353,6 +1353,8 @@ async function runDemoReplacementBrowserTest(origin) {
   await clickTestId('backup-and-load-demo');
   await waitFor('the canceled demo reset notice',
     `document.body.innerText.includes('Demo load canceled. Your existing data was not changed.')`);
+  await waitFor('the full pre-demo backup package',
+    `window.__backupPayload?.format === 'pitch-control-backup' && window.__backupPayload?.data?.savedTeams?.length === 20`);
   const canceledDemoReset = await evaluate(`(() => {
     const data = JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1'));
     return {
