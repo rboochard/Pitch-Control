@@ -6,6 +6,7 @@ import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { NavigationBar } from 'expo-navigation-bar';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
+import { AppUpdateNotice } from '@/components/AppUpdateNotice';
 import {
   Inter_400Regular,
   Inter_500Medium,
@@ -113,11 +114,14 @@ function RootLayoutNav() {
     if (pathname === '/' && !matchSetup) router.replace('/team');
   }, [pathname, matchSetup, router]);
   return (
-    <Stack screenOptions={{ headerBackTitle: 'Back' }}>
-      <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-      <Stack.Screen name="data-transfer" options={{ headerShown: false }} />
-      <Stack.Screen name="diagnostics" options={{ headerShown: false }} />
-    </Stack>
+    <>
+      <Stack screenOptions={{ headerBackTitle: 'Back' }}>
+        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        <Stack.Screen name="data-transfer" options={{ headerShown: false }} />
+        <Stack.Screen name="diagnostics" options={{ headerShown: false }} />
+      </Stack>
+      <AppUpdateNotice ready={ready} />
+    </>
   );
 }
 

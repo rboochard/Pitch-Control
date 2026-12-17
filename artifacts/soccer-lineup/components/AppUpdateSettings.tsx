@@ -1,84 +1,25 @@
-import Constants from 'expo-constants';
 import * as FileSystem from 'expo-file-system/legacy';
 import * as IntentLauncher from 'expo-intent-launcher';
 import React, { useCallback, useEffect, useState } from 'react';
-import { NativeModules, Platform, StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 import { AppPressable as Pressable, AppText as Text } from '@/components/AppControls';
 import { HelpQuestionMark } from '@/components/HelpTooltip';
 import { TOP_MENU_CONTROL_MIN_HEIGHT, TOP_MENU_CONTROL_RADIUS } from '@/components/TopMenuRow';
 import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
 import { useColors } from '@/hooks/useColors';
+import {
+  APP_UPDATE_INSTALLED_VERSION,
+  compareVersions,
+  fetchNewestRelease,
+  isNewerPhoneRelease,
+  type NewestRelease,
+} from '@/data/appUpdate';
 
-const RELEASE_API = 'https://api.github.com/repos/rboochard/Pitch-Control/releases/latest';
-const PHONE_ASSET_PATTERN = /^Pitch-Control-(.+)-phone\.apk$/;
+export { APP_UPDATE_INSTALLED_VERSION } from '@/data/appUpdate';
+
 const CACHED_APK_NAME = 'pitch-control-newest-phone.apk';
-const DOWNLOAD_TIMEOUT_MS = 20_000;
-
-// The APK holds the number that Gradle wrote, so read it from Android at run
-// time. The number inside the JS config is fixed when the bundle is made, so
-// it can name an older build after an update. The config value covers web.
-const androidAppInfo = Platform.OS === 'android'
-  ? (NativeModules.AppVersion as { versionName?: string } | undefined)
-  : undefined;
-
-export const APP_UPDATE_INSTALLED_VERSION =
-  androidAppInfo?.versionName?.trim() || Constants.expoConfig?.version || 'unknown';
-
-type ReleaseAsset = { name: string; browser_download_url: string };
-type NewestRelease = { tagName: string; phoneVersion: string; phoneAsset: ReleaseAsset };
 
 type UpdateStatus = 'idle' | 'checking' | 'ready' | 'downloading';
-
-function versionParts(value: string): number[] {
-  return value
-    .replace(/^v/i, '')
-    .split(/[.+-]/)
-    .slice(0, 3)
-    .map((part) => {
-      const number = Number.parseInt(part, 10);
-      return Number.isFinite(number) ? number : 0;
-    });
-}
-
-function compareVersions(left: string, right: string): number {
-  const a = versionParts(left);
-  const b = versionParts(right);
-  for (let index = 0; index < 3; index += 1) {
-    if ((a[index] ?? 0) !== (b[index] ?? 0)) return (a[index] ?? 0) < (b[index] ?? 0) ? -1 : 1;
-  }
-  return 0;
-}
-
-async function fetchNewestRelease(): Promise<NewestRelease> {
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), DOWNLOAD_TIMEOUT_MS);
-  try {
-    const response = await fetch(RELEASE_API, {
-      headers: { Accept: 'application/vnd.github+json' },
-      signal: controller.signal,
-    });
-    if (response.status === 404) throw new Error('No release was found for this app.');
-    if (!response.ok) throw new Error(`GitHub answered with HTTP ${response.status}. Try again later.`);
-    const data = (await response.json()) as { tag_name?: string; assets?: ReleaseAsset[] };
-    const tagName = typeof data.tag_name === 'string' ? data.tag_name : '';
-    // The file name carries the phone version. It can be older than the tag
-    // when only the watch changed, so compare against it, not the tag.
-    const found = (data.assets ?? [])
-      .map((asset) => ({ asset, match: PHONE_ASSET_PATTERN.exec(asset.name) }))
-      .find((entry) => entry.match !== null);
-    if (!tagName || !found || !found.match) {
-      throw new Error('The newest release does not have a phone APK yet. Try again after the build ends.');
-    }
-    return { tagName, phoneVersion: found.match[1], phoneAsset: found.asset };
-  } catch (error) {
-    if (error instanceof Error && error.name === 'AbortError') {
-      throw new Error('GitHub did not answer in time. Check the connection and try again.');
-    }
-    throw error;
-  } finally {
-    clearTimeout(timeout);
-  }
-}
 
 export function AppUpdateSettings({
   wideLayout = false,
@@ -93,8 +34,7 @@ export function AppUpdateSettings({
   const [notice, setNotice] = useState<{ kind: 'success' | 'error'; text: string } | null>(null);
   // Offer the install only when GitHub has a newer phone version. Installing
   // the same version again adds nothing, so the button is not shown at all.
-  const updateAvailable = release !== null &&
-    compareVersions(release.phoneVersion, APP_UPDATE_INSTALLED_VERSION) > 0;
+  const updateAvailable = isNewerPhoneRelease(release);
 
   const checkForUpdate = useCallback(async () => {
     setStatus('checking');

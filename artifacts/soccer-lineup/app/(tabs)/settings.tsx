@@ -277,7 +277,11 @@ export default function SettingsScreen() {
   const [profileBusy, setProfileBusy] = useState<'export' | 'import' | 'remote' | null>(null);
   const [profileNotice, setProfileNotice] = useState<{ kind: 'success' | 'error'; text: string } | null>(null);
   const [activeSettingsCategory, setActiveSettingsCategory] = useState<SettingsCategory | null>(
-    expand === 'diagnostics' ? 'diagnostics' : shouldExpandData ? 'data' : 'theme',
+    expand === 'diagnostics'
+      ? 'diagnostics'
+      : expand === 'app'
+        ? 'app'
+        : shouldExpandData ? 'data' : 'theme',
   );
   const [expandedSections, setExpandedSections] = useState({
     appUpdate: true,
