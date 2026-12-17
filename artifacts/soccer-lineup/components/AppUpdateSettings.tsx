@@ -129,7 +129,7 @@ export function AppUpdateSettings({
                 style={styles.helpButton}
                 onPress={() => onHelp(
                   'App update',
-                  'Download the newest phone APK from the newest GitHub release and open the Android installer. Android asks once to allow installs from this app. The update keeps your saved data.',
+                  'Download the newest phone APK for the CPU type of this phone from the newest GitHub release and open the Android installer. Android asks once to allow installs from this app. The update keeps your saved data.',
                 )}
                 testID="app-update-help"
               >
