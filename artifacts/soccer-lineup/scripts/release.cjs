@@ -148,6 +148,7 @@ function main() {
   console.log('\n== Bump version ==');
   const bump = spawnSync(process.execPath, [path.join(root, 'scripts', 'version.cjs'), level], {
     cwd: root,
+    env: { ...process.env, PITCH_CONTROL_RELEASE: '1' },
     stdio: 'inherit',
   });
   if (bump.error) throw bump.error;

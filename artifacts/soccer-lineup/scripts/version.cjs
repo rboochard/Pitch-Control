@@ -134,7 +134,10 @@ if (watchChanged) {
   console.log('watch did not change: it stays ' + readVersionName(watchBuild));
 }
 
-console.log('Next steps:');
-console.log('  1. commit the version change with the work');
-console.log('  2. git tag -a v' + next + ' -m "Pitch Control ' + next + '"');
-console.log('  3. git push origin main v' + next);
+// release.cjs commits, tags, and pushes by itself. Skip the manual steps there.
+if (!process.env.PITCH_CONTROL_RELEASE) {
+  console.log('Next steps:');
+  console.log('  1. commit the version change with the work');
+  console.log('  2. git tag -a v' + next + ' -m "Pitch Control ' + next + '"');
+  console.log('  3. git push origin main v' + next);
+}
