@@ -4,6 +4,7 @@ import { ActivityIndicator, Platform, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SCREEN_STACK_GAP, ScreenContextRow, ScreenHeader, ScreenHeaderActionButton, ScreenHeaderContextGroup, screenHeaderTopPadding } from '@/components/ScreenHeader';
 import { CalendarShortcut } from '@/components/SettingsShortcut';
+import { BackupReminder } from '@/components/BackupReminder';
 import { TeamManager } from '@/components/TeamManager';
 import { TeamContextSwitcher } from '@/components/TeamContextSwitcher';
 import { AppText as Text } from '@/components/AppControls';
@@ -59,6 +60,7 @@ export default function TeamsScreen() {
           context={<ScreenContextRow><TeamContextSwitcher /></ScreenContextRow>}
         />
       </ScreenHeaderContextGroup>
+      {ready ? <BackupReminder /> : null}
       {next === 'add-player' ? (
         <Text style={[styles.prompt, { color: colors.foreground, backgroundColor: colors.card, borderColor: colors.border }]}>
           Choose a team below or add a team first. Then you can add your player.

@@ -23,6 +23,7 @@ import { TEXT_ROLE_FONT_FAMILY, TEXT_ROLE_SIZE, TEXT_SIZE, TEXT_WEIGHT, titleCas
 import { useSquadSelection } from '@/store/SquadContext';
 import { MODAL_SCRIM_COLOR } from '@/constants/colors';
 import { formatSeasonRosterPath, type OpponentRecord } from '@/data/organizations';
+import { recordBackupCompleted } from '@/data/backupReminderStore';
 import { exportRosterCsv, parseRosterCsv } from '@/data/rosterCsv';
 import {
   createBackupTransferFile,
@@ -850,14 +851,36 @@ export default function DataTransferScreen({ embedded = false }: { embedded?: bo
     clubRestartRules,
   });
 
-  const exportBackup = () => runExport(
-    'backup-export',
-    `pitch-control-backup-${new Date().toISOString().slice(0, 10)}.json`,
-    createBackupTransferFile(makeBackupData()),
-    'application/json',
-    'public.json',
-    'Full device backup exported. It includes player and coach contact details; store the file securely.',
-  );
+  const exportBackup = async () => {
+    setBusy('backup-export');
+    setNotice(null);
+    try {
+      await saveTextFile(
+        `pitch-control-backup-${new Date().toISOString().slice(0, 10)}.json`,
+        createBackupTransferFile(makeBackupData()),
+        'application/json',
+        'public.json',
+      );
+      if (Platform.OS === 'android') {
+        const saved = await confirmAction(
+          'Did you save the backup?',
+          'Tap Yes only if you saved the backup file somewhere you can find it. The backup reminder clears after you confirm.',
+          false,
+          'I saved it',
+        );
+        if (!saved) {
+          setNotice({ kind: 'success', text: 'Backup export finished. The reminder stays until you save a full backup.' });
+          return;
+        }
+      }
+      await recordBackupCompleted();
+      setNotice({ kind: 'success', text: 'Full device backup exported. It includes player and coach contact details; store the file securely.' });
+    } catch (error) {
+      setNotice({ kind: 'error', text: error instanceof Error ? error.message : 'Could not export this file.' });
+    } finally {
+      setBusy(null);
+    }
+  };
 
   const exportRedactedBackup = () => runExport(
     'backup-redacted-export',
@@ -887,6 +910,7 @@ export default function DataTransferScreen({ embedded = false }: { embedded?: bo
         createBackupTransferFile(makeBackupData()),
         { encoding: 'utf8' },
       );
+      await recordBackupCompleted();
       setNotice({ kind: 'success', text: `Full backup saved as ${fileName}.json in the selected folder.` });
     } catch {
       if (createdFileUri) {
@@ -928,6 +952,7 @@ export default function DataTransferScreen({ embedded = false }: { embedded?: bo
         setNotice({ kind: 'success', text: 'Demo load canceled. Your existing data was not changed.' });
         return;
       }
+      await recordBackupCompleted();
 
       const result = importSeasonArchive(demoClubArchive, true);
       setNotice(result.error
