@@ -61,6 +61,10 @@ diagnostics.recordWearablePoll({
   failed: false,
 });
 
+assert.equal(diagnostics.utf8ByteLength('abc'), 3, 'UTF-8 byte length counts ASCII text');
+assert.equal(diagnostics.utf8ByteLength('é'), 2, 'UTF-8 byte length counts two-byte characters');
+assert.equal(diagnostics.utf8ByteLength('\u{1F600}'), 4, 'UTF-8 byte length counts surrogate pairs as four bytes');
+
 const beforeReset = diagnostics.usePerformanceDiagnostics();
 assert.equal(beforeReset.startup.storageReadMs, 42.3);
 assert.equal(beforeReset.startup.readyDurationMs, 58.8);

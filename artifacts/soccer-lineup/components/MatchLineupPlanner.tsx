@@ -11,15 +11,15 @@ import { HelpTooltip } from '@/components/HelpTooltip';
 import { TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
 import { formationDisplayName } from '@/data/squad';
 import { getMatchLineupHistory, type MatchLineupPlan } from '@/data/matchLineups';
-import type { GameDayMatch } from '@/data/gameday';
+import { getMatchElapsedSeconds, type GameDayMatch } from '@/data/gameday';
 import { useColors } from '@/hooks/useColors';
+import { useMatchNow } from '@/hooks/useMatchNow';
 import { insetSurfacePalette } from '@/components/surfacePalette';
 import { useSquad } from '@/store/SquadContext';
 import { MatchLineupHistoryPitch } from './MatchLineupHistoryPitch';
 
 type Props = {
   match: GameDayMatch;
-  seconds: number;
   openRequest?: number;
   allowPlanning?: boolean;
   inlineHistory?: boolean;
@@ -27,12 +27,13 @@ type Props = {
 
 export function MatchLineupPlanner({
   match,
-  seconds,
   openRequest = 0,
   allowPlanning = false,
   inlineHistory = false,
 }: Props) {
   const colors = useColors();
+  const matchNow = useMatchNow(match, 'minute');
+  const seconds = getMatchElapsedSeconds(match, matchNow);
   const { savedLineups, addMatchLineupPlan, removeMatchLineupPlan, applyMatchLineupPlan } = useSquad();
   const [expanded, setExpanded] = useState(false);
   const [historyExpanded, setHistoryExpanded] = useState(false);

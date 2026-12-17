@@ -7,11 +7,12 @@ import { PlayerMarker } from '@/components/KitColors';
 import { PitchMarkings, PITCH_ASPECT_RATIO } from '@/components/PitchMarkings';
 import { TEXT_ROLE_FONT_FAMILY, TEXT_ROLE_SIZE, TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
 import { MODAL_SCRIM_COLOR } from '@/constants/colors';
-import { getMatchOnField, type GameDayMatch, type MatchStarter, type PlannedMatchLineupEdit } from '@/data/gameday';
+import { getMatchElapsedSeconds, getMatchOnField, type GameDayMatch, type MatchStarter, type PlannedMatchLineupEdit } from '@/data/gameday';
 import { formationDisplayName, FORMATIONS, type Formation, type Player } from '@/data/squad';
 import { getMatchLineupHistory, snapshotSavedLineup, type MatchLineupEdit } from '@/data/matchLineups';
 import type { SavedLineup } from '@/data/lineups';
 import { useColors } from '@/hooks/useColors';
+import { useMatchNow } from '@/hooks/useMatchNow';
 import { selectableCardPalette } from '@/components/submenuChoicePalette';
 import { useSquad } from '@/store/SquadContext';
 import { MatchLineupHistoryPitch } from './MatchLineupHistoryPitch';
@@ -40,7 +41,6 @@ interface MatchSubstitutionModalProps {
   match: GameDayMatch;
   players: Player[];
   savedLineups: SavedLineup[];
-  seconds: number;
   initialMode?: SubstitutionMode;
   onClose: () => void;
   onQueueEdits: (edits: PlannedMatchLineupEdit[]) => string | null;
@@ -65,13 +65,14 @@ export function MatchSubstitutionModal({
   match,
   players,
   savedLineups,
-  seconds,
   initialMode = 'current',
   onClose,
   onQueueEdits,
   onQueueSavedLineup,
 }: MatchSubstitutionModalProps) {
   const colors = useColors();
+  const matchNow = useMatchNow(visible ? match : null, 'minute');
+  const seconds = visible ? getMatchElapsedSeconds(match, matchNow) : 0;
   const { displayKit: selectedKit, lineupDisplay, keeperAtTop, formation: teamFormation, darkMode } = useSquad();
   const displayKit = {
     outfield: darkenHex(selectedKit.outfield),

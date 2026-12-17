@@ -5,6 +5,7 @@ import { AppPressable as Pressable, AppText as Text, AppTextInput as TextInput }
 import { submenuChoicePalette, submenuTogglePalette } from '@/components/submenuChoicePalette';
 import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
 import {
+  getMatchElapsedSeconds,
   isMatchInProgress,
   type GameDayMatch,
   type MatchStarter,
@@ -13,6 +14,7 @@ import {
 } from '@/data/gameday';
 import type { Player } from '@/data/squad';
 import { useColors } from '@/hooks/useColors';
+import { useMatchNow } from '@/hooks/useMatchNow';
 import { InsetDivider } from '@/components/InsetDivider';
 
 type Props = {
@@ -20,7 +22,6 @@ type Props = {
   showMinutePlanning: boolean;
   landscape?: boolean;
   players: Player[];
-  seconds: number;
   startingLineup: MatchStarter[];
   onField: MatchStarter[];
   onOpenQueue: () => void;
@@ -40,7 +41,6 @@ export function MatchSubstitutionPlanner({
   showMinutePlanning,
   landscape = false,
   players,
-  seconds,
   startingLineup,
   onField,
   onOpenQueue,
@@ -51,6 +51,8 @@ export function MatchSubstitutionPlanner({
   onApplyEditBatch,
 }: Props) {
   const colors = useColors();
+  const matchNow = useMatchNow(match, 'minute');
+  const seconds = getMatchElapsedSeconds(match, matchNow);
   const [expanded, setExpanded] = useState(false);
   const [scheduleExpanded, setScheduleExpanded] = useState(false);
   const [openPicker, setOpenPicker] = useState<'off' | 'on' | null>(null);

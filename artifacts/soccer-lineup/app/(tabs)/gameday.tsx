@@ -267,6 +267,44 @@ const MatchClockText = React.memo(function MatchClockText({
   );
 });
 
+const MatchLineupMinutes = React.memo(function MatchLineupMinutes({
+  match,
+  participants,
+  onField,
+}: {
+  match: GameDayMatch;
+  participants: { id: string; name: string }[];
+  onField: ReturnType<typeof getMatchOnField>;
+}) {
+  const colors = useColors();
+  const matchNow = useMatchNow(match, 'minute');
+  const playerMinutes = useMemo(() => getMatchPlayerMinutes(match, matchNow), [match, matchNow]);
+  return (
+    <View style={styles.lineupMinutesRows} testID="gameday-lineup-minutes-list">
+      {participants.map((participant) => {
+        const position = onField.find((entry) => entry.playerId === participant.id)?.positionCode;
+        return (
+          <View key={participant.id} style={[styles.lineupMinuteRow, { borderBottomColor: colors.border }]}
+            testID={`gameday-lineup-minute-${participant.id}`}>
+            <Text style={[styles.lineupMinutePosition, { color: position ? colors.primary : colors.mutedForeground }]}>
+              {position ?? 'SUB'}
+            </Text>
+            <View style={styles.lineupMinuteNameWrap}>
+              <Text numberOfLines={1} style={[styles.lineupMinuteName, { color: colors.foreground }]}>{participant.name}</Text>
+              {match.captainPlayerIds.includes(participant.id) ? (
+                <View style={[styles.captainMark, { backgroundColor: colors.primarySoft }]} testID={`gameday-captain-mark-${participant.id}`}>
+                  <Text style={[styles.captainMarkText, { color: colors.primary }]}>C</Text>
+                </View>
+              ) : null}
+            </View>
+            <Text style={[styles.lineupMinuteValue, { color: colors.foreground }]}>{playerMinutes.get(participant.id) ?? 0}′</Text>
+          </View>
+        );
+      })}
+    </View>
+  );
+});
+
 export default function GameDayScreen() {
   usePerformanceScreenCommit('Game Day');
   const colors = useColors();
@@ -532,7 +570,6 @@ export default function GameDayScreen() {
     ? formatSeasonRosterPath(activeRoster, clubs, teams, seasons)
     : 'Current roster';
   const activeMatch = matches.find((match) => match.id === activeMatchId) ?? null;
-  const matchNow = useMatchNow(activeMatch, 'minute');
   const displayKit = getKitForChoice(kit, activeMatch?.kitChoice ?? 'home');
   const matchLineupFormation = activeMatch
     ? [...FORMATIONS, ...customFormations].find((item) => item.id === activeMatch.lineupFormationId)
@@ -1259,8 +1296,6 @@ export default function GameDayScreen() {
       </View>
     );
   };
-  const matchSeconds = activeMatch ? getMatchElapsedSeconds(activeMatch, matchNow) : 0;
-  const currentMinute = Math.floor(matchSeconds / 60);
   const homeScore = activeMatch?.goals.length ?? 0;
   const awayScore = activeMatch?.opponentEvents.filter((event) => event.type === 'goal').length ?? 0;
   const scoreboardSides = getScoreboardSides({
@@ -1296,20 +1331,12 @@ export default function GameDayScreen() {
   const clockStateIcon = clockIsRunning ? 'radio'
     : activeMatch?.status === 'ended' ? 'check'
       : activeMatch?.status === 'scheduled' ? 'clock' : 'pause';
-  const dueLineupPlans = (activeMatch?.lineupPlans ?? []).filter((plan) => !plan.appliedAt &&
-    activeMatch && isMatchInProgress(activeMatch.status) &&
-    (plan.timing === 'minute' ? matchSeconds >= plan.minute * 60
-      : plan.timing === 'halftime' && ['halftime', 'second-half', 'third-quarter', 'three-quarter-break', 'fourth-quarter'].includes(activeMatch.status)));
   const onField = useMemo(() => activeMatch ? getMatchOnField(activeMatch) : [], [
     activeMatch?.startingLineup,
     activeMatch?.substitutions,
     activeMatch?.lineupChanges,
   ]);
   const currentGoalkeeperId = onField.find((entry) => entry.positionCode === 'GK')?.playerId ?? null;
-  const playerMinutes = useMemo(() => {
-    if (!activeMatch) return new Map<string, number>();
-    return getMatchPlayerMinutes(activeMatch, matchNow);
-  }, [activeMatch?.startingLineup, activeMatch?.substitutions, activeMatch?.lineupChanges, activeMatch?.elapsedSeconds, activeMatch?.clockStartedAt, matchNow]);
   const matchParticipants = useMemo(() => {
     if (!activeMatch) return [] as { id: string; name: string }[];
     const names = new Map<string, string>();
@@ -1776,8 +1803,9 @@ export default function GameDayScreen() {
   };
   const openClockEditor = () => {
     if (!activeMatch) return;
-    setClockMinutesDraft(String(Math.floor(matchSeconds / 60)));
-    setClockSecondsDraft(String(matchSeconds % 60).padStart(2, '0'));
+    const seconds = getMatchElapsedSeconds(activeMatch, Date.now());
+    setClockMinutesDraft(String(Math.floor(seconds / 60)));
+    setClockSecondsDraft(String(seconds % 60).padStart(2, '0'));
     setClockPeriodDraft(activeMatch.status);
     setClockEditModalVisible(true);
   };
@@ -2880,7 +2908,6 @@ export default function GameDayScreen() {
                     <MatchLineupPlanner
                       key={activeMatch.id}
                       match={activeMatch}
-                      seconds={matchSeconds}
                       openRequest={planOpenRequest}
                       allowPlanning={false}
                       inlineHistory
@@ -2893,35 +2920,17 @@ export default function GameDayScreen() {
                       ) : null}
                   </>
                 ) : (
-                  <View style={styles.lineupMinutesRows} testID="gameday-lineup-minutes-list">
-                    {matchParticipants.map((participant) => {
-                      const position = onField.find((entry) => entry.playerId === participant.id)?.positionCode;
-                      return (
-                        <View key={participant.id} style={[styles.lineupMinuteRow, { borderBottomColor: colors.border }]}
-                          testID={`gameday-lineup-minute-${participant.id}`}>
-                          <Text style={[styles.lineupMinutePosition, { color: position ? colors.primary : colors.mutedForeground }]}>
-                            {position ?? 'SUB'}
-                          </Text>
-                          <View style={styles.lineupMinuteNameWrap}>
-                            <Text numberOfLines={1} style={[styles.lineupMinuteName, { color: colors.foreground }]}>{participant.name}</Text>
-                            {activeMatch.captainPlayerIds.includes(participant.id) ? (
-                              <View style={[styles.captainMark, { backgroundColor: colors.primarySoft }]} testID={`gameday-captain-mark-${participant.id}`}>
-                                <Text style={[styles.captainMarkText, { color: colors.primary }]}>C</Text>
-                              </View>
-                            ) : null}
-                          </View>
-                          <Text style={[styles.lineupMinuteValue, { color: colors.foreground }]}>{playerMinutes.get(participant.id) ?? 0}′</Text>
-                        </View>
-                      );
-                    })}
-                  </View>
+                  <MatchLineupMinutes
+                    match={activeMatch}
+                    participants={matchParticipants}
+                    onField={onField}
+                  />
                 )}
               </>
             ) : (
             <MatchLineupPlanner
               key={activeMatch.id}
               match={activeMatch}
-              seconds={matchSeconds}
               openRequest={planOpenRequest}
               allowPlanning={false}
             />
@@ -3735,7 +3744,6 @@ export default function GameDayScreen() {
                           showMinutePlanning={showMinuteSubstitutionPlanning}
                           landscape
                           players={players}
-                          seconds={matchSeconds}
                           startingLineup={startingLineupPreview}
                           onField={onField}
                           onOpenQueue={openSubstitutionEntry}
@@ -3778,7 +3786,6 @@ export default function GameDayScreen() {
                 match={activeMatch}
                 showMinutePlanning={showMinuteSubstitutionPlanning}
                 players={players}
-                seconds={matchSeconds}
                 startingLineup={startingLineupPreview}
                 onField={onField}
                 onOpenQueue={openSubstitutionEntry}
@@ -4644,7 +4651,6 @@ export default function GameDayScreen() {
           match={activeMatch}
           players={players}
           savedLineups={savedLineups}
-          seconds={matchSeconds}
           initialMode={substitutionModalInitialMode}
           onClose={() => setSubstitutionModalVisible(false)}
           onQueueEdits={(edits) => {
@@ -4652,7 +4658,12 @@ export default function GameDayScreen() {
             return error;
           }}
           onQueueSavedLineup={(lineupId) => {
-            const error = addMatchLineupPlan(activeMatch.id, lineupId, 'minute', Math.floor(matchSeconds / 60));
+            const error = addMatchLineupPlan(
+              activeMatch.id,
+              lineupId,
+              'minute',
+              Math.floor(getMatchElapsedSeconds(activeMatch, Date.now()) / 60),
+            );
             return error;
           }}
         />
@@ -5032,6 +5043,7 @@ export default function GameDayScreen() {
           }}
           onSave={(input) => {
             const recordedAt = actionRecordedAt ?? new Date().toISOString();
+            const fallbackMinute = Math.floor(getMatchElapsedSeconds(activeMatch, Date.now()) / 60);
             if (input.type === 'shot' && (input.onTarget === true || ourShotPairedToSave)) {
               if (ourShotPairedToSave) {
                 const error = addMatchAction(activeMatch.id, { ...input, onTarget: true }, recordedAt);
@@ -5057,14 +5069,14 @@ export default function GameDayScreen() {
                 playerId: input.playerId,
                 notes: input.notes ?? '',
                 recordedAt,
-                minute: actionRecordedMinute ?? currentMinute,
+                minute: actionRecordedMinute ?? fallbackMinute,
               });
               setShotResolutionSide('us');
               return null;
             }
             const error = addMatchAction(activeMatch.id, input, recordedAt);
             if (!error && input.type === 'good-save') {
-              const minute = actionRecordedMinute ?? currentMinute;
+              const minute = actionRecordedMinute ?? fallbackMinute;
               if (ourSavePairedToShot) {
                 setOurSavePairedToShot(false);
               } else if (activeMatch.opponentRoster.length > 0) {

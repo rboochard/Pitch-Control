@@ -65,8 +65,10 @@ type LineupDraft = {
 function sameLineupDraft(a: LineupDraft, b: LineupDraft) {
   if (
     a.formationId !== b.formationId ||
-    JSON.stringify(a.tactics) !== JSON.stringify(b.tactics) ||
-    JSON.stringify(a.phases) !== JSON.stringify(b.phases)
+    a.tactics.highPressing !== b.tactics.highPressing ||
+    a.phases.attackShape !== b.phases.attackShape ||
+    a.phases.transition !== b.phases.transition ||
+    a.phases.defense !== b.phases.defense
   ) return false;
   const slotIds = new Set([...Object.keys(a.assignments), ...Object.keys(b.assignments)]);
   for (const slotId of slotIds) {
