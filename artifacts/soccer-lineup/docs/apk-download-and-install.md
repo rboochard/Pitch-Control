@@ -14,10 +14,19 @@ You do not need Android Studio for this. GitHub builds both APKs for you.
 2. The push of the tag starts the build. Open the repository on GitHub and
    click **Actions**, then **Build APKs**.
 3. Wait about 20 to 30 minutes. The run ends with green ticks.
-4. Click **Releases** on the repository page. The release `v1.2.0` holds two
-   files:
-   - `Pitch-Control-1.2.0-phone.apk`
+4. Click **Releases** on the repository page. The release `v1.2.0` holds
+   three files:
+   - `Pitch-Control-1.2.0-phone-arm64-v8a.apk` (most phones)
+   - `Pitch-Control-1.2.0-phone-armeabi-v7a.apk` (older 32-bit phones)
    - `Pitch-Control-1.2.0-watch.apk`
+
+Each phone file holds the code for one CPU type. This makes the download
+smaller than one file with all CPU types.
+
+The first release with split phone files also has one larger
+`Pitch-Control-1.2.0-phone.apk` file. The app in version 1.3.2 and older uses
+that file for its in-app update, because those versions do not know the split
+file names. After that update, the app uses the smaller split files.
 
 To build again later with a new number, run
 `pnpm run release:version patch` (or `minor`), commit, tag, and push the tag.
@@ -28,7 +37,11 @@ workflow**. That build keeps the APKs in the run page only, not in a release.
 ## Install on the phone
 
 1. Open the release page on the phone.
-2. Tap `Pitch-Control-1.2.0-phone.apk`.
+2. Tap the phone file for the phone's CPU type:
+   - Most phones made since about 2016 use `arm64-v8a`.
+   - Older 32-bit phones use `armeabi-v7a`.
+
+   For example, tap `Pitch-Control-1.2.0-phone-arm64-v8a.apk`.
 3. Allow the browser to install apps when Android asks.
 4. Tap **Install**. Android updates the old app and keeps the saved data.
 
@@ -69,8 +82,8 @@ When a newer release is on GitHub, the app can install it:
 
 1. Open **Settings**, then **App**.
 2. Tap **Check**. The panel shows the installed version and the newest release.
-3. Tap **Download and install**. The app downloads the phone APK and opens the
-   Android installer.
+3. Tap **Download and install**. The app downloads the phone APK for the
+   phone's CPU type and opens the Android installer.
 4. Allow installs from Pitch Control the first time, then tap **Install**.
 
 Saved data stays, because both APKs use the same signing key. The watch does
@@ -87,8 +100,10 @@ before a tag can use it. After that, every release works from the phone.
    **Create new tag on publish**.
 4. Tap **Publish release**. The new tag starts the build.
 5. Wait 20 to 30 minutes. The build adds two files to that same release.
-6. Tap the phone file on the phone. Allow the browser to install apps when
-   Android asks, then tap **Install**.
+6. Tap the phone file for the phone's CPU type on the phone:
+   `phone-arm64-v8a` for most phones, or `phone-armeabi-v7a` for older
+   phones. Allow the browser to install apps when Android asks, then tap
+   **Install**.
 7. For the watch, open **Update watch app** on the watch and tap **Install**.
    The watch downloads the file by itself, so no phone or computer is needed.
 

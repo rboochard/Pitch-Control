@@ -37,8 +37,10 @@ if "%~2"=="" (
 )
 for %%I in ("%APK_OUTPUT_DIR%") do set "APK_OUTPUT_DIR=%%~fI"
 set "ANDROID_DIR=%PROJECT_DIR%\artifacts\soccer-lineup\android"
-set "APK_SOURCE=%ANDROID_DIR%\app\build\outputs\apk\release\app-release.apk"
-set "APK_COPY=%APK_OUTPUT_DIR%\PitchControl-release.apk"
+set "APK_SOURCE_64=%ANDROID_DIR%\app\build\outputs\apk\release\app-arm64-v8a-release.apk"
+set "APK_SOURCE_32=%ANDROID_DIR%\app\build\outputs\apk\release\app-armeabi-v7a-release.apk"
+set "APK_COPY_64=%APK_OUTPUT_DIR%\PitchControl-arm64-v8a-release.apk"
+set "APK_COPY_32=%APK_OUTPUT_DIR%\PitchControl-armeabi-v7a-release.apk"
 set "WEAR_APK_SOURCE=%ANDROID_DIR%\wear\build\outputs\apk\release\wear-release.apk"
 set "WEAR_APK_COPY=%APK_OUTPUT_DIR%\PitchControl-WearOS-release.apk"
 set "BUILD_LOG=%PROJECT_DIR%\pitch-control-build.log"
@@ -262,9 +264,15 @@ if not "%BUILD_RESULT%"=="0" (
   goto :fail
 )
 
-if not exist "%APK_SOURCE%" (
-  echo ERROR: Gradle returned success but the expected APK was not found:
-  echo "%APK_SOURCE%"
+if not exist "%APK_SOURCE_64%" (
+  echo ERROR: Gradle returned success but the expected 64-bit phone APK was not found:
+  echo "%APK_SOURCE_64%"
+  echo Check the full log: "%BUILD_LOG%"
+  goto :fail
+)
+if not exist "%APK_SOURCE_32%" (
+  echo ERROR: Gradle returned success but the expected 32-bit phone APK was not found:
+  echo "%APK_SOURCE_32%"
   echo Check the full log: "%BUILD_LOG%"
   goto :fail
 )
@@ -278,10 +286,16 @@ if not exist "%APK_OUTPUT_DIR%\" (
   )
 )
 
-copy /y "%APK_SOURCE%" "%APK_COPY%" >nul
+copy /y "%APK_SOURCE_64%" "%APK_COPY_64%" >nul
 if errorlevel 1 (
-  echo ERROR: The APK built, but could not be copied to the shared APK folder.
-  echo Original APK: "%APK_SOURCE%"
+  echo ERROR: The 64-bit phone APK built, but could not be copied to the shared APK folder.
+  echo Original APK: "%APK_SOURCE_64%"
+  goto :fail
+)
+copy /y "%APK_SOURCE_32%" "%APK_COPY_32%" >nul
+if errorlevel 1 (
+  echo ERROR: The 32-bit phone APK built, but could not be copied to the shared APK folder.
+  echo Original APK: "%APK_SOURCE_32%"
   goto :fail
 )
 
@@ -312,7 +326,8 @@ if errorlevel 1 (
 
 echo.
 echo BUILD SUCCESSFUL
-echo Phone APK ready: "%APK_COPY%"
+echo 64-bit phone APK ready: "%APK_COPY_64%"
+echo 32-bit phone APK ready: "%APK_COPY_32%"
 echo Wear OS APK ready: "%WEAR_APK_COPY%"
 echo Shared install command: "%APK_OUTPUT_DIR%\PitchControl-WearOS-Install.cmd"
 echo Full Gradle log: "%BUILD_LOG%"

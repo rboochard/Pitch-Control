@@ -18,8 +18,9 @@ drive. From the project root, run:
 ```
 
 The script checks the Java version, free disk space, and presence of the original
-shared debug keystore. It builds ARM phone and Wear OS release APKs, then copies
-them to `generated-artifacts/android-release/` (ignored by Git and deployment).
+shared debug keystore. It builds the ARM phone APKs (one for `arm64-v8a` and one
+for `armeabi-v7a`) and the Wear OS release APK, then copies them to
+`generated-artifacts/android-release/` (ignored by Git and deployment).
 
 The root `build-android-apk.cmd` builder uses the same signing identity and
 copies both APKs to `%USERPROFILE%\PitchControl\APKs`.

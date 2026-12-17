@@ -235,12 +235,37 @@ jobs:
             echo "The watch changed, so the watch is built."
           fi
           if [ "$PHONE_REUSE" = "1" ] \
-            && gh release download "$PREV_TAG" -p "*-phone.apk" -D reused-phone >/dev/null 2>&1 \
-            && ls reused-phone/*-phone.apk >/dev/null 2>&1; then
+            && gh release download "$PREV_TAG" -p "*-phone-*.apk" -D reused-phone >/dev/null 2>&1 \
+            && ls reused-phone/*-phone-arm64-v8a.apk >/dev/null 2>&1 \
+            && ls reused-phone/*-phone-armeabi-v7a.apk >/dev/null 2>&1; then
             echo "phone_reuse=1" >> "$GITHUB_OUTPUT"
-            echo "The phone did not change since $PREV_TAG. Reuse its phone APK."
+            echo "The phone did not change since $PREV_TAG. Reuse its phone APKs."
           else
             echo "The phone changed, so the phone is built."
+          fi
+
+      - name: Check if the old app needs a universal phone APK
+        id: universal
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # The installed 1.3.2 app looks only for a single *-phone.apk file.
+          # Put one universal phone APK in the first release with split phone
+          # APKs, so those phones can update from inside the app. Later
+          # releases have only the smaller split files.
+          echo "include=0" >> "$GITHUB_OUTPUT"
+          if [ "$GITHUB_REF_TYPE" != "tag" ]; then
+            echo "Not a tag run, so no universal phone APK is needed."
+            exit 0
+          fi
+          PREV_TAG=$(git describe --tags --abbrev=0 "${GITHUB_REF_NAME}^" 2>/dev/null || true)
+          if [ -n "$PREV_TAG" ] \
+            && gh release view "$PREV_TAG" --json assets --jq '.assets[].name' 2>/dev/null \
+              | grep -q -- '-phone-arm64-v8a\.apk$'; then
+            echo "The earlier release $PREV_TAG already has split phone APKs."
+          else
+            echo "Include the universal phone APK for older installed apps."
+            echo "include=1" >> "$GITHUB_OUTPUT"
           fi
 
       - name: Set the version numbers
@@ -280,6 +305,10 @@ jobs:
             echo "Neither part changed. Nothing to build."
             exit 0
           fi
+          EXTRA_GRADLE_ARGS=""
+          if [ "${{ steps.universal.outputs.include }}" = "1" ]; then
+            EXTRA_GRADLE_ARGS="-Ppitchcontrol.universalApk=true"
+          fi
           # Gradle downloads plugins and libraries. A short network fault on
           # the runner can stop the build. Let each download wait longer and
           # retry more times. If a build still fails, stop Gradle and try the
@@ -290,6 +319,7 @@ jobs:
             echo "Build attempt $attempt of $MAX_ATTEMPTS."
             if ./gradlew $TASKS \
               -PreactNativeArchitectures=armeabi-v7a,arm64-v8a \
+              $EXTRA_GRADLE_ARGS \
               -Dorg.gradle.internal.http.connectionTimeout=60000 \
               -Dorg.gradle.internal.http.socketTimeout=60000 \
               -Dorg.gradle.internal.repository.max.retries=6 \
@@ -313,10 +343,16 @@ jobs:
         run: |
           mkdir -p dist
           if [ "${{ steps.changed.outputs.phone_reuse }}" = "1" ]; then
-            cp reused-phone/*-phone.apk dist/
+            cp reused-phone/*-phone-*.apk dist/
           else
-            cp artifacts/soccer-lineup/android/app/build/outputs/apk/release/app-release.apk \
-              "dist/Pitch-Control-$VERSION-phone.apk"
+            for abi in arm64-v8a armeabi-v7a; do
+              cp "artifacts/soccer-lineup/android/app/build/outputs/apk/release/app-${abi}-release.apk" \
+                "dist/Pitch-Control-$VERSION-phone-${abi}.apk"
+            done
+            if [ "${{ steps.universal.outputs.include }}" = "1" ]; then
+              cp artifacts/soccer-lineup/android/app/build/outputs/apk/release/app-universal-release.apk \
+                "dist/Pitch-Control-$VERSION-phone.apk"
+            fi
           fi
           if [ "${{ steps.changed.outputs.watch_reuse }}" = "1" ]; then
             cp reused-watch/*-watch.apk dist/
@@ -344,7 +380,7 @@ jobs:
           else
             gh release create "$GITHUB_REF_NAME" dist/*.apk \
               --title "Pitch Control $VERSION" \
-              --notes "Phone: tap the phone file on the phone and install it.
+              --notes "Phone: use the phone-arm64-v8a file for most phones, or the phone-armeabi-v7a file for older phones. Tap the file on the phone and install it. The app update in Settings picks the right file by itself.
           Watch: open Update watch app on the watch and tap Install.
           A file with an older number means that part did not change.
           See artifacts/soccer-lineup/docs/apk-download-and-install.md."

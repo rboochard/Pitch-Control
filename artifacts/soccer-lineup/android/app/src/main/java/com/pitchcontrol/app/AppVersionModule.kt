@@ -28,9 +28,10 @@ class AppVersionModule(context: ReactApplicationContext) :
       mapOf(
         "versionName" to (info.versionName ?: ""),
         "versionCode" to code.toDouble(),
+        "supportedAbis" to Build.SUPPORTED_ABIS.toList(),
       )
     } catch (error: PackageManager.NameNotFoundException) {
-      mapOf("versionName" to "", "versionCode" to 0.0)
+      mapOf("versionName" to "", "versionCode" to 0.0, "supportedAbis" to emptyList<String>())
     }
   }
 }

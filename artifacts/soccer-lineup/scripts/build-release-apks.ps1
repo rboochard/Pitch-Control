@@ -34,9 +34,12 @@ try {
   Pop-Location
 }
 
-$phoneApk = Join-Path $androidRoot 'app\build\outputs\apk\release\app-release.apk'
+$phoneApks = @{
+  'arm64-v8a' = Join-Path $androidRoot 'app\build\outputs\apk\release\app-arm64-v8a-release.apk'
+  'armeabi-v7a' = Join-Path $androidRoot 'app\build\outputs\apk\release\app-armeabi-v7a-release.apk'
+}
 $watchApk = Join-Path $androidRoot 'wear\build\outputs\apk\release\wear-release.apk'
-foreach ($apk in @($phoneApk, $watchApk)) {
+foreach ($apk in @($phoneApks.Values) + @($watchApk)) {
   if (-not (Test-Path $apk -PathType Leaf)) {
     throw "Expected release APK was not created: $apk"
   }
@@ -44,6 +47,8 @@ foreach ($apk in @($phoneApk, $watchApk)) {
 
 $outputDirectory = Join-Path $artifactRoot '..\..\generated-artifacts\android-release'
 New-Item -ItemType Directory -Force -Path $outputDirectory | Out-Null
-Copy-Item $phoneApk (Join-Path $outputDirectory 'Pitch-Control-phone.apk') -Force
+foreach ($abi in $phoneApks.Keys) {
+  Copy-Item $phoneApks[$abi] (Join-Path $outputDirectory "Pitch-Control-phone-$abi.apk") -Force
+}
 Copy-Item $watchApk (Join-Path $outputDirectory 'Pitch-Control-watch.apk') -Force
 Write-Host "Release APKs copied to $outputDirectory"
