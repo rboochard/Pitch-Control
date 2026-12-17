@@ -99,6 +99,28 @@ export function lineupMatches(a: LineupState, b: LineupState): boolean {
   return [...slots].every((slot) => (a.assignments[slot] ?? null) === (b.assignments[slot] ?? null));
 }
 
+function sameAssignments(left: Record<string, string | null>, right: Record<string, string | null>) {
+  const leftKeys = Object.keys(left);
+  const rightKeys = Object.keys(right);
+  return leftKeys.length === rightKeys.length &&
+    leftKeys.every((key) => Object.prototype.hasOwnProperty.call(right, key) && left[key] === right[key]);
+}
+
+function sameLineupContent(left: SavedLineup, right: SavedLineup) {
+  return left.formationId === right.formationId &&
+    left.keeperAtTop === right.keeperAtTop &&
+    sameAssignments(left.assignments, right.assignments) &&
+    JSON.stringify(left.tactics) === JSON.stringify(right.tactics) &&
+    JSON.stringify(left.phases) === JSON.stringify(right.phases);
+}
+
 export function pruneSavedLineups(lineups: SavedLineup[], players: Player[]): SavedLineup[] {
-  return lineups.map((lineup) => ({ ...lineup, ...normalizeLineup(lineup, players) }));
+  let changed = false;
+  const pruned = lineups.map((lineup) => {
+    const normalized = { ...lineup, ...normalizeLineup(lineup, players) };
+    if (sameLineupContent(lineup, normalized)) return lineup;
+    changed = true;
+    return normalized;
+  });
+  return changed ? pruned : lineups;
 }

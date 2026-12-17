@@ -78,6 +78,7 @@ jobs:
           pnpm run test:lineups
           pnpm run test:local-data-migration
           pnpm run test:local-data-encryption
+          pnpm run test:team-snapshot
           pnpm run test:match-captains
           pnpm run test:bundle-serving
           pnpm run test:wear-sync

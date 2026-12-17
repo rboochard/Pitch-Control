@@ -109,6 +109,7 @@ import {
   type MatchLineupPlan,
 } from '@/data/matchLineups';
 import { normalizeColorTheme, type ColorThemeId } from '@/constants/colors';
+import { activeTeamSnapshot, copyMatchForSnapshot, type TeamSnapshotData } from '@/data/teamSnapshot';
 import {
   isValidDateValue,
   getGoogleMapsAddress,
@@ -625,73 +626,22 @@ function mergeCustomFormationRecords(existing: Formation[], incoming: Formation[
   return normalizeCustomFormations([...byId.values()]);
 }
 
-/** Copy one match, so the saved-team mirror never shares arrays with live data. */
-function copyMatchForSnapshot(match: GameDayMatch): GameDayMatch {
-  return {
-    ...match,
-    opponentRoster: [...match.opponentRoster],
-    absentPlayerIds: [...match.absentPlayerIds],
-    startingLineup: match.startingLineup.map((player) => ({ ...player })),
-    lineupPlans: match.lineupPlans?.map((plan) => ({
-      ...plan,
-      players: plan.players.map((player) => ({ ...player })),
-    })),
-    lineupChanges: match.lineupChanges?.map((change) => ({
-      ...change,
-      players: change.players.map((player) => ({ ...player })),
-    })),
-    substitutions: match.substitutions.map((substitution) => ({ ...substitution })),
-    substitutionPlans: match.substitutionPlans?.map((plan) => ({ ...plan })),
-    lineupEditPlans: match.lineupEditPlans?.map((plan) => ({
-      ...plan,
-      edits: plan.edits.map((edit) => ({ ...edit })),
-    })),
-    goals: match.goals.map((goal) => ({ ...goal })),
-    actions: match.actions.map((action) => ({ ...action, saveStances: [...action.saveStances] })),
-    opponentEvents: match.opponentEvents.map((event) => ({ ...event, saveStances: [...event.saveStances] })),
-  };
-}
-
-/**
- * The saved-team copy of the active team. A match that kept its identity in this
- * update keeps the copy it already had, so one match edit no longer copies the
- * whole season.
- */
-function activeTeamSnapshot(previous: SquadData, next: SquadData): SquadSnapshot {
-  const previousTeam = next.activeTeamId
-    ? previous.savedTeams.find((team) => team.id === next.activeTeamId)
-    : undefined;
-  const previousLiveMatches = new Map(previous.matches.map((match) => [match.id, match]));
-  const previousSavedMatches = previousTeam
-    ? new Map(previousTeam.matches.map((match) => [match.id, match]))
-    : null;
-  const matches = next.matches.map((match) => {
-    if (previousLiveMatches.get(match.id) === match) {
-      const saved = previousSavedMatches?.get(match.id);
-      if (saved) return saved;
-    }
-    return copyMatchForSnapshot(match);
-  });
-  const practiceSessions = previousTeam && previous.practiceSessions === next.practiceSessions
-    ? previousTeam.practiceSessions
-    : normalizePracticeSessions(next.practiceSessions);
-  return {
-    players: next.players,
-    formationId: next.formationId,
-    tactics: { ...next.tactics },
-    phases: { ...next.phases },
-    kit: { ...next.kit },
-    ageGroup: next.ageGroup,
-    modelProfile: next.modelProfile,
-    assignments: next.assignments,
-    keeperAtTop: next.keeperAtTop,
-    savedLineups: next.savedLineups,
-    activeLineupId: next.activeLineupId,
-    matches,
-    practiceSessions,
-    nextGameNumber: next.nextGameNumber,
-    activeMatchId: next.activeMatchId,
-  };
+function sameSnapshotFields(team: SquadSnapshot, snapshot: TeamSnapshotData) {
+  return team.players === snapshot.players &&
+    team.formationId === snapshot.formationId &&
+    team.tactics === snapshot.tactics &&
+    team.phases === snapshot.phases &&
+    team.kit === snapshot.kit &&
+    team.ageGroup === snapshot.ageGroup &&
+    team.modelProfile === snapshot.modelProfile &&
+    team.assignments === snapshot.assignments &&
+    team.keeperAtTop === snapshot.keeperAtTop &&
+    team.savedLineups === snapshot.savedLineups &&
+    team.activeLineupId === snapshot.activeLineupId &&
+    team.matches === snapshot.matches &&
+    team.practiceSessions === snapshot.practiceSessions &&
+    team.nextGameNumber === snapshot.nextGameNumber &&
+    team.activeMatchId === snapshot.activeMatchId;
 }
 
 export function SquadProvider({ children }: { children: ReactNode }) {
@@ -1151,24 +1101,31 @@ export function SquadProvider({ children }: { children: ReactNode }) {
   });
   const saveActiveTeamSnapshot = (next: SquadData, previous?: SquadData): SquadData => {
     if (!next.activeTeamId) return next;
+    const activeIndex = next.savedTeams.findIndex((team) => team.id === next.activeTeamId);
+    if (activeIndex < 0) return next;
     const snapshot = previous ? activeTeamSnapshot(previous, next) : snapshotOf(next);
-    return {
-      ...next,
-      savedTeams: next.savedTeams.map((team) =>
-        team.id === next.activeTeamId
-          ? { ...team, ...snapshot, updatedAt: new Date().toISOString() }
-          : team,
-      ),
+    const currentTeam = next.savedTeams[activeIndex];
+    if (previous && sameSnapshotFields(currentTeam, snapshot)) return next;
+    const savedTeams = next.savedTeams.slice();
+    savedTeams[activeIndex] = {
+      ...currentTeam,
+      ...snapshot,
+      updatedAt: new Date().toISOString(),
     };
+    return { ...next, savedTeams };
   };
   const updateSquad = (update: (previous: SquadData) => SquadData) => {
     beginEdit();
     setData((previous) => {
       const next = update(previous);
-      return saveActiveTeamSnapshot({
-        ...next,
-        savedLineups: pruneSavedLineups(next.savedLineups, next.players),
-      }, previous);
+      if (next === previous) return previous;
+      const savedLineups = next.savedLineups === previous.savedLineups && next.players === previous.players
+        ? next.savedLineups
+        : pruneSavedLineups(next.savedLineups, next.players);
+      return saveActiveTeamSnapshot(
+        savedLineups === next.savedLineups ? next : { ...next, savedLineups },
+        previous,
+      );
     });
   };
   const clearPlayerFromAssignments = (
