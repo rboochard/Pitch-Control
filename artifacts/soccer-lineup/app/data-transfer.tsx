@@ -1,11 +1,8 @@
 import { Feather } from '@expo/vector-icons';
-import * as DocumentPicker from 'expo-document-picker';
 import * as FileSystem from 'expo-file-system/legacy';
-import * as Sharing from 'expo-sharing';
 import React, { useMemo, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   Modal,
   Platform,
   ScrollView,
@@ -22,108 +19,24 @@ import { useColors } from '@/hooks/useColors';
 import { TEXT_ROLE_FONT_FAMILY, TEXT_ROLE_SIZE, TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
 import { useSquadSelection } from '@/store/SquadContext';
 import { MODAL_SCRIM_COLOR } from '@/constants/colors';
-import { formatSeasonRosterPath, type OpponentRecord } from '@/data/organizations';
+import { formatSeasonRosterPath } from '@/data/organizations';
 import { recordBackupCompleted } from '@/data/backupReminderStore';
-import { exportRosterCsv, parseRosterCsv } from '@/data/rosterCsv';
 import {
   createBackupTransferFile,
   createRedactedBackupTransferFile,
-  createGamesTransferFile,
-  createLineupsTransferFile,
-  createPracticeTransferFile,
   createPlayerStatsCsv,
-  createSeasonsTransferFile,
   buildBackupRestorePreview,
-  mapImportedMatchPlayers,
   parseBackupTransferFile,
-  parseGamesTransferFile,
-  parseLineupsTransferFile,
-  parsePracticeTransferFile,
-  parseSeasonsTransferFile,
 } from '@/data/dataTransfer';
 import type { Player } from '@/data/squad';
-import type { GameDayMatch } from '@/data/gameday';
 import type {
   BackupRestorePreview,
   BackupTransferFile,
-  GamesTransferFile,
-  LineupsTransferFile,
-  PracticeTransferFile,
 } from '@/data/dataTransfer';
 import demoClubArchive from '../test-data/pitch-control-club-demo.json';
-
-type Notice = { kind: 'success' | 'error'; text: string };
-
-const MAX_JSON_IMPORT_BYTES = 25 * 1024 * 1024;
-const MAX_CSV_IMPORT_BYTES = 5 * 1024 * 1024;
-
-async function pickTextFile(types: string[], maxBytes = MAX_JSON_IMPORT_BYTES) {
-  const result = await DocumentPicker.getDocumentAsync({
-    type: types,
-    copyToCacheDirectory: true,
-    multiple: false,
-  });
-  if (result.canceled) return null;
-  const asset = result.assets[0];
-  let fileSize = asset.size ?? asset.file?.size ?? null;
-  if (fileSize === null && Platform.OS !== 'web') {
-    const info = await FileSystem.getInfoAsync(asset.uri);
-    fileSize = info.exists && 'size' in info ? info.size ?? null : null;
-  }
-  if (fileSize === null || !Number.isFinite(fileSize)) {
-    throw new Error('The file size could not be verified, so it was not imported.');
-  }
-  if (fileSize > maxBytes) {
-    throw new Error(`This file is too large (maximum ${Math.floor(maxBytes / (1024 * 1024))} MB).`);
-  }
-  const text = Platform.OS === 'web' && asset.file
-    ? await asset.file.text()
-    : await FileSystem.readAsStringAsync(asset.uri, { encoding: 'utf8' });
-  if (text.length > maxBytes) {
-    throw new Error(`This file is too large (maximum ${Math.floor(maxBytes / (1024 * 1024))} MB).`);
-  }
-  return { text, name: asset.name };
-}
-
-async function saveTextFile(filename: string, contents: string, mimeType: string, uti: string) {
-  if (Platform.OS === 'web') {
-    const blob = new Blob([contents], { type: `${mimeType};charset=utf-8` });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = filename;
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-    return;
-  }
-  const directory = FileSystem.cacheDirectory;
-  if (!directory) throw new Error('This device does not have a writable file location.');
-  const uri = `${directory}${filename}`;
-  await FileSystem.writeAsStringAsync(uri, contents, { encoding: 'utf8' });
-  if (!(await Sharing.isAvailableAsync())) {
-    throw new Error('File sharing is unavailable on this device.');
-  }
-  await Sharing.shareAsync(uri, { mimeType, UTI: uti, dialogTitle: `Export ${filename}` });
-}
-
-function confirmAction(
-  title: string,
-  message: string,
-  destructive = false,
-  confirmLabel?: string,
-): Promise<boolean> {
-  if (Platform.OS === 'web') {
-    return Promise.resolve(typeof window !== 'undefined' && window.confirm(`${title}\n\n${message}`));
-  }
-  return new Promise((resolve) => {
-    Alert.alert(title, message, [
-      { text: 'Cancel', style: 'cancel', onPress: () => resolve(false) },
-      { text: confirmLabel ?? (destructive ? 'Replace data' : 'Continue'), style: destructive ? 'destructive' : 'default', onPress: () => resolve(true) },
-    ], { cancelable: true, onDismiss: () => resolve(false) });
-  });
-}
+import { confirmAction, pickTextFile, saveTextFile, type TransferNotice as Notice } from '@/components/transfer/transferFileIO';
+import { useMatchImportState } from '@/components/transfer/useMatchImportState';
+import { createTransferActions } from '@/components/transfer/createTransferActions';
 
 function TransferSection({
   title,
@@ -320,120 +233,49 @@ export default function DataTransferScreen({ embedded = false }: { embedded?: bo
   const [notice, setNotice] = useState<Notice | null>(null);
   const [pendingPlayers, setPendingPlayers] = useState<Player[] | null>(null);
   const [rosterImportIssue, setRosterImportIssue] = useState<string | null>(null);
-  const [pendingMatches, setPendingMatches] = useState<{
-    matches: GameDayMatch[];
-    roster: GamesTransferFile['roster'];
-    organization?: GamesTransferFile['organization'];
-    opponents: OpponentRecord[];
-    customFormations: typeof customFormations;
-    nextGameNumber: number;
-    source: string;
-    targetClubId: string | null;
-    targetTeamId: string | null;
-    targetSeasonId: string | null;
-  } | null>(null);
-  const [openImportDropdown, setOpenImportDropdown] = useState<'club' | 'team' | 'season' | null>(null);
   const [pendingBackup, setPendingBackup] = useState<{
     backup: BackupTransferFile;
     filename: string;
     preview: BackupRestorePreview;
   } | null>(null);
+  const {
+    pendingMatches,
+    setPendingMatches,
+    openImportDropdown,
+    setOpenImportDropdown,
+    pendingTargetRoster,
+    pendingTargetClub,
+    pendingTargetTeam,
+    pendingTargetSeason,
+    importClubOptions,
+    importTeamOptions,
+    importSeasonOptions,
+    mappedPendingMatches,
+    pendingOutsideSeason,
+    pendingSourceOrganization,
+    pendingSourcePath,
+    sourceTargetMismatch,
+    selectImportClub,
+    selectImportTeam,
+    selectImportSeason,
+    chooseGamesFile,
+    applyMatchesImport,
+  } = useMatchImportState({
+    savedTeams,
+    clubs,
+    teams,
+    seasons,
+    activeTeam,
+    importMatches,
+    setBusy,
+    setNotice,
+  });
 
   const statsCsv = useMemo(
     () => createPlayerStatsCsv(seasons, savedTeams, clubs, teams),
     [seasons, savedTeams, clubs, teams],
   );
   const rosterName = activeTeam?.name ?? 'Current roster';
-  const pendingTargetRoster = pendingMatches
-    ? savedTeams.find((roster) =>
-        roster.clubId === pendingMatches.targetClubId &&
-        roster.teamId === pendingMatches.targetTeamId &&
-        roster.seasonId === pendingMatches.targetSeasonId,
-      ) ?? null
-    : null;
-  const pendingTargetClub = clubs.find((club) => club.id === pendingMatches?.targetClubId);
-  const pendingTargetTeam = teams.find((team) => team.id === pendingMatches?.targetTeamId);
-  const pendingTargetSeason = seasons.find((season) => season.id === pendingMatches?.targetSeasonId);
-  const importClubOptions = clubs
-    .filter((club) => savedTeams.some((roster) => roster.clubId === club.id))
-    .sort((first, second) => first.name.localeCompare(second.name));
-  const importTeamOptions = pendingMatches
-    ? teams
-        .filter((team) =>
-          team.clubId === pendingMatches.targetClubId &&
-          savedTeams.some((roster) => roster.teamId === team.id),
-        )
-        .sort((first, second) => first.name.localeCompare(second.name))
-    : [];
-  const pendingSeasonIds = new Set(
-    savedTeams
-      .filter((roster) => roster.teamId === pendingMatches?.targetTeamId)
-      .map((roster) => roster.seasonId),
-  );
-  const importSeasonOptions = seasons
-    .filter((season) => pendingSeasonIds.has(season.id))
-    .sort((first, second) => second.startDate.localeCompare(first.startDate));
-  const mappedPendingMatches = pendingMatches && pendingTargetRoster
-    ? mapImportedMatchPlayers(pendingMatches.matches, pendingMatches.roster.players, pendingTargetRoster.players)
-    : null;
-  const pendingOutsideSeason = mappedPendingMatches && pendingTargetSeason
-    ? mappedPendingMatches.matches.filter((match) =>
-        match.date < pendingTargetSeason.startDate || match.date > pendingTargetSeason.endDate,
-      ).length
-    : 0;
-  const pendingSourceOrganization = pendingMatches?.organization;
-  const pendingSourcePath = pendingSourceOrganization
-    ? [
-        pendingSourceOrganization.club.abbreviation || pendingSourceOrganization.club.name,
-        pendingSourceOrganization.team.abbreviation || pendingSourceOrganization.team.name,
-        pendingSourceOrganization.season.name,
-      ].join(' › ')
-    : pendingMatches?.roster.name || pendingMatches?.source || 'Unknown source roster';
-  const sourceTargetMismatch = !!(
-    pendingSourceOrganization &&
-    pendingTargetRoster &&
-    (
-      pendingSourceOrganization.club.id !== pendingTargetRoster.clubId ||
-      pendingSourceOrganization.team.id !== pendingTargetRoster.teamId ||
-      pendingSourceOrganization.season.id !== pendingTargetRoster.seasonId
-    )
-  );
-
-  const updatePendingTarget = (patch: Partial<Pick<
-    NonNullable<typeof pendingMatches>,
-    'targetClubId' | 'targetTeamId' | 'targetSeasonId'
-  >>) => {
-    setPendingMatches((current) => current ? { ...current, ...patch } : current);
-    setOpenImportDropdown(null);
-  };
-  const sortedImportRosters = (rosters: typeof savedTeams) => [...rosters].sort((first, second) => {
-    const firstDate = seasons.find((season) => season.id === first.seasonId)?.startDate ?? '';
-    const secondDate = seasons.find((season) => season.id === second.seasonId)?.startDate ?? '';
-    return secondDate.localeCompare(firstDate) || first.name.localeCompare(second.name);
-  });
-  const selectImportClub = (clubId: string) => {
-    const rosters = sortedImportRosters(savedTeams.filter((roster) => roster.clubId === clubId));
-    const nextRoster = rosters.find((roster) => roster.teamId === pendingMatches?.targetTeamId) ?? rosters[0];
-    updatePendingTarget({
-      targetClubId: clubId,
-      targetTeamId: nextRoster?.teamId ?? null,
-      targetSeasonId: nextRoster?.seasonId ?? null,
-    });
-  };
-  const selectImportTeam = (teamId: string) => {
-    const rosters = sortedImportRosters(savedTeams.filter((roster) =>
-      roster.clubId === pendingMatches?.targetClubId && roster.teamId === teamId,
-    ));
-    const nextRoster = rosters.find((roster) => roster.seasonId === pendingMatches?.targetSeasonId) ?? rosters[0];
-    updatePendingTarget({
-      targetTeamId: teamId,
-      targetSeasonId: nextRoster?.seasonId ?? null,
-    });
-  };
-  const selectImportSeason = (seasonId: string) => {
-    updatePendingTarget({ targetSeasonId: seasonId });
-  };
-
   const runExport = async (key: string, filename: string, contents: string, mime: string, uti: string, label: string) => {
     setBusy(key);
     setNotice(null);
@@ -447,357 +289,46 @@ export default function DataTransferScreen({ embedded = false }: { embedded?: bo
     }
   };
 
-  const exportRoster = () => runExport(
-    'roster-export',
-    `team-roster-${new Date().toISOString().slice(0, 10)}.csv`,
-    exportRosterCsv(players),
-    'text/csv',
-    'public.comma-separated-values-text',
-    `${players.length} ${players.length === 1 ? 'player' : 'players'} exported as CSV.`,
-  );
-
-  const importRoster = async () => {
-    setBusy('roster-import');
-    setNotice(null);
-    try {
-      const file = await pickTextFile(
-        ['text/csv', 'text/comma-separated-values', 'application/vnd.ms-excel'],
-        MAX_CSV_IMPORT_BYTES,
-      );
-      if (file) {
-        setRosterImportIssue(null);
-        setPendingPlayers(parseRosterCsv(file.text));
-      }
-    } catch (error) {
-      setNotice({ kind: 'error', text: error instanceof Error ? error.message : 'Could not read that CSV file.' });
-    } finally {
-      setBusy(null);
-    }
-  };
-
-  const exportGames = () => {
-    const sourceClub = clubs.find((club) => club.id === activeTeam?.clubId);
-    const sourceTeam = teams.find((team) => team.id === activeTeam?.teamId);
-    const contents = createGamesTransferFile(
-      {
-        id: activeTeamId,
-        name: rosterLabel,
-        season: activeSeason?.name ?? '',
-        players: players.map(({ id, identityId, firstName, lastName, nickname, jerseyNumber }) => ({
-          id,
-          identityId,
-          firstName,
-          lastName,
-          nickname,
-          jerseyNumber,
-        })),
-      },
-      matches,
-      nextGameNumber,
-      opponents,
-      customFormations,
-      sourceClub && sourceTeam && activeSeason
-        ? {
-            club: {
-              id: sourceClub.id,
-              name: sourceClub.name,
-              abbreviation: sourceClub.abbreviation,
-            },
-            team: {
-              id: sourceTeam.id,
-              name: sourceTeam.name,
-              abbreviation: sourceTeam.abbreviation,
-              clubId: sourceTeam.clubId,
-            },
-            season: {
-              id: activeSeason.id,
-              name: activeSeason.name,
-              startDate: activeSeason.startDate,
-              endDate: activeSeason.endDate,
-            },
-          }
-        : undefined,
-    );
-    return runExport(
-      'matches-export',
-      `${rosterName.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-matches.json`,
-      contents,
-      'application/json',
-      'public.json',
-      `${matches.length} ${matches.length === 1 ? 'match' : 'matches'} exported with their event details.`,
-    );
-  };
-
-  const chooseGamesFile = async () => {
-    if (!savedTeams.length) {
-      setNotice({ kind: 'error', text: 'Add or import a saved season roster before importing matches.' });
-      return;
-    }
-    setBusy('games-import');
-    setNotice(null);
-    try {
-      const file = await pickTextFile(['application/json', 'text/json', 'application/octet-stream']);
-      if (file) {
-        const parsed = parseGamesTransferFile(file.text);
-        setPendingMatches({
-          matches: parsed.matches,
-          roster: parsed.roster,
-          organization: parsed.organization,
-          opponents: parsed.opponents,
-          customFormations: parsed.customFormations,
-          nextGameNumber: parsed.nextGameNumber,
-          source: file.name || parsed.roster.name,
-          targetClubId: activeTeam?.clubId ?? null,
-          targetTeamId: activeTeam?.teamId ?? null,
-          targetSeasonId: activeTeam?.seasonId ?? null,
-        });
-        setOpenImportDropdown(null);
-      }
-    } catch (error) {
-      setNotice({ kind: 'error', text: error instanceof Error ? error.message : 'Could not read that match file.' });
-    } finally {
-      setBusy(null);
-    }
-  };
-
-  const applyMatchesImport = () => {
-    if (!pendingMatches || !pendingTargetRoster || !mappedPendingMatches) return;
-    const result = importMatches(
-      mappedPendingMatches.matches,
-      pendingMatches.nextGameNumber,
-      pendingMatches.opponents,
-      pendingMatches.customFormations,
-      pendingTargetRoster.id,
-    );
-    if (result.error) {
-      setNotice({ kind: 'error', text: result.error });
-    } else {
-      setNotice({
-        kind: 'success',
-        text: `${result.added} ${result.added === 1 ? 'match' : 'matches'} added to ${pendingTargetRoster.name}; ${result.skipped} duplicate or invalid ${result.skipped === 1 ? 'match was' : 'matches were'} skipped. Player stats recalculate from the imported events.`,
-      });
-    }
-    setPendingMatches(null);
-    setOpenImportDropdown(null);
-  };
-
-  const exportSeasons = () => {
-    if (!savedTeams.length) {
-      setNotice({ kind: 'error', text: 'There are no saved season rosters to export yet.' });
-      return;
-    }
-    const contents = createSeasonsTransferFile({
-      clubs, teams, seasons, rosters: savedTeams, opponents, customFormations,
-    });
-    return runExport(
-      'seasons-export',
-      `pitch-control-seasons-${new Date().toISOString().slice(0, 10)}.json`,
-      contents,
-      'application/json',
-      'public.json',
-      `${savedTeams.length} saved ${savedTeams.length === 1 ? 'season roster' : 'season rosters'} exported, including their matches, practices, and stats events.`,
-    );
-  };
-
-  const importSeasons = async () => {
-    setBusy('seasons-import');
-    setNotice(null);
-    try {
-      const file = await pickTextFile(['application/json', 'text/json', 'application/octet-stream']);
-      if (!file) return;
-      const archive = parseSeasonsTransferFile(file.text);
-      const filePracticeCount = archive.rosters.reduce<number>((total, roster) => {
-        if (!roster || typeof roster !== 'object' || Array.isArray(roster)) return total;
-        const sessions = (roster as { practiceSessions?: unknown }).practiceSessions;
-        return total + (Array.isArray(sessions) ? sessions.length : 0);
-      }, 0);
-      const confirmed = await confirmAction(
-        'Add season rosters?',
-        `This will add up to ${archive.rosters.length} season roster(s), including their saved lineups, matches, and practices. Missing practice sessions are added to matching roster IDs; existing data is not replaced. This file contains ${filePracticeCount} practice session(s).`,
-      );
-      if (!confirmed) return;
-      const result = importSeasonArchive(archive);
-      setNotice(result.error
-        ? { kind: 'error', text: result.error }
-        : {
-            kind: 'success',
-            text: filePracticeCount === 0
-              ? `${result.added} season roster(s) added; ${result.skipped} existing roster(s) skipped. This file contains no practices. If it is the club demo, download a fresh copy from the updated app.`
-              : `${result.added} season roster(s) added; ${result.skipped} existing roster(s) skipped; ${result.practicesAdded} new practice(s) added. Select the imported team and season in Practices.`,
-          });
-    } catch (error) {
-      setNotice({ kind: 'error', text: error instanceof Error ? error.message : 'Could not import these seasons.' });
-    } finally {
-      setBusy(null);
-    }
-  };
-
-  const loadDemoSeason = async () => {
-    setBusy('demo-club');
-    setNotice(null);
-    try {
-      const confirmed = await confirmAction(
-        'Add club demo?',
-        'This adds two fictional clubs, seven teams, and 19 season rosters. Northstar U12 Blue includes a full player roster, saved lineup, sample matches, and practices with attendance, drills, and skill progress. Existing data is not replaced; missing demo practices are added to the sample roster.',
-      );
-      if (!confirmed) return;
-      const demoPracticeRoster = demoClubArchive.rosters.find(
-        (roster) => roster.id === 'pc-demo-roster-northstar-u12-blue-fall-2026',
-      );
-      const demoRosterAlreadyExists = savedTeams.some(
-        (team) => team.id === 'pc-demo-roster-northstar-u12-blue-fall-2026',
-      );
-      const result = importSeasonArchive(demoClubArchive);
-      const practiceResult = !result.error && demoRosterAlreadyExists && demoPracticeRoster
-        ? mergePracticeSessionsIntoRoster(demoPracticeRoster.id, demoPracticeRoster.practiceSessions)
-        : { added: 0, skipped: 0 };
-      setNotice(result.error
-        ? { kind: 'error', text: result.error }
-        : {
-            kind: 'success',
-            text: `${result.added} demo season roster(s) added; ${result.skipped} existing roster(s) skipped. ${practiceResult.added} sample practice(s) added to Northstar U12 Blue. Select that team’s Fall 2026 season to explore attendance, drills, and skill progress.`,
-          });
-    } catch (error) {
-      setNotice({ kind: 'error', text: error instanceof Error ? error.message : 'Could not add the club demo.' });
-    } finally {
-      setBusy(null);
-    }
-  };
-
-  const downloadDemoClub = () => runExport(
-    'demo-club-export',
-    'pitch-control-club-demo.json',
-    JSON.stringify(demoClubArchive, null, 2),
-    'application/json',
-    'public.json',
-    `Club demo downloaded with ${demoClubArchive.rosters.reduce(
-      (total, roster) => total + (Array.isArray(roster.practiceSessions) ? roster.practiceSessions.length : 0),
-      0,
-    )} practice sessions. Import it with Import seasons JSON.`,
-  );
-
-  const exportStats = () => runExport(
-    'stats-export',
-    `pitch-control-player-stats-${new Date().toISOString().slice(0, 10)}.csv`,
+  const {
+    exportRoster,
+    importRoster,
+    exportGames,
+    exportSeasons,
+    importSeasons,
+    loadDemoSeason,
+    downloadDemoClub,
+    exportStats,
+    exportPractices,
+    exportLineups,
+    importLineups,
+    importPractices,
+  } = createTransferActions({
+    activeTeam,
+    activeTeamId,
+    activeSeason,
+    savedTeams,
+    clubs,
+    teams,
+    seasons,
+    players,
+    matches,
+    nextGameNumber,
+    opponents,
+    customFormations,
+    practiceSessions,
+    savedLineups,
+    rosterLabel,
+    rosterName,
     statsCsv,
-    'text/csv',
-    'public.comma-separated-values-text',
-    'Player stats report exported as CSV. Use Match JSON or a full backup to transfer event history.',
-  );
-
-  const exportPractices = () => {
-    if (!activeTeam) {
-      setNotice({ kind: 'error', text: 'Select a saved season roster before exporting practices.' });
-      return;
-    }
-    const filenameRoster = activeTeam.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'team';
-    return runExport(
-      'practices-export',
-      `${filenameRoster}-practices-${new Date().toISOString().slice(0, 10)}.json`,
-      createPracticeTransferFile({ id: activeTeam.id, name: activeTeam.name }, practiceSessions),
-      'application/json',
-      'public.json',
-      `${practiceSessions.length} practice ${practiceSessions.length === 1 ? 'session' : 'sessions'} exported with attendance, drills, notes, and skill progress.`,
-    );
-  };
-
-  const exportLineups = () => {
-    if (!activeTeam) {
-      setNotice({ kind: 'error', text: 'Select a saved season roster before exporting lineups.' });
-      return;
-    }
-    if (!savedLineups.length && !customFormations.length) {
-      setNotice({ kind: 'error', text: 'There are no saved lineups or custom formations to export.' });
-      return;
-    }
-    const filenameRoster = activeTeam.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'team';
-    return runExport(
-      'lineups-export',
-      `${filenameRoster}-lineups-${new Date().toISOString().slice(0, 10)}.json`,
-      createLineupsTransferFile(
-        { id: activeTeam.id, name: activeTeam.name },
-        savedLineups,
-        customFormations,
-      ),
-      'application/json',
-      'public.json',
-      `${savedLineups.length} saved lineup(s) and ${customFormations.length} custom formation(s) exported.`,
-    );
-  };
-
-  const importLineups = async () => {
-    if (!activeTeam) {
-      setNotice({ kind: 'error', text: 'Select a saved season roster before importing lineups.' });
-      return;
-    }
-    setBusy('lineups-import');
-    setNotice(null);
-    try {
-      const file = await pickTextFile(['application/json', 'text/json', 'application/octet-stream']);
-      if (!file) return;
-      const archive: LineupsTransferFile = parseLineupsTransferFile(file.text);
-      if (archive.roster.id !== activeTeam.id) {
-        setNotice({
-          kind: 'error',
-          text: `These lineups belong to “${archive.roster.name}”. Select that same saved roster to preserve player assignments; use Season JSON to transfer the full roster.`,
-        });
-        return;
-      }
-      const confirmed = await confirmAction(
-        'Add saved lineups?',
-        `Add ${archive.savedLineups.length} lineup(s) and ${archive.customFormations.length} custom formation(s) to ${activeTeam.name}? Existing IDs are skipped; nothing will be replaced.`,
-      );
-      if (!confirmed) return;
-      const result = importLineupArchive(activeTeam.id, archive.savedLineups, archive.customFormations);
-      if (result.error) {
-        setNotice({ kind: 'error', text: result.error });
-        return;
-      }
-      setNotice({
-        kind: 'success',
-        text: `${result.addedLineups} lineup(s) and ${result.addedFormations} custom formation(s) added; ${result.skippedLineups} duplicate lineup(s) and ${result.skippedFormations} duplicate formation(s) skipped.`,
-      });
-    } catch (error) {
-      setNotice({ kind: 'error', text: error instanceof Error ? error.message : 'Could not import these lineups.' });
-    } finally {
-      setBusy(null);
-    }
-  };
-
-  const importPractices = async () => {
-    if (!activeTeam) {
-      setNotice({ kind: 'error', text: 'Select a saved season roster before importing practices.' });
-      return;
-    }
-    setBusy('practices-import');
-    setNotice(null);
-    try {
-      const file = await pickTextFile(['application/json', 'text/json', 'application/octet-stream']);
-      if (!file) return;
-      const archive: PracticeTransferFile = parsePracticeTransferFile(file.text);
-      if (archive.roster.id !== activeTeam.id) {
-        setNotice({
-          kind: 'error',
-          text: `These practices belong to “${archive.roster.name}”. Select that same saved roster to import them; use Season JSON to transfer practices to a different roster.`,
-        });
-        return;
-      }
-      const confirmed = await confirmAction(
-        'Add practice sessions?',
-        `Add ${archive.sessions.length} session(s) to ${activeTeam.name}? Existing sessions with the same IDs are skipped; nothing will be replaced.`,
-      );
-      if (!confirmed) return;
-      const result = mergePracticeSessionsIntoRoster(activeTeam.id, archive.sessions);
-      setNotice({
-        kind: 'success',
-        text: `${result.added} practice session(s) added; ${result.skipped} duplicate session(s) skipped.`,
-      });
-    } catch (error) {
-      setNotice({ kind: 'error', text: error instanceof Error ? error.message : 'Could not import these practices.' });
-    } finally {
-      setBusy(null);
-    }
-  };
+    importSeasonArchive,
+    importLineupArchive,
+    mergePracticeSessionsIntoRoster,
+    runExport,
+    setBusy,
+    setNotice,
+    setPendingPlayers,
+    setRosterImportIssue,
+  });
 
   const makeBackupData = () => ({
     players,
