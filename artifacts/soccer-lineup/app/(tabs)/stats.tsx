@@ -4,441 +4,44 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { FlatList, Modal, Platform, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppPressable as Pressable, AppText as Text } from '@/components/AppControls';
-import { HelpQuestionMark } from '@/components/HelpTooltip';
 import { PlayerLinkModal } from '@/components/PlayerLinkModal';
 import { CalendarShortcut } from '@/components/SettingsShortcut';
-import { SCREEN_STACK_GAP, ScreenContextRow, ScreenHeader, ScreenHeaderActionButton, ScreenHeaderContextGroup, screenHeaderTopPadding } from '@/components/ScreenHeader';
+import { ScreenContextRow, ScreenHeader, ScreenHeaderActionButton, ScreenHeaderContextGroup, screenHeaderTopPadding } from '@/components/ScreenHeader';
 import { PortraitMenuArea } from '@/components/PortraitMenuRow';
 import { ExpandedMenuContent } from '@/components/ExpandedMenuContent';
 import { InsetDivider } from '@/components/InsetDivider';
-import { SubsectionHeader } from '@/components/SubsectionHeader';
 import { nestedSubmenuTogglePalette, submenuChoicePalette, submenuTogglePalette } from '@/components/submenuChoicePalette';
 import { contentCardPalette } from '@/components/surfacePalette';
 import { TeamContextSwitcher } from '@/components/TeamContextSwitcher';
 import { ProgressiveControlPane } from '@/components/ProgressiveControlPane';
 import { ProgressiveMenuRail } from '@/components/ProgressiveMenuRail';
-import { TEXT_ROLE_FONT_FAMILY, TEXT_ROLE_SIZE, TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
-import { formatPlayerStatMetricValue, getMatchGoalkeepingEvents, getMatchGoalkeepingStats, getMatchShotStatsByPlayer, getMatchTeamStats, getPlayerSeasonGroupStats, getPlayerSeasonMatchRecords, getPlayerSeasonStats, getPlayerStatMetricAttempts, getPlayerStatMetricValue, getSeasonMatchRecords, getSeasonPlayerIdentityOptions, PLAYER_STAT_GROUPS, PLAYER_STAT_METRICS, seasonRosterLabel, type GoalkeeperMatchStats, type MatchGoalkeepingEvent, type PlayerSeasonStats, type PlayerStatsRoster, type PlayerStatMetric, type PlayerStatValues } from '@/data/playerStats';
+import { titleCaseHeader } from '@/constants/typography';
+import { formatPlayerStatMetricValue, getMatchGoalkeepingEvents, getMatchGoalkeepingStats, getMatchTeamStats, getPlayerSeasonGroupStats, getPlayerSeasonMatchRecords, getPlayerSeasonStats, getPlayerStatMetricAttempts, getPlayerStatMetricValue, getSeasonMatchRecords, getSeasonPlayerIdentityOptions, PLAYER_STAT_METRICS, seasonRosterLabel, type GoalkeeperMatchStats, type MatchGoalkeepingEvent, type PlayerSeasonStats, type PlayerStatValues } from '@/data/playerStats';
 import { getTeamSeasons } from '@/data/organizations';
 import { formatIsoDate } from '@/data/dateFormat';
-import { getMatchElapsedSeconds, getMatchPeriodLabel, getMatchPlayerMinutes, isMatchClockPeriod, setMatchGoalkeeperAttribution, type GameDayMatch } from '@/data/gameday';
+import { getMatchElapsedSeconds, getMatchPeriodLabel, getMatchPlayerMinutes, isMatchClockPeriod, setMatchGoalkeeperAttribution } from '@/data/gameday';
 import { getMatchLineupHistory } from '@/data/matchLineups';
-import { getPrimaryPositionGroup, type Player } from '@/data/squad';
 import { getScoreboardSides } from '@/data/scoreboardDisplay';
 import { useColors } from '@/hooks/useColors';
 import { useCompactCardStyle } from '@/hooks/useCompactCardStyle';
 import { useMatchNow } from '@/hooks/useMatchNow';
 import { useSquadSelection } from '@/store/SquadContext';
-import { MODAL_SCRIM_COLOR } from '@/constants/colors';
 import { APP_ICON_REGISTRY } from '@/constants/iconRegistry';
 import { getScreenContentBottomPadding, isWideWorkspace, MAX_SCREEN_CONTENT_WIDTH, ROSTER_TWO_COLUMN_MIN_WIDTH, WIDE_LAYOUT_MIN_WIDTH } from '@/constants/responsive';
 import { VIRTUALIZED_LIST_PROPS } from '@/constants/listVirtualization';
 import { EmptyStateCard } from '@/components/EmptyStateCard';
+import { PlayerSummarySection } from '@/components/stats/PlayerSummarySection';
+import { StatsModals } from '@/components/stats/StatsModals';
+import { StatsReportBody } from '@/components/stats/StatsReportBody';
+import { FilterChoices, MetricPicker, PositionPicker } from '@/components/stats/StatsFilterControls';
+import { StatsMenuPanels } from '@/components/stats/StatsMenuPanels';
+import { GoalkeeperAttribution, MetricList, StatRows } from '@/components/stats/StatsMetricSections';
+import { MatchComparison, MatchHighlights, MatchMinutes } from '@/components/stats/StatsMatchSections';
+import { StatsReportTitle, UnassignedGoalkeeping } from '@/components/stats/StatsShared';
+import { PlayerCardSection, SummarySnapshot } from '@/components/stats/StatsSummarySections';
+import { collectExtraStats, collectExtraStatsAcrossSeasons, emptyReportValues, EXTRA_METRICS, getMatchReportStats, getPlayerSeasonStatsAcrossSeasons, getPositionGroups, getReportMetricValue, getUnassignedGoalkeepingStats, getUnassignedGoalkeepingStatsAcrossSeasons, isCalculatedMetric, MATCH_COMPARISON_ROWS, metricAttempts, POSITION_FILTERS, REPORT_OPTIONS, SCOPES, SUBVIEWS, SUMMARY_CATEGORIES, SUMMARY_CATEGORY_SHORT_LABELS, SUMMARY_COLUMNS, sumMatchReportStats, type ExtraMetric, type MatchHighlight, type MatchLeader, type PlayerSummaryRow, type ReportScope, type ReportStats, type ReportSubview, type StatMetric, type StatRow, type StatsFilter, type StatsMenu, type StatsReport, type SummaryCategory, type SummaryColumnMetric, type SummarySide } from '@/components/stats/statsModel';
+import { styles } from '@/components/stats/statsStyles';
 
-type ExtraMetric = 'fouls' | 'interceptions' | 'yellowCards' | 'redCards';
-type StatMetric = PlayerStatMetric;
-type ReportScope = 'club' | 'team' | 'season' | 'player' | 'match';
-type ReportSubview = 'total' | 'player' | 'club' | 'team' | 'match' | 'summary' | 'card';
-type StatsReport = 'summary' | 'match' | 'card';
-type ExtraStats = Record<ExtraMetric, number>;
-type ReportStats = PlayerStatValues & ExtraStats;
-type StatRow = {
-  id: string;
-  label: string;
-  detail: string;
-  value: number;
-  sortKey?: string;
-  shots?: number;
-  shotsOnTarget?: number;
-  goals?: number;
-  attempts?: number;
-};
-type StatsMenu = 'report' | 'filters';
-type StatsFilter = 'season' | 'player' | 'stat' | 'match';
-type SummaryCategory = 'summary' | 'defensive' | 'offensive' | 'passing' | 'goalkeeping' | 'detailed';
-type SummarySide = 'overall' | 'home' | 'away';
-type SummaryColumnMetric = StatMetric | 'apps';
-type PlayerSummaryRow = {
-  id: string;
-  name: string;
-  jerseyNumber: string;
-  apps: number;
-  stats: ReportStats;
-};
-type MatchHighlight = {
-  id: string;
-  label: string;
-  detail: string;
-  side: 'us' | 'them';
-  minuteLabel?: string;
-  recordedAt: string;
-  icon: 'target' | 'repeat' | 'alert-triangle' | 'activity' | 'shield';
-};
-type MatchLeader = {
-  id: string;
-  category: string;
-  name: string;
-  value: number;
-};
-
-const EXTRA_METRICS: ExtraMetric[] = ['fouls', 'interceptions', 'yellowCards', 'redCards'];
-const SUMMARY_CATEGORIES: { id: SummaryCategory; label: string }[] = [
-  { id: 'summary', label: 'Overview' },
-  { id: 'defensive', label: 'Defense' },
-  { id: 'offensive', label: 'Offense' },
-  { id: 'passing', label: 'Passing' },
-  { id: 'goalkeeping', label: 'GK' },
-  { id: 'detailed', label: 'All Stats' },
-];
-const SUMMARY_CATEGORY_SHORT_LABELS: Record<SummaryCategory, string> = {
-  summary: 'Overview',
-  defensive: 'Def.',
-  offensive: 'Off.',
-  passing: 'Pass',
-  goalkeeping: 'GK',
-  detailed: 'All',
-};
-const SUMMARY_COLUMNS: Record<SummaryCategory, { label: string; metric: SummaryColumnMetric }[]> = {
-  summary: [
-    { label: 'Apps', metric: 'apps' },
-    { label: 'Mins', metric: 'minutesPlayed' },
-    { label: 'Goals', metric: 'goals' },
-    { label: 'Assists', metric: 'assists' },
-    { label: 'Yel', metric: 'yellowCards' },
-    { label: 'Red', metric: 'redCards' },
-  ],
-  defensive: [
-    { label: 'Tackles', metric: 'tackles' },
-    { label: 'Interceptions', metric: 'interceptions' },
-    { label: 'Turnovers Lost', metric: 'turnoversLost' },
-    { label: 'Fouls', metric: 'fouls' },
-    { label: 'Yel', metric: 'yellowCards' },
-    { label: 'Red', metric: 'redCards' },
-  ],
-  offensive: [
-    { label: 'Goals', metric: 'goals' },
-    { label: 'Assists', metric: 'assists' },
-    { label: 'Shots', metric: 'shots' },
-    { label: 'On Target', metric: 'shotsOnTarget' },
-    { label: 'Accuracy', metric: 'shootingAccuracy' },
-    { label: 'Conversion', metric: 'goalConversion' },
-  ],
-  passing: [
-    { label: 'Key Passes', metric: 'goodPassesMade' },
-    { label: 'Received', metric: 'goodPassesReceived' },
-  ],
-  goalkeeping: [
-    { label: 'Saves', metric: 'saves' },
-    { label: 'Goals Against', metric: 'goalsConceded' },
-    { label: 'On Target Against', metric: 'shotsFaced' },
-    { label: 'Save %', metric: 'savePercentage' },
-  ],
-  detailed: [
-    { label: 'Apps', metric: 'apps' },
-    ...PLAYER_STAT_METRICS.map(({ key, label }) => ({ label, metric: key })),
-  ],
-};
-const SCOPES: { id: ReportScope; label: string }[] = [
-  { id: 'club', label: 'Club' },
-  { id: 'team', label: 'Team' },
-  { id: 'season', label: 'Season' },
-  { id: 'player', label: 'Player' },
-  { id: 'match', label: 'Match' },
-];
-
-const SUBVIEWS: Record<ReportScope, { id: ReportSubview; label: string }[]> = {
-  match: [
-    { id: 'total', label: 'Match Stats' },
-  ],
-  player: [
-    { id: 'card', label: 'Player Card' },
-    { id: 'match', label: 'Match Stats' },
-  ],
-  team: [
-    { id: 'summary', label: 'Player Summary' },
-    { id: 'total', label: 'Match Stats' },
-    { id: 'card', label: 'Player Card' },
-  ],
-  season: [
-    { id: 'summary', label: 'Player Summary' },
-    { id: 'card', label: 'Player Card' },
-  ],
-  club: [
-    { id: 'summary', label: 'Player Summary' },
-    { id: 'card', label: 'Player Card' },
-  ],
-};
-
-const REPORT_OPTIONS: { id: StatsReport; label: string }[] = [
-  { id: 'summary', label: 'Player Summary' },
-  { id: 'match', label: 'Match Stats' },
-  { id: 'card', label: 'Player Card' },
-];
-
-const POSITION_FILTERS = [
-  { id: 'GK', label: 'GK' },
-  { id: 'DEF', label: 'DEF' },
-  { id: 'MID', label: 'MID' },
-  { id: 'FOR', label: 'FOR' },
-] as const;
-const MATCH_COMPARISON_ROWS: { label: string; metric: StatMetric }[] = [
-  { label: 'Goals', metric: 'goals' },
-  { label: 'Shots', metric: 'shots' },
-  { label: 'Shots On Target', metric: 'shotsOnTarget' },
-  { label: 'Shooting Accuracy', metric: 'shootingAccuracy' },
-  { label: 'Goal Conversion', metric: 'goalConversion' },
-  { label: 'Goals Per Shot On Target', metric: 'goalsPerShotOnTarget' },
-  { label: 'Saves', metric: 'saves' },
-  { label: 'Tackles', metric: 'tackles' },
-  { label: 'Interceptions', metric: 'interceptions' },
-  { label: 'Turnovers Lost', metric: 'turnoversLost' },
-  { label: 'Fouls', metric: 'fouls' },
-  { label: 'Yellow Cards', metric: 'yellowCards' },
-  { label: 'Red Cards', metric: 'redCards' },
-];
-
-function emptyExtraStats(): ExtraStats {
-  return { fouls: 0, interceptions: 0, yellowCards: 0, redCards: 0 };
-}
-
-function emptyReportValues(): PlayerStatValues & ExtraStats {
-  return {
-    goals: 0,
-    goalsConceded: 0,
-    assists: 0,
-    shots: 0,
-    shotsOnTarget: 0,
-    shotsFaced: 0,
-    goodPassesMade: 0,
-    goodPassesReceived: 0,
-    tackles: 0,
-    turnoversLost: 0,
-    saves: 0,
-    minutesPlayed: 0,
-    ...emptyExtraStats(),
-  };
-}
-
-function getReportMetricValue(stats: ReportStats, metric: StatMetric): number {
-  if (EXTRA_METRICS.includes(metric as ExtraMetric)) return stats[metric as ExtraMetric];
-  return getPlayerStatMetricValue(stats, metric);
-}
-
-function sumGoalkeeperStats(target: GoalkeeperMatchStats, source?: GoalkeeperMatchStats): void {
-  if (!source) return;
-  target.shotsFaced += source.shotsFaced;
-  target.saves += source.saves;
-  target.goalsConceded += source.goalsConceded;
-}
-
-function getUnassignedGoalkeepingStats(
-  rosters: PlayerStatsRoster[],
-  season: { startDate: string; endDate: string } | null,
-): GoalkeeperMatchStats {
-  const total: GoalkeeperMatchStats = { shotsFaced: 0, saves: 0, goalsConceded: 0 };
-  for (const roster of rosters) {
-    for (const match of roster.matches) {
-      if (season && (match.date < season.startDate || match.date > season.endDate)) continue;
-      sumGoalkeeperStats(total, getMatchGoalkeepingStats(match).get(null));
-    }
-  }
-  return total;
-}
-
-function metricAttempts(stats: ReportStats, metric: StatMetric): number {
-  return getPlayerStatMetricAttempts(stats, metric);
-}
-
-function isCalculatedMetric(
-  metric: StatMetric,
-): metric is 'shootingAccuracy' | 'goalConversion' | 'goalsPerShotOnTarget' | 'savePercentage' {
-  return metric === 'shootingAccuracy' ||
-    metric === 'goalConversion' ||
-    metric === 'goalsPerShotOnTarget' ||
-    metric === 'savePercentage';
-}
-
-function getMatchReportStats(
-  match: GameDayMatch,
-  players: Player[],
-  minutes = getMatchPlayerMinutes(match),
-): Map<string, ReportStats> {
-  const values = new Map<string, ReportStats>();
-  const ensure = (id: string) => {
-    if (!values.has(id)) values.set(id, emptyReportValues());
-    return values.get(id)!;
-  };
-  players.forEach((player) => ensure(player.id));
-  for (const goal of match.goals) {
-    if (goal.scorerPlayerId) {
-      ensure(goal.scorerPlayerId).goals += 1;
-    }
-    if (goal.assisterPlayerId) ensure(goal.assisterPlayerId).assists += 1;
-  }
-  for (const [playerId, shotStats] of getMatchShotStatsByPlayer(match)) {
-    const stats = ensure(playerId);
-    stats.shots += shotStats.shots;
-    stats.shotsOnTarget += shotStats.shotsOnTarget;
-  }
-  for (const [goalkeeperId, goalkeeperStats] of getMatchGoalkeepingStats(match)) {
-    if (!goalkeeperId) continue;
-    const stats = ensure(goalkeeperId);
-    stats.shotsFaced += goalkeeperStats.shotsFaced;
-    stats.saves += goalkeeperStats.saves;
-    stats.goalsConceded += goalkeeperStats.goalsConceded;
-  }
-  for (const action of match.actions) {
-    if (action.type === 'good-pass') {
-      if (action.fromPlayerId) ensure(action.fromPlayerId).goodPassesMade += 1;
-      if (action.toPlayerId) ensure(action.toPlayerId).goodPassesReceived += 1;
-      continue;
-    }
-    if (!action.playerId) continue;
-    const stats = ensure(action.playerId);
-    if (action.type === 'foul') stats.fouls += 1;
-    if (action.type === 'interception') stats.interceptions += 1;
-    if (action.type === 'good-tackle') stats.tackles += 1;
-    const cardAssignedToPlayer = action.cardRecipientType === 'player' ||
-      (action.cardRecipientType == null && !!action.card);
-    if (cardAssignedToPlayer && action.card === 'yellow') stats.yellowCards += 1;
-    if (cardAssignedToPlayer && action.card === 'red') stats.redCards += 1;
-  }
-  for (const event of match.opponentEvents ?? []) {
-    if (
-      (event.type === 'good-tackle' || event.type === 'interception') &&
-      event.turnoverLostPlayerId
-    ) {
-      ensure(event.turnoverLostPlayerId).turnoversLost += 1;
-    }
-  }
-  for (const [playerId, playerMinutes] of minutes) {
-    ensure(playerId).minutesPlayed = playerMinutes;
-  }
-  return values;
-}
-
-function sumMatchReportStats(statsByPlayerId: Map<string, ReportStats>, playerIds: string[]): ReportStats {
-  const total = emptyReportValues();
-  for (const playerId of playerIds) {
-    const stats = statsByPlayerId.get(playerId);
-    if (!stats) continue;
-    for (const key of Object.keys(total) as (keyof ReportStats)[]) {
-      total[key] += stats[key];
-    }
-  }
-  return total;
-}
-
-function collectExtraStats(rosters: PlayerStatsRoster[], season: { startDate: string; endDate: string } | null) {
-  const byIdentity = new Map<string, ExtraStats>();
-  const byRosterIdentity = new Map<string, ExtraStats>();
-  const add = (roster: PlayerStatsRoster, playerId: string | null, metric: ExtraMetric) => {
-    if (!playerId) return;
-    const player = roster.players.find((candidate) => candidate.id === playerId);
-    const identity = player?.identityId || playerId;
-    if (!byIdentity.has(identity)) byIdentity.set(identity, emptyExtraStats());
-    byIdentity.get(identity)![metric] += 1;
-    const rosterKey = `${roster.id}:${identity}`;
-    if (!byRosterIdentity.has(rosterKey)) byRosterIdentity.set(rosterKey, emptyExtraStats());
-    byRosterIdentity.get(rosterKey)![metric] += 1;
-  };
-  for (const roster of rosters) {
-    for (const match of roster.matches) {
-      if (season && (match.date < season.startDate || match.date > season.endDate)) continue;
-      for (const action of match.actions) {
-        if (action.type === 'foul') add(roster, action.playerId, 'fouls');
-        if (action.type === 'interception') add(roster, action.playerId, 'interceptions');
-        const cardAssignedToPlayer = action.cardRecipientType === 'player' ||
-          (action.cardRecipientType == null && !!action.playerId && !!action.card);
-        if (cardAssignedToPlayer && action.card === 'yellow') add(roster, action.playerId, 'yellowCards');
-        if (cardAssignedToPlayer && action.card === 'red') add(roster, action.playerId, 'redCards');
-      }
-    }
-  }
-  return { byIdentity, byRosterIdentity };
-}
-
-function collectExtraStatsAcrossSeasons(
-  rosters: (PlayerStatsRoster & { seasonId: string })[],
-  seasons: { id: string; name: string; startDate: string; endDate: string }[],
-) {
-  const combined = { byIdentity: new Map<string, ExtraStats>(), byRosterIdentity: new Map<string, ExtraStats>() };
-  for (const season of seasons) {
-    const result = collectExtraStats(
-      rosters.filter((roster) => roster.seasonId === season.id),
-      season,
-    );
-    for (const [identity, stats] of result.byIdentity) {
-      if (!combined.byIdentity.has(identity)) combined.byIdentity.set(identity, emptyExtraStats());
-      const total = combined.byIdentity.get(identity)!;
-      for (const metric of EXTRA_METRICS) total[metric] += stats[metric];
-    }
-    for (const [rosterIdentity, stats] of result.byRosterIdentity) {
-      if (!combined.byRosterIdentity.has(rosterIdentity)) {
-        combined.byRosterIdentity.set(rosterIdentity, emptyExtraStats());
-      }
-      const total = combined.byRosterIdentity.get(rosterIdentity)!;
-      for (const metric of EXTRA_METRICS) total[metric] += stats[metric];
-    }
-  }
-  return combined;
-}
-
-function getUnassignedGoalkeepingStatsAcrossSeasons(
-  rosters: (PlayerStatsRoster & { seasonId: string })[],
-  seasons: { id: string; name: string; startDate: string; endDate: string }[],
-): GoalkeeperMatchStats {
-  const total: GoalkeeperMatchStats = { shotsFaced: 0, saves: 0, goalsConceded: 0 };
-  const seasonById = new Map(seasons.map((season) => [season.id, season]));
-  for (const roster of rosters) {
-    const season = seasonById.get(roster.seasonId);
-    if (!season) continue;
-    for (const match of roster.matches) {
-      if (match.date < season.startDate || match.date > season.endDate) continue;
-      sumGoalkeeperStats(total, getMatchGoalkeepingStats(match).get(null));
-    }
-  }
-  return total;
-}
-
-function getPlayerSeasonStatsAcrossSeasons(
-  seasons: { id: string; name: string; startDate: string; endDate: string }[],
-  rosters: (PlayerStatsRoster & { seasonId: string })[],
-): PlayerSeasonStats[] {
-  const merged = new Map<string, PlayerSeasonStats>();
-  for (const season of seasons) {
-    const seasonStats = getPlayerSeasonStats(
-      season,
-      rosters.filter((roster) => roster.seasonId === season.id),
-    );
-    for (const player of seasonStats) {
-      const existing = merged.get(player.identityId);
-      if (!existing) {
-        merged.set(player.identityId, {
-          ...player,
-          totals: { ...player.totals },
-          rosters: [...player.rosters],
-        });
-        continue;
-      }
-      for (const metric of Object.keys(existing.totals) as (keyof PlayerStatValues)[]) {
-        existing.totals[metric] += player.totals[metric];
-      }
-      existing.rosters.push(...player.rosters);
-      if (!existing.jerseyNumber && player.jerseyNumber) existing.jerseyNumber = player.jerseyNumber;
-    }
-  }
-  return [...merged.values()].sort((first, second) => first.playerName.localeCompare(second.playerName));
-}
-
-function getPositionGroups(player: Player): Set<string> {
-  const positions = [
-    player.primaryPosition,
-    ...player.preferredPositions,
-    ...player.coachPositions,
-  ].filter(Boolean);
-  return new Set(positions.map((position) => getPrimaryPositionGroup(position)).filter((group): group is string => !!group));
-}
 
 export default function PlayerStatsScreen() {
   const colors = useColors();
@@ -1060,22 +663,6 @@ export default function PlayerStatsScreen() {
   const selectedComparePlayerCardStats = selectedComparePlayer
     ? playerSummaryRows.find((row) => row.id === selectedComparePlayer.identityId) ?? null
     : null;
-  const getPlayerCardMetrics = (isGoalkeeper: boolean): { label: string; metric: SummaryColumnMetric | ExtraMetric }[] =>
-    isGoalkeeper
-      ? [
-          { label: 'Saves', metric: 'saves' },
-          { label: 'Save %', metric: 'savePercentage' },
-          { label: 'Goals Against', metric: 'goalsConceded' },
-          { label: 'On Target Against', metric: 'shotsFaced' },
-        ]
-      : [
-          { label: 'Shots', metric: 'shots' },
-          { label: 'Accuracy', metric: 'shootingAccuracy' },
-          { label: 'Key Passes', metric: 'goodPassesMade' },
-          { label: 'Tackles', metric: 'tackles' },
-          { label: 'Interceptions', metric: 'interceptions' },
-          { label: 'Turnovers Lost', metric: 'turnoversLost' },
-        ];
   const activeReport: StatsReport = subview === 'summary'
     ? 'summary'
     : subview === 'card'
@@ -1121,29 +708,13 @@ export default function PlayerStatsScreen() {
     text: statsHelpText,
   });
   const renderReportTitle = (title: string) => (
-    <View style={styles.reportTitleGroup} testID="stats-report-title-group">
-      <View style={styles.reportTitleHeading}>
-        <Text
-          style={[styles.sectionTitle, styles.reportTitleText, { color: colors.foreground }]}
-          numberOfLines={1}
-          testID="stats-report-heading"
-        >
-          {titleCaseHeader(title)}
-        </Text>
-        <InfoButton
-          label={`About ${activeScopeLabel} ${activeSubviewLabel}`}
-          onPress={openStatsHelp}
-          testID="stats-help"
-        />
-      </View>
-      <Text
-        style={[styles.reportContextText, { color: colors.mutedForeground }]}
-        numberOfLines={1}
-        testID="stats-report-context"
-      >
-        {reportScopeContext()}
-      </Text>
-    </View>
+    <StatsReportTitle
+      title={title}
+      activeScopeLabel={activeScopeLabel}
+      activeSubviewLabel={activeSubviewLabel}
+      context={reportScopeContext()}
+      onHelp={openStatsHelp}
+    />
   );
   const contextOptions: {
     id: StatsFilter;
@@ -1514,139 +1085,35 @@ export default function PlayerStatsScreen() {
   ]);
 
   const metricPicker = (
-    <View style={styles.filterGroup} testID="stats-metric-picker">
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
-        {PLAYER_STAT_METRICS.map((metric) => {
-          const selected = selectedMetric === metric.key;
-          const palette = submenuChoicePalette(colors, selected);
-          return (
-            <Pressable key={metric.key} accessibilityRole="button" accessibilityState={{ selected }}
-              aria-pressed={selected}
-              onPress={() => {
-                setSelectedMetric(metric.key);
-                setExpandedFilter(null);
-              }}
-              style={[styles.metricChip, { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor }]}
-              testID={`stats-metric-option-${metric.key}`}>
-              <Text style={[styles.chipText, { color: palette.textColor }]}>{metric.label}</Text>
-            </Pressable>
-          );
-        })}
-      </ScrollView>
-    </View>
+    <MetricPicker
+      selectedMetric={selectedMetric}
+      setSelectedMetric={setSelectedMetric}
+      setExpandedFilter={setExpandedFilter}
+    />
   );
   const positionPicker = usesPositionFilter ? (
-    <View style={styles.positionFilterGroup} testID="stats-position-filter">
-      <Text style={[styles.statsFilterLabel, { color: colors.foreground }]}>Positions</Text>
-      <View style={styles.positionFilters}>
-        {POSITION_FILTERS.filter((position) => availablePositionGroups.has(position.id)).map((position) => {
-          const selected = effectiveSelectedPositionGroups.has(position.id) || positionSelectionIsAll;
-          const palette = submenuChoicePalette(colors, selected);
-          return (
-            <Pressable
-              key={position.id}
-              accessibilityRole="button"
-              accessibilityLabel={`${selected ? 'Exclude' : 'Include'} ${position.label} players`}
-              accessibilityState={{ selected, disabled: selected && effectiveSelectedPositionGroups.size <= 1 && !positionSelectionIsAll }}
-              aria-pressed={selected}
-              disabled={selected && effectiveSelectedPositionGroups.size <= 1 && !positionSelectionIsAll}
-              onPress={() => {
-                const updatedGroups = new Set(
-                  positionSelectionIsAll ? availablePositionGroups : effectiveSelectedPositionGroups,
-                );
-                if (updatedGroups.has(position.id)) updatedGroups.delete(position.id);
-                else updatedGroups.add(position.id);
-                const allGroupsSelected = updatedGroups.size === availablePositionGroups.size;
-                setSelectedPositionGroups(allGroupsSelected ? null : [...updatedGroups]);
-                if (scope === 'player') {
-                  const matchesNextSelection = (player: PlayerSeasonStats) => {
-                    const groups = positionGroupsByIdentity.get(player.identityId);
-                    return allGroupsSelected || !!groups && [...groups].some((group) => updatedGroups.has(group));
-                  };
-                  const currentPlayer = scopedPlayerStats.find((player) => player.identityId === selectedIdentityId);
-                  if (!currentPlayer || !matchesNextSelection(currentPlayer)) {
-                    const nextPlayer = scopedPlayerStats.find(matchesNextSelection);
-                    setSelectedIdentityId(nextPlayer?.identityId ?? null);
-                  }
-                }
-              }}
-              style={[
-                styles.positionFilter,
-                { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor },
-              ]}
-              testID={`stats-position-option-${position.id}`}
-            >
-              <Text style={[styles.positionFilterText, { color: palette.textColor }]}>{position.label}</Text>
-            </Pressable>
-          );
-        })}
-      </View>
-    </View>
+    <PositionPicker
+      availablePositionGroups={availablePositionGroups}
+      effectiveSelectedPositionGroups={effectiveSelectedPositionGroups}
+      positionSelectionIsAll={positionSelectionIsAll}
+      scope={scope}
+      scopedPlayerStats={scopedPlayerStats}
+      positionGroupsByIdentity={positionGroupsByIdentity}
+      selectedIdentityId={selectedIdentityId}
+      setSelectedPositionGroups={setSelectedPositionGroups}
+      setSelectedIdentityId={setSelectedIdentityId}
+    />
   ) : null;
   const renderUnassignedGoalkeeping = (
     stats?: GoalkeeperMatchStats,
     testID = 'stats-unassigned-goalkeeper',
-  ) => stats && (stats.shotsFaced > 0 || stats.saves > 0 || stats.goalsConceded > 0) ? (
-    <View
-      style={[compactCardStyle(styles.metricListCard), contentCardPalette(colors)]}
-      testID={testID}
-    >
-      <Text style={[styles.statListLabel, { color: colors.foreground }]}>Unassigned goalkeeper</Text>
-      <Text style={[styles.mutedCaption, { color: colors.mutedForeground }]}>
-        {stats.shotsFaced} shots on target against · {stats.saves} saves · {stats.goalsConceded} goals conceded
-      </Text>
-    </View>
-  ) : null;
+  ) => <UnassignedGoalkeeping stats={stats} testID={testID} />;
   const renderGoalkeeperAttribution = () => (
-    <View
-      style={[compactCardStyle(styles.goalkeeperAttributionCard), contentCardPalette(colors)]}
-      testID="match-goalkeeper-attribution"
-    >
-      <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Goalkeeper attribution</Text>
-      <Text style={[styles.mutedCaption, { color: colors.mutedForeground }]}>
-        {matchGoalkeepingEvents.filter((event) => !event.goalkeeperPlayerId).length
-          ? `${matchGoalkeepingEvents.filter((event) => !event.goalkeeperPlayerId).length} event${matchGoalkeepingEvents.filter((event) => !event.goalkeeperPlayerId).length === 1 ? '' : 's'} unassigned. Review each event to choose a keeper or leave it unassigned.`
-          : 'Review the keeper recorded for shots on target, goals, and saves.'}
-      </Text>
-      {matchGoalkeepingEvents.length ? matchGoalkeepingEvents.map((event) => {
-        const keeperName = event.goalkeeperPlayerId
-          ? matchPlayerNames.get(event.goalkeeperPlayerId) ?? 'Goalkeeper'
-          : 'Unassigned';
-        const eventLabel = event.type === 'goal'
-          ? 'Opponent goal'
-          : event.type === 'save' ? 'Save' : 'Opponent shot on target';
-        const eventTime = event.minute !== null
-          ? `Minute ${event.minute}`
-          : event.recordedAt && Number.isFinite(Date.parse(event.recordedAt))
-            ? new Date(event.recordedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
-            : 'Time not recorded';
-        return (
-          <View key={`${event.source}:${event.id}`} style={[styles.goalkeeperAttributionRow, { borderTopColor: colors.border }]}>
-            <View style={styles.goalkeeperAttributionCopy}>
-              <Text style={[styles.statListLabel, { color: colors.foreground }]}>{eventLabel} · {eventTime}</Text>
-              <Text style={[styles.mutedCaption, { color: event.goalkeeperPlayerId ? colors.mutedForeground : colors.destructive }]}>
-                {keeperName}
-              </Text>
-            </View>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={`${event.goalkeeperPlayerId ? 'Change' : 'Assign'} goalkeeper for ${eventLabel}`}
-              onPress={() => setGoalkeeperEditor({ source: event.source, id: event.id })}
-              style={[styles.goalkeeperEditButton, { backgroundColor: colors.secondary, borderColor: colors.border }]}
-              testID={`match-goalkeeper-edit-${event.source}-${event.id}`}
-            >
-              <Text style={[styles.goalkeeperEditButtonText, { color: colors.primary }]}>
-                {event.goalkeeperPlayerId ? 'Change' : 'Assign'}
-              </Text>
-            </Pressable>
-          </View>
-        );
-      }) : (
-        <Text style={[styles.mutedCaption, { color: colors.mutedForeground }]}>
-          No shots on target, goals, or saves recorded in this match.
-        </Text>
-      )}
-    </View>
+    <GoalkeeperAttribution
+      events={matchGoalkeepingEvents}
+      playerNames={matchPlayerNames}
+      onEdit={setGoalkeeperEditor}
+    />
   );
   const chooseGoalkeeperForEvent = (goalkeeperPlayerId: string | null) => {
     if (!selectedMatch || !goalkeeperEditor) return;
@@ -1670,610 +1137,87 @@ export default function PlayerStatsScreen() {
     testID: string,
     unassignedGoalkeeping?: GoalkeeperMatchStats,
   ) => (
-    <View style={[compactCardStyle(styles.metricListCard), contentCardPalette(colors)]} testID={testID}>
-      {renderReportTitle(title)}
-      <View style={useWideStatGrid ? styles.statGroupGrid : undefined}>
-        {PLAYER_STAT_GROUPS.map((group) => {
-          const expanded = expandedStatGroups[group.label] === true;
-          return (
-            <View
-              key={group.label}
-              style={[
-                styles.statSubsection,
-                useWideStatGrid && styles.statSubsectionWide,
-                { backgroundColor: colors.background, borderColor: colors.border },
-              ]}
-              testID={`${testID}-group-${group.label.toLowerCase().replace(/\s+/g, '-')}`}
-            >
-              <SubsectionHeader
-                title={group.label}
-                expanded={expanded}
-                onPress={() => setExpandedStatGroups((previous) => ({
-                  ...previous,
-                  [group.label]: !expanded,
-                }))}
-                testID={`${testID}-group-toggle-${group.label.toLowerCase().replace(/\s+/g, '-')}`}
-              />
-              {expanded ? (
-                <View style={styles.statGroupRows}>
-                  {group.label === 'Scoring' ? (
-                    <Text style={[styles.mutedCaption, { color: colors.mutedForeground }]}>
-                      Accuracy = shots on target ÷ shots. Goal conversion = goals ÷ shots. Goals per shot on target = goals ÷ shots on target.
-                    </Text>
-                  ) : null}
-                  {group.label === 'Goalkeeping' ? (
-                    <Text style={[styles.mutedCaption, { color: colors.mutedForeground }]}>
-                      Save percentage = saves ÷ shots on target against.
-                    </Text>
-                  ) : null}
-                  {group.keys.map((key) => {
-                    const metric = PLAYER_STAT_METRICS.find((item) => item.key === key);
-                    if (!metric) return null;
-                    return (
-                      <View key={metric.key} style={[styles.statListRow, { borderTopColor: colors.border }]}>
-                        <Text style={[styles.statListLabel, { color: colors.foreground }]}>{titleCaseHeader(metric.label)}</Text>
-                        <Text style={[styles.statListValue, { color: colors.primary }]}>
-                          {formatPlayerStatMetricValue(getReportMetricValue(values, metric.key), metric.key, metricAttempts(values, metric.key))}
-                        </Text>
-                      </View>
-                    );
-                  })}
-                </View>
-              ) : null}
-            </View>
-          );
-        })}
-      </View>
-      {renderUnassignedGoalkeeping(unassignedGoalkeeping, `${testID}-unassigned-goalkeeper`)}
-    </View>
+    <MetricList
+      values={values}
+      title={title}
+      testID={testID}
+      unassignedGoalkeeping={unassignedGoalkeeping}
+      renderReportTitle={renderReportTitle}
+      expandedStatGroups={expandedStatGroups}
+      setExpandedStatGroups={setExpandedStatGroups}
+      useWideStatGrid={useWideStatGrid}
+    />
   );
   const renderStatRows = (title: string, rows: StatRow[], emptyText: string, testID: string) => (
-    <View style={[compactCardStyle(styles.leaderboardCard), contentCardPalette(colors)]} testID={testID}>
-      <View style={styles.leaderboardHeader}>
-        {renderReportTitle(title)}
-        <Text style={[styles.mutedCaption, { color: colors.mutedForeground }]}>{PLAYER_STAT_METRICS.find((item) => item.key === selectedMetric)?.label}</Text>
-      </View>
-      {rows.length ? rows.map((row, index) => (
-        <View key={row.id} style={[styles.rankRow, { borderTopColor: colors.border }]}>
-          <Text style={[styles.rankNumber, { color: colors.mutedForeground }]}>{index + 1}</Text>
-          <View style={styles.rowCopy}>
-            <Text style={[styles.rankName, { color: colors.foreground }]} numberOfLines={1}>{row.label}</Text>
-            <Text style={[styles.mutedCaption, { color: colors.mutedForeground }]} numberOfLines={1}>{row.detail}</Text>
-          </View>
-          <Text style={[styles.rankValue, { color: colors.primary }]}>
-            {formatPlayerStatMetricValue(
-              row.value,
-              selectedMetric,
-              row.attempts ?? 0,
-            )}
-          </Text>
-        </View>
-      )) : (
-        <Text style={[styles.mutedCaption, { color: colors.mutedForeground }]}>{emptyText}</Text>
-      )}
-    </View>
-  );
-  const renderSummarySnapshot = () => (
-    <View
-      style={[
-        styles.summarySnapshotPane,
-        summaryCardWidth >= 760 ? styles.summarySnapshotPaneWide : styles.summarySnapshotPaneStacked,
-      ]}
-      testID="player-summary-season-snapshot"
-    >
-      <Text style={[styles.summarySnapshotTitle, { color: colors.foreground }]}>
-        {scope === 'club' ? 'Club Snapshot' : scope === 'team' ? 'Team Snapshot' : 'Season Snapshot'}
-      </Text>
-      <Text style={[styles.mutedCaption, { color: colors.mutedForeground }]}>
-        {showingAllSeasons ? 'Across all seasons' : season?.name ?? 'Selected season'}
-        {' · '}{summaryMatchSnapshot.played} completed {summaryMatchSnapshot.played === 1 ? 'match' : 'matches'}
-      </Text>
-      {summaryMatchSnapshot.played ? (
-        <>
-          <View style={styles.summarySnapshotRecord}>
-            {[
-              { label: 'W', value: summaryMatchSnapshot.wins, color: colors.primary },
-              { label: 'D', value: summaryMatchSnapshot.draws, color: colors.mutedForeground },
-              { label: 'L', value: summaryMatchSnapshot.losses, color: colors.destructive },
-            ].map((item) => (
-              <View key={item.label} style={[styles.summarySnapshotRecordCell, { borderColor: colors.border }]}>
-                <Text style={[styles.summarySnapshotValue, { color: item.color }]}>{item.value}</Text>
-                <Text style={[styles.summarySnapshotLabel, { color: colors.mutedForeground }]}>{item.label}</Text>
-              </View>
-            ))}
-          </View>
-          <View style={styles.summarySnapshotGoals}>
-            <View style={[styles.summarySnapshotGoalRow, { borderTopColor: colors.border }]}>
-              <Text style={[styles.summarySnapshotLabel, { color: colors.mutedForeground }]}>Goals for</Text>
-              <Text style={[styles.summarySnapshotGoalValue, { color: colors.foreground }]}>{summaryMatchSnapshot.goalsFor}</Text>
-            </View>
-            <View style={[styles.summarySnapshotGoalRow, { borderTopColor: colors.border }]}>
-              <Text style={[styles.summarySnapshotLabel, { color: colors.mutedForeground }]}>Goals against</Text>
-              <Text style={[styles.summarySnapshotGoalValue, { color: colors.foreground }]}>{summaryMatchSnapshot.goalsAgainst}</Text>
-            </View>
-          </View>
-          <Text style={[styles.summarySnapshotRecentHeading, { color: colors.foreground }]}>Recent Results</Text>
-          <View>
-            {summaryMatchSnapshot.recentMatches.map((match) => {
-              const resultColor = match.result === 'W'
-                ? colors.primary
-                : match.result === 'L' ? colors.destructive : colors.mutedForeground;
-              return (
-                <View
-                  key={match.id}
-                  style={[styles.summarySnapshotMatchRow, { borderTopColor: colors.border }]}
-                  testID={`player-summary-result-${match.id}`}
-                >
-                  <View style={styles.summarySnapshotMatchCopy}>
-                    <Text numberOfLines={1} style={[styles.summarySnapshotOpponent, { color: colors.foreground }]}>
-                      {match.opponent}
-                    </Text>
-                    <Text style={[styles.summarySnapshotDate, { color: colors.mutedForeground }]}>
-                      {formatIsoDate(match.date, dateFormat)}
-                    </Text>
-                  </View>
-                  <Text style={[styles.summarySnapshotScore, { color: colors.foreground }]}>
-                    {match.goalsFor}–{match.goalsAgainst}
-                  </Text>
-                  <Text style={[styles.summarySnapshotResult, { color: resultColor }]}>{match.result}</Text>
-                </View>
-              );
-            })}
-          </View>
-        </>
-      ) : (
-        <Text style={[styles.summarySnapshotEmpty, { color: colors.mutedForeground }]}>
-          No completed matches yet.
-        </Text>
-      )}
-    </View>
+    <StatRows
+      title={title}
+      rows={rows}
+      emptyText={emptyText}
+      testID={testID}
+      selectedMetric={selectedMetric}
+      renderReportTitle={renderReportTitle}
+    />
   );
   const renderPlayerSummary = () => (
-    <View
-      style={[compactCardStyle(styles.playerSummaryCard), contentCardPalette(colors)]}
-      onLayout={(event) => {
-        const nextWidth = Math.round(event.nativeEvent.layout.width);
-        setSummaryCardWidth((current) => current === nextWidth ? current : nextWidth);
-      }}
-      testID="player-summary-table"
-    >
-      {renderReportTitle(`Player Summary by ${activeScopeLabel}`)}
-      <View style={[styles.summaryBody, summaryCardWidth >= 760 && styles.summaryBodyWide]}>
-      <View style={styles.summaryTableColumn}>
-      <View style={styles.summaryCategoryGroup} testID="player-summary-category-options">
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={`Category: ${SUMMARY_CATEGORIES.find((item) => item.id === summaryCategory)?.label ?? 'Overview'}`}
-          accessibilityState={{ expanded: summaryCategoryExpanded }}
-          aria-expanded={summaryCategoryExpanded}
-          onPress={() => setSummaryCategoryExpanded((expanded) => !expanded)}
-          style={[
-            styles.summaryCategorySelect,
-            nestedSubmenuTogglePalette(colors, summaryCategoryExpanded),
-          ]}
-          testID="player-summary-category-dropdown"
-        >
-          <Text
-            style={[styles.statsFilterLabel, { color: colors.foreground }]}
-            testID="player-summary-category-label"
-          >
-            Category
-          </Text>
-          <Feather
-            name={summaryCategoryExpanded ? 'chevron-up' : 'chevron-down'}
-            size={16}
-            color={nestedSubmenuTogglePalette(colors, summaryCategoryExpanded).iconColor}
-          />
-        </Pressable>
-        {summaryCategoryExpanded ? (
-          <>
-            <View style={styles.summaryCategoryChoices} testID="player-summary-category-choices">
-              {SUMMARY_CATEGORIES.map((category) => {
-                const selected = summaryCategory === category.id;
-                const palette = submenuChoicePalette(colors, selected);
-                return (
-                  <Pressable
-                    key={category.id}
-                    accessibilityRole="button"
-                    accessibilityLabel={category.label}
-                    accessibilityState={{ selected }}
-                    aria-pressed={selected}
-                    onPress={() => {
-                      setSummaryCategory(category.id);
-                      const firstSort = category.id === 'summary'
-                        ? 'goals' as const
-                        : SUMMARY_COLUMNS[category.id][0].metric;
-                      setSummarySortMetric(firstSort);
-                      setSummarySortDirection('desc');
-                      setSummaryCategoryExpanded(false);
-                    }}
-                    style={[
-                      styles.statsChoiceButton,
-                      styles.summaryCategoryChoice,
-                      {
-                        backgroundColor: palette.backgroundColor,
-                        borderColor: palette.borderColor,
-                      },
-                    ]}
-                    testID={`player-summary-category-${category.id}`}
-                  >
-                    <Text style={[styles.statsChoiceText, { color: palette.textColor }]}>
-                      {SUMMARY_CATEGORY_SHORT_LABELS[category.id]}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </View>
-            <InsetDivider testID="player-summary-category-divider" />
-          </>
-        ) : null}
-      </View>
-      <ScrollView horizontal showsHorizontalScrollIndicator contentContainerStyle={styles.summaryTableScroll}>
-        <View
-          style={[
-            styles.summaryTable,
-            { width: summaryGridWidth },
-          ]}
-          testID="player-summary-table-grid"
-        >
-          <FlatList
-            {...VIRTUALIZED_LIST_PROPS}
-            style={[
-              { width: summaryGridWidth },
-              visibleSummaryRows.length > 8 ? { maxHeight: summaryTableMaxHeight } : null,
-            ]}
-            data={visibleSummaryRows}
-            keyExtractor={(row) => row.id}
-            nestedScrollEnabled
-            keyboardShouldPersistTaps="handled"
-            showsVerticalScrollIndicator={visibleSummaryRows.length > 8}
-            ListHeaderComponent={(
-              <View style={[
-                styles.summaryTableRow,
-                useWideStatGrid && styles.summaryTableRowWide,
-                styles.summaryTableHeader,
-                useWideStatGrid && styles.summaryTableHeaderWide,
-                { borderBottomColor: colors.border },
-              ]}>
-                <Text style={[
-                  useWideStatGrid ? styles.summaryPlayerColumnWide : styles.summaryPlayerColumn,
-                  summaryPlayerColumnStyle,
-                  styles.summaryTableHeading,
-                  { color: colors.mutedForeground },
-                ]}>Player</Text>
-                {summaryColumns.map((column) => {
-                  const sorted = summarySortMetric === column.metric;
-                  return (
-                    <Pressable
-                      key={`${column.metric}-${column.label}`}
-                      accessibilityRole="button"
-                      accessibilityLabel={`Sort by ${column.label}`}
-                      onPress={() => {
-                        if (summarySortMetric === column.metric) {
-                          setSummarySortDirection((direction) => direction === 'desc' ? 'asc' : 'desc');
-                        } else {
-                          setSummarySortMetric(column.metric);
-                          setSummarySortDirection('desc');
-                        }
-                      }}
-                      style={[
-                        useWideStatGrid ? styles.summaryMetricColumnWide : styles.summaryMetricColumn,
-                        summaryMetricColumnStyle,
-                        styles.summarySortButton,
-                      ]}
-                      testID={`player-summary-sort-${column.metric}`}
-                    >
-                      <Text numberOfLines={2} style={[styles.summaryTableHeading, summaryMetricHeadingStyle, { color: sorted ? colors.primary : colors.mutedForeground }]}>
-                        {column.label}
-                      </Text>
-                      {sorted ? (
-                        <Feather name={summarySortDirection === 'desc' ? 'arrow-down' : 'arrow-up'} size={11} color={colors.primary} />
-                      ) : null}
-                    </Pressable>
-                  );
-                })}
-              </View>
-            )}
-            ListEmptyComponent={(
-              <Text style={[styles.summaryEmptyText, { color: colors.mutedForeground }]}>
-                No player stats match these filters yet.
-              </Text>
-            )}
-            renderItem={({ item: row }) => (
-              <View style={[
-                styles.summaryTableRow,
-                useWideStatGrid && styles.summaryTableRowWide,
-                { borderBottomColor: colors.border },
-              ]}
-                testID={`player-summary-row-${row.id}`}>
-                <View style={[
-                  useWideStatGrid ? styles.summaryPlayerColumnWide : styles.summaryPlayerColumn,
-                  summaryPlayerColumnStyle,
-                ]}>
-                  {row.jerseyNumber ? (
-                    <Text style={[styles.summaryJersey, { color: colors.primary }]}>{`#${row.jerseyNumber}`}</Text>
-                  ) : null}
-                  <View style={styles.summaryPlayerCopy}>
-                    <Text numberOfLines={1} style={[styles.summaryPlayerName, { color: colors.foreground }]}>{row.name}</Text>
-                    <Text numberOfLines={1} style={[styles.summaryPlayerPosition, { color: colors.mutedForeground }]}>
-                      {[...(positionGroupsByIdentity.get(row.id) ?? [])].join(' · ') || '—'}
-                    </Text>
-                  </View>
-                </View>
-                {summaryColumns.map((column) => {
-                  const value = column.metric === 'apps'
-                    ? String(row.apps)
-                    : formatPlayerStatMetricValue(
-                        getReportMetricValue(row.stats, column.metric),
-                        column.metric,
-                        metricAttempts(row.stats, column.metric),
-                      );
-                  return (
-                    <Text
-                      key={`${row.id}-${column.metric}-${column.label}`}
-                      numberOfLines={1}
-                      style={[
-                        useWideStatGrid ? styles.summaryMetricColumnWide : styles.summaryMetricColumn,
-                        summaryMetricColumnStyle,
-                        styles.summaryTableValue,
-                        { color: colors.foreground },
-                      ]}
-                    >
-                      {value}
-                    </Text>
-                  );
-                })}
-              </View>
-            )}
-          />
-        </View>
-      </ScrollView>
-      </View>
-      {renderSummarySnapshot()}
-      </View>
-    </View>
+    <PlayerSummarySection
+      scope={scope}
+      activeScopeLabel={activeScopeLabel}
+      renderReportTitle={renderReportTitle}
+      summaryCardWidth={summaryCardWidth}
+      setSummaryCardWidth={setSummaryCardWidth}
+      summaryCategory={summaryCategory}
+      setSummaryCategory={setSummaryCategory}
+      summaryCategoryExpanded={summaryCategoryExpanded}
+      setSummaryCategoryExpanded={setSummaryCategoryExpanded}
+      summarySortMetric={summarySortMetric}
+      setSummarySortMetric={setSummarySortMetric}
+      summarySortDirection={summarySortDirection}
+      setSummarySortDirection={setSummarySortDirection}
+      summaryColumns={summaryColumns}
+      summaryGridWidth={summaryGridWidth}
+      summaryTableMaxHeight={summaryTableMaxHeight}
+      visibleSummaryRows={visibleSummaryRows}
+      summaryPlayerColumnStyle={summaryPlayerColumnStyle}
+      summaryMetricColumnStyle={summaryMetricColumnStyle}
+      summaryMetricHeadingStyle={summaryMetricHeadingStyle}
+      positionGroupsByIdentity={positionGroupsByIdentity}
+      showingAllSeasons={showingAllSeasons}
+      seasonName={season?.name}
+      summaryMatchSnapshot={summaryMatchSnapshot}
+      dateFormat={dateFormat}
+      useWideStatGrid={useWideStatGrid}
+    />
   );
-  const renderPlayerCard = () => {
-    if (!selectedPlayer || !selectedPlayerCardStats) {
-      return (
-        <EmptyStateCard
-          icon="user"
-          title={titleCaseHeader('Choose a player')}
-          message="Select a player to see their season card and recorded stats."
-        />
-      );
-    }
-    const renderPlayerCardItem = (player: PlayerSeasonStats) => {
-      const row = playerSummaryRows.find((item) => item.id === player.identityId);
-      if (!row) return null;
-      const positions = [...(positionGroupsByIdentity.get(player.identityId) ?? [])];
-      const isGoalkeeper = positionGroupsByIdentity.get(player.identityId)?.has('GK') ?? false;
-      const metrics = getPlayerCardMetrics(isGoalkeeper);
-      const playerInitials = player.playerName.trim().split(/\s+/).slice(0, 2)
-        .map((part) => part[0] ?? '').join('').toUpperCase() || '?';
-      const badgeMark = player.jerseyNumber ? `#${player.jerseyNumber}` : positions[0] ?? playerInitials;
-      const coverage = scope === 'season' ? 'Selected season totals' : 'Across all seasons';
-      const cardContext = [
-        scope === 'club' ? getPlayerTeamLabels(player, true) : '',
-        coverage,
-      ].filter(Boolean).join(' · ');
-      const highlights = [
-        { label: 'Apps', value: String(row.apps) },
-        { label: 'Goals', value: String(row.stats.goals) },
-        { label: 'Assists', value: String(row.stats.assists) },
-        { label: 'Minutes', value: String(row.stats.minutesPlayed) },
-      ];
-      const cardStatValue = (metric: SummaryColumnMetric | ExtraMetric) => {
-        if (metric === 'apps') return String(row.apps);
-        return formatPlayerStatMetricValue(
-          getReportMetricValue(row.stats, metric),
-          metric,
-          metricAttempts(row.stats, metric),
-        );
-      };
-      return (
-        <View
-          key={player.identityId}
-          style={[
-            landscapePlayerCompareEnabled && selectedComparePlayer
-              ? styles.playerCardComparisonItem
-              : null,
-            landscapePlayerCompareEnabled && selectedComparePlayer
-              ? { backgroundColor: colors.secondary, borderColor: colors.border }
-              : null,
-          ]}
-          testID={`stats-player-card-item-${player.identityId}`}
-        >
-          <View
-            style={[
-              styles.playerCardHero,
-              { backgroundColor: colors.primarySoft, borderColor: colors.primary },
-            ]}
-          >
-            <View style={[styles.playerCardBadge, { backgroundColor: colors.card, borderColor: colors.border }]}>
-              <Text style={[styles.playerCardJersey, { color: colors.primary }]}>
-                {badgeMark}
-              </Text>
-              {player.jerseyNumber ? (
-                <Text style={[styles.playerCardPosition, { color: colors.mutedForeground }]}>
-                  {positions.join(' · ') || 'Player'}
-                </Text>
-              ) : null}
-            </View>
-            <View style={styles.playerCardIdentity}>
-              <Text style={[styles.playerCardEyebrow, { color: colors.primary }]}>SEASON PLAYER CARD</Text>
-              <Text style={[styles.playerCardName, { color: colors.foreground }]} numberOfLines={2}>
-                {player.playerName}
-              </Text>
-              <Text style={[styles.playerCardMeta, { color: colors.mutedForeground }]} numberOfLines={1}>
-                {cardContext}
-              </Text>
-            </View>
-          </View>
-          <View style={styles.playerCardHighlights}>
-            {highlights.map((item) => (
-              <View
-                key={item.label}
-                style={[styles.playerCardHighlight, { backgroundColor: colors.card, borderColor: colors.border }]}
-              >
-                <Text style={[styles.playerCardHighlightLabel, { color: colors.mutedForeground }]}>{item.label}</Text>
-                <Text style={[styles.playerCardHighlightValue, { color: colors.primary }]}>{item.value}</Text>
-              </View>
-            ))}
-          </View>
-          <Text style={[styles.playerCardSectionTitle, { color: colors.foreground }]}>
-            {isGoalkeeper ? 'Goalkeeping' : 'On-field stats'}
-          </Text>
-          <View style={styles.playerCardMetricGrid}>
-            {metrics.map((item) => (
-              <View
-                key={item.metric}
-                style={[styles.playerCardMetricCell, { backgroundColor: colors.background, borderColor: colors.border }]}
-              >
-                <Text style={[styles.playerCardMetricLabel, { color: colors.mutedForeground }]} numberOfLines={2}>
-                  {item.label}
-                </Text>
-                <Text style={[styles.playerCardMetricValue, { color: colors.foreground }]}>
-                  {cardStatValue(item.metric)}
-                </Text>
-              </View>
-            ))}
-          </View>
-        </View>
-      );
-    };
-    const cards = [
-      selectedPlayer,
-      ...(landscapePlayerCompareEnabled && selectedComparePlayer && selectedComparePlayerCardStats
-        ? [selectedComparePlayer]
-        : []),
-    ];
-    return (
-      <View
-        style={[compactCardStyle(styles.playerCard), contentCardPalette(colors)]}
-        testID="player-card-view"
-      >
-        {renderReportTitle('Player Performance')}
-        <View
-          style={landscapePlayerCompareEnabled && cards.length > 1 ? styles.playerCardComparisonRow : undefined}
-          testID={landscapePlayerCompareEnabled && cards.length > 1 ? 'stats-player-card-comparison' : undefined}
-        >
-          {cards.map(renderPlayerCardItem)}
-        </View>
-      </View>
-    );
-  };
+  const renderPlayerCard = () => (
+    <PlayerCardSection
+      selectedPlayer={selectedPlayer}
+      selectedPlayerCardStats={selectedPlayerCardStats}
+      selectedComparePlayer={selectedComparePlayer}
+      selectedComparePlayerCardStats={selectedComparePlayerCardStats}
+      playerSummaryRows={playerSummaryRows}
+      positionGroupsByIdentity={positionGroupsByIdentity}
+      landscapePlayerCompareEnabled={landscapePlayerCompareEnabled}
+      scope={scope}
+      getPlayerTeamLabels={getPlayerTeamLabels}
+      renderReportTitle={renderReportTitle}
+    />
+  );
   const renderMatchHighlights = () => (
-    <View style={[compactCardStyle(styles.matchHighlightsCard), contentCardPalette(colors)]} testID="stats-match-highlights">
-      {renderReportTitle('Match Highlights')}
-      {matchHighlights.length ? (
-        <View style={styles.matchHighlightList}>
-          {matchHighlights.map((highlight) => (
-            <View
-              key={highlight.id}
-              style={[styles.matchHighlightRow, { borderTopColor: colors.border }]}
-              testID={`stats-match-highlight-${highlight.id}`}
-            >
-              <View style={[styles.matchHighlightIcon, { backgroundColor: colors.secondary }]}>
-                <Feather name={highlight.icon} size={14} color={colors.primary} />
-              </View>
-              <View style={styles.matchHighlightCopy}>
-                <View style={styles.matchHighlightHeading}>
-                  <Text style={[styles.matchHighlightLabel, { color: colors.foreground }]}>{highlight.label}</Text>
-                  <Text style={[styles.matchHighlightSide, { color: colors.mutedForeground }]}>
-                    {scoreboardSides.find((side) => side.side === highlight.side)?.label ??
-                      (highlight.side === 'us' ? 'Us' : 'Them')}
-                  </Text>
-                  {highlight.minuteLabel ? (
-                    <Text style={[styles.matchHighlightMinute, { color: colors.primary }]}>{highlight.minuteLabel}</Text>
-                  ) : null}
-                </View>
-                <Text numberOfLines={2} style={[styles.matchHighlightDetail, { color: colors.mutedForeground }]}>
-                  {highlight.detail}
-                </Text>
-              </View>
-            </View>
-          ))}
-        </View>
-      ) : (
-        <Text style={[styles.mutedCaption, { color: colors.mutedForeground }]}>
-          No goals or notable events have been logged for this match.
-        </Text>
-      )}
-      {matchLeaders.length ? (
-        <>
-          <InsetDivider testID="stats-match-highlights-divider" />
-          <Text style={[styles.matchHighlightsSubheading, { color: colors.foreground }]}>Our Top Contributors</Text>
-          <View>
-            {matchLeaders.map((leader) => (
-              <View key={leader.category} style={[styles.matchLeaderRow, { borderTopColor: colors.border }]}>
-                <Text style={[styles.matchLeaderCategory, { color: colors.mutedForeground }]}>{leader.category}</Text>
-                <Text numberOfLines={1} style={[styles.matchLeaderName, { color: colors.foreground }]}>{leader.name}</Text>
-                <Text style={[styles.matchLeaderValue, { color: colors.primary }]}>{leader.value}</Text>
-              </View>
-            ))}
-          </View>
-        </>
-      ) : null}
-    </View>
+    <MatchHighlights
+      highlights={matchHighlights}
+      leaders={matchLeaders}
+      scoreboardSides={scoreboardSides}
+      renderReportTitle={renderReportTitle}
+    />
   );
-  const renderMatchMinutes = () => (
-    <View style={[compactCardStyle(styles.seasonCard), { backgroundColor: colors.card, borderColor: colors.border }]}>
-      <Text style={[styles.sectionTitle, { color: colors.foreground }]} testID="stats-match-minutes-title">
-        {titleCaseHeader('Minutes played')}
-      </Text>
-      <View style={styles.matchDetails} testID="stats-match-minutes">
-        {matchMinuteRows.length ? matchMinuteRows.map((row) => (
-          <View key={row.id} style={[styles.rankRow, { borderTopColor: colors.border }]}>
-            <Text style={[styles.rankName, { color: colors.foreground }]}>{row.name}</Text>
-            <Text style={[styles.rankValue, { color: colors.primary }]}>{row.minutes} min</Text>
-          </View>
-        )) : (
-          <Text style={[styles.mutedCaption, { color: colors.mutedForeground }]}>No player minutes recorded for this match.</Text>
-        )}
-      </View>
-    </View>
+  const renderMatchMinutes = () => <MatchMinutes rows={matchMinuteRows} />;
+  const renderMatchComparison = () => (
+    <MatchComparison
+      matchTeamStats={matchTeamStats}
+      columns={matchComparisonColumns}
+      renderReportTitle={renderReportTitle}
+    />
   );
-  const renderMatchComparison = () => matchTeamStats ? (
-    <View
-      style={[compactCardStyle(styles.matchComparisonCard), contentCardPalette(colors)]}
-      testID="stats-match-comparison"
-    >
-      {renderReportTitle('Team Comparison')}
-      <View style={[styles.matchComparisonRow, styles.matchComparisonHeader, { borderBottomColor: colors.border }]}>
-        <Text style={[styles.matchComparisonStat, { color: colors.mutedForeground }]}>Stat</Text>
-        {matchComparisonColumns.map((column) => (
-          <Text key={column.side} numberOfLines={1}
-            testID={`stats-match-side-${column.side}`}
-            style={[styles.matchComparisonTeam, { color: colors.primary }]}>
-            {column.label}
-          </Text>
-        ))}
-      </View>
-      <Text style={[styles.mutedCaption, { color: colors.mutedForeground }]}>
-        Accuracy = on-target shots ÷ all shots. Goal conversion = goals ÷ all shots. Goals per shot on target = goals ÷ on-target shots.
-      </Text>
-      {MATCH_COMPARISON_ROWS.map(({ label, metric }) => (
-        <View key={metric} style={[styles.matchComparisonRow, { borderTopColor: colors.border }]}>
-          <Text style={[styles.matchComparisonStat, { color: colors.foreground }]}>{label}</Text>
-          {matchComparisonColumns.map((column) => {
-            const values: ReportStats = { ...emptyReportValues(), ...matchTeamStats[column.side] };
-            return (
-              <Text key={column.side} style={[styles.matchComparisonValue, { color: colors.primary }]}>
-                {metric === 'turnoversLost' && column.side === 'them'
-                  ? '—'
-                  : formatPlayerStatMetricValue(
-                      getReportMetricValue(values, metric),
-                      metric,
-                      metricAttempts(values, metric),
-                    )}
-              </Text>
-            );
-          })}
-        </View>
-      ))}
-    </View>
-  ) : null;
   const toggleLandscapePlayerPicker = (target: 'primary' | 'compare') => {
     if (expandedFilter === 'player' && playerPickerTarget === target) {
       setExpandedFilter(null);
@@ -2317,154 +1261,35 @@ export default function PlayerStatsScreen() {
       </Pressable>
     );
   };
-  const renderFilterChoices = () => {
-    if (!expandedFilter ||
-      (!([...filterOptions, ...contextOptions].some((option) => option.id === expandedFilter)) &&
-        !(landscapePlayerCompareEnabled && expandedFilter === 'player') &&
-        !(expandedFilter === 'season' && seasonInReportScope))) return null;
-    const playerTarget = landscapePlayerCompareEnabled ? playerPickerTarget : 'primary';
-    switch (expandedFilter) {
-      case 'season':
-        return (
-          <View style={styles.filterChoicePanel} testID="stats-season-selector">
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
-              {validSeasons.map((item) => {
-                const selected = item.id === season?.id;
-                const palette = submenuChoicePalette(colors, selected);
-                return (
-                  <Pressable
-                    key={item.id}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected }}
-                    aria-pressed={selected}
-                    onPress={() => {
-                      clearRouteSelection();
-                      setSelectedSeasonId(item.id);
-                      setSelectedIdentityId(null);
-                      setSelectedCompareIdentityId(null);
-                      setSelectedPositionGroups(null);
-                      setExpandedFilter(null);
-                    }}
-                    style={[styles.seasonChip, { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor }]}
-                    testID={`stats-season-option-${item.id}`}
-                  >
-                    <Text style={[styles.chipText, { color: palette.textColor }]}>
-                      {item.name} · {formatIsoDate(item.startDate, dateFormat)}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </ScrollView>
-          </View>
-        );
-      case 'stat':
-        return <View style={styles.filterChoicePanel}>{metricPicker}</View>;
-      case 'player':
-        return (
-          <View style={styles.filterChoicePanel} testID="stats-player-picker">
-            {landscapePlayerCompareEnabled ? (
-              <Text style={[styles.playerPickerHeading, { color: colors.mutedForeground }]}>
-                Choose {playerTarget === 'primary' ? 'Player 1' : 'Player 2'}
-              </Text>
-            ) : null}
-            <View style={styles.contextOptionGrid} testID="stats-player-options-grid">
-              {visiblePlayers
-                .filter((player) => playerTarget !== 'compare' ||
-                  player.identityId !== selectedPlayer?.identityId)
-                .map((player) => {
-                const selected = playerTarget === 'compare'
-                  ? selectedComparePlayer?.identityId === player.identityId
-                  : selectedPlayer?.identityId === player.identityId;
-                const palette = submenuChoicePalette(colors, selected);
-                const teamLabel = scope === 'club' ? getPlayerTeamLabels(player) : '';
-                return (
-                  <Pressable
-                    key={player.identityId}
-                    accessibilityRole="button"
-                    accessibilityLabel={`${player.playerName}${teamLabel ? `, ${teamLabel}` : ''}`}
-                    accessibilityState={{ selected }}
-                    aria-pressed={selected}
-                    onPress={() => {
-                      clearRouteSelection();
-                      if (landscapePlayerCompareEnabled && playerTarget === 'compare') {
-                        setSelectedCompareIdentityId(player.identityId);
-                      } else {
-                        setSelectedIdentityId(player.identityId);
-                        if (selectedCompareIdentityId === player.identityId) {
-                          setSelectedCompareIdentityId(null);
-                        }
-                      }
-                      setExpandedFilter(null);
-                    }}
-                      style={[
-                        styles.playerChip,
-                        styles.contextGridOption,
-                        {
-                          backgroundColor: palette.backgroundColor,
-                          borderColor: palette.borderColor,
-                        },
-                      ]}
-                      testID={`stats-player-option-${player.identityId}`}
-                  >
-                    {player.jerseyNumber ? (
-                      <Text style={[styles.playerJersey, { color: selected ? colors.primaryForeground : colors.primary }]}>
-                        #{player.jerseyNumber}
-                      </Text>
-                    ) : null}
-                    <View style={styles.playerOptionCopy}>
-                      <Text numberOfLines={1} ellipsizeMode="tail" style={[styles.chipText, styles.contextOptionText, { color: palette.textColor }]}>
-                        {player.playerName}
-                      </Text>
-                      {teamLabel ? (
-                        <Text numberOfLines={1} ellipsizeMode="tail" style={[styles.playerOptionTeam, { color: palette.textColor }]}>
-                          {teamLabel}
-                        </Text>
-                      ) : null}
-                    </View>
-                  </Pressable>
-                );
-              })}
-            </View>
-          </View>
-        );
-      case 'match':
-        return (
-          <View style={styles.filterChoicePanel} testID="stats-match-picker">
-            <View style={styles.contextOptionGrid} testID="stats-match-options-grid">
-              {matches.map((match) => {
-                const selected = selectedMatch?.id === match.id;
-                const palette = submenuChoicePalette(colors, selected);
-                return (
-                  <Pressable
-                    key={match.id}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected }}
-                    aria-pressed={selected}
-                    onPress={() => {
-                      setSelectedMatchId(match.id);
-                      setSelectedPositionGroups(null);
-                      setExpandedFilter(null);
-                    }}
-                    style={[
-                      styles.seasonChip,
-                      styles.contextGridOption,
-                      styles.contextMatchOption,
-                      { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor },
-                    ]}
-                    testID={`stats-match-option-${match.id}`}
-                  >
-                    <Text style={[styles.chipText, styles.contextOptionText, { color: palette.textColor }]} numberOfLines={2} ellipsizeMode="tail">
-                      {match.opponentName.trim() || `Match ${match.gameNumber}`} · {match.date ? formatIsoDate(match.date, dateFormat) : 'No date'}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </View>
-          </View>
-        );
-    }
-  };
-
+  const renderFilterChoices = () => (
+    <FilterChoices
+      expandedFilter={expandedFilter}
+      filterOptions={filterOptions}
+      contextOptions={contextOptions}
+      landscapePlayerCompareEnabled={landscapePlayerCompareEnabled}
+      seasonInReportScope={seasonInReportScope}
+      playerPickerTarget={playerPickerTarget}
+      validSeasons={validSeasons}
+      season={season}
+      dateFormat={dateFormat}
+      metricPicker={metricPicker}
+      visiblePlayers={visiblePlayers}
+      selectedPlayer={selectedPlayer}
+      selectedComparePlayer={selectedComparePlayer}
+      selectedCompareIdentityId={selectedCompareIdentityId}
+      scope={scope}
+      getPlayerTeamLabels={getPlayerTeamLabels}
+      matches={matches}
+      selectedMatch={selectedMatch}
+      clearRouteSelection={clearRouteSelection}
+      setSelectedSeasonId={setSelectedSeasonId}
+      setSelectedIdentityId={setSelectedIdentityId}
+      setSelectedCompareIdentityId={setSelectedCompareIdentityId}
+      setSelectedPositionGroups={setSelectedPositionGroups}
+      setExpandedFilter={setExpandedFilter}
+      setSelectedMatchId={setSelectedMatchId}
+    />
+  );
   if (!ready) {
     return (
       <View style={[styles.loading, { backgroundColor: colors.background }]}>
@@ -2596,261 +1421,33 @@ export default function PlayerStatsScreen() {
             testID="stats-controls"
           >
 
-          {expandedMenu === 'report' ? (
-            <ExpandedMenuContent insetContent testID="stats-report-options">
-              <ScrollView
-                style={styles.reportPickerOptions}
-                showsVerticalScrollIndicator={false}
-                testID="stats-report-options-scroll"
-              >
-                <View style={styles.statsExpandedChoiceContent}>
-                  <View style={styles.statsChoiceGrid}>
-                    {REPORT_OPTIONS.map((option) => {
-                      const selected = activeReport === option.id;
-                      const palette = submenuChoicePalette(colors, selected);
-                      return (
-                        <Pressable
-                          key={option.id}
-                          accessibilityRole="button"
-                          accessibilityLabel={`Report, ${option.label}`}
-                          accessibilityState={{ selected }}
-                          aria-pressed={selected}
-                          onPress={() => selectReport(option.id)}
-                          style={[
-                            styles.statsChoiceButton,
-                            {
-                              backgroundColor: palette.backgroundColor,
-                              borderColor: palette.borderColor,
-                            },
-                          ]}
-                          testID={`stats-report-${option.id}`}
-                        >
-                          <Text style={[styles.statsChoiceText, { color: palette.textColor }]}>{option.label}</Text>
-                        </Pressable>
-                      );
-                    })}
-                  </View>
-                </View>
-                {(activeReport === 'summary' || activeReport === 'card') &&
-                season && allSeasonClubs.length > 0 &&
-                (scope === 'team' || scope === 'club' || scope === 'season') ? (
-                  <>
-                    <InsetDivider
-                      testID="stats-report-scope-divider"
-                      style={styles.reportScopeDivider}
-                    />
-                    <View style={styles.reportScopeGroup} testID="stats-report-scope">
-                      <Text style={[styles.reportScopeLabel, { color: colors.mutedForeground }]}>Scope</Text>
-                      <View style={styles.reportContextScopeChoices}>
-                        {([
-                          { id: 'club', label: 'Club' },
-                          { id: 'team', label: 'Team' },
-                          { id: 'season', label: 'Season' },
-                        ] as const).map((option) => {
-                          const selected = scope === option.id;
-                          const palette = submenuChoicePalette(colors, selected);
-                          return (
-                            <Pressable
-                              key={option.id}
-                              accessibilityRole="button"
-                              accessibilityLabel={`${option.label} stats`}
-                              accessibilityState={{ selected }}
-                              aria-pressed={selected}
-                              onPress={() => selectReportScope(option.id)}
-                              style={[
-                                styles.statsChoiceButton,
-                                styles.reportScopeChoice,
-                                { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor },
-                              ]}
-                              testID={`stats-report-scope-${option.id}`}
-                            >
-                              <Text numberOfLines={1} style={[styles.statsChoiceText, { color: palette.textColor }]}>
-                                {option.label}
-                              </Text>
-                            </Pressable>
-                          );
-                        })}
-                      </View>
-                    </View>
-                  </>
-                ) : null}
-              </ScrollView>
-            </ExpandedMenuContent>
-          ) : null}
-
-          {expandedMenu === 'filters' ? (
-            <ExpandedMenuContent insetContent testID="stats-filter-options">
-              <View style={styles.statsFilterContent}>
-              {positionPicker}
-              {hasSummaryFilters ? (
-                <>
-                {positionPicker ? <InsetDivider testID="stats-filter-divider-summary" /> : null}
-                <View style={styles.summaryFiltersPanel} testID="player-summary-filter-controls">
-                  <View style={styles.summaryFilterGroup}>
-                    <Text style={[styles.summaryFilterLabel, { color: colors.foreground }]}>Venue</Text>
-                    <View style={styles.summaryFilterChoices}>
-                      {([
-                        { id: 'overall', label: 'Overall' },
-                        { id: 'home', label: 'Home' },
-                        { id: 'away', label: 'Away' },
-                      ] as const).map((option) => {
-                        const selected = summarySide === option.id;
-                        const palette = submenuChoicePalette(colors, selected);
-                        return (
-                          <Pressable
-                            key={option.id}
-                            accessibilityRole="button"
-                            accessibilityState={{ selected }}
-                            aria-pressed={selected}
-                            onPress={() => setSummarySide(option.id)}
-                            style={[
-                              styles.summaryFilterChip,
-                              { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor },
-                            ]}
-                            testID={`player-summary-side-${option.id}`}
-                          >
-                            <Text style={[styles.summaryFilterText, { color: palette.textColor }]}>{option.label}</Text>
-                          </Pressable>
-                        );
-                      })}
-                    </View>
-                  </View>
-                  <InsetDivider testID="stats-filter-divider-minimum" />
-                  <View style={styles.summaryFilterGroup}>
-                    <Text style={[styles.summaryFilterLabel, { color: colors.foreground }]}>Minimum Appearances</Text>
-                    <View style={styles.summaryFilterChoices}>
-                      {[0, 1, 3, 5].map((minimum) => {
-                        const selected = summaryMinimumApps === minimum;
-                        const palette = submenuChoicePalette(colors, selected);
-                        return (
-                          <Pressable
-                            key={minimum}
-                            accessibilityRole="button"
-                            accessibilityLabel={`Minimum ${minimum} apps`}
-                            accessibilityState={{ selected }}
-                            aria-pressed={selected}
-                            onPress={() => setSummaryMinimumApps(minimum)}
-                            style={[
-                              styles.summaryFilterChip,
-                              { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor },
-                            ]}
-                            testID={`player-summary-min-apps-${minimum}`}
-                          >
-                            <Text style={[styles.summaryFilterText, { color: palette.textColor }]}>
-                              {minimum === 0 ? 'Any' : `${minimum}+`}
-                            </Text>
-                          </Pressable>
-                        );
-                      })}
-                    </View>
-                    <View style={styles.summaryFilterChoices}>
-                      {(() => {
-                        const palette = submenuChoicePalette(colors, summaryAllPlayers);
-                        return (
-                          <Pressable
-                            accessibilityRole="button"
-                            accessibilityLabel="Include players with no recorded stats"
-                            accessibilityState={{ selected: summaryAllPlayers }}
-                            aria-pressed={summaryAllPlayers}
-                            onPress={() => setSummaryAllPlayers((value) => !value)}
-                            style={[
-                              styles.summaryFilterChip,
-                              styles.summaryFilterFullRow,
-                              { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor },
-                            ]}
-                            testID="player-summary-all-players"
-                          >
-                            <Text style={[styles.summaryFilterText, { color: palette.textColor }]}>
-                              Include zero-stat players
-                            </Text>
-                          </Pressable>
-                        );
-                      })()}
-                    </View>
-                  </View>
-                </View>
-                </>
-              ) : null}
-              {filterOptions.length ? <>
-                {hasSummaryFilters || positionPicker ? <InsetDivider testID="stats-filter-divider-options" /> : null}
-                <View style={styles.statsFilterList}>
-                {filterOptions.map((option, index) => {
-                  const expanded = expandedFilter === option.id;
-                  const palette = submenuTogglePalette(colors, expanded);
-                  return (
-                    <Fragment key={option.id}>
-                    {index > 0 ? <InsetDivider testID={`stats-filter-divider-${option.id}`} /> : null}
-                    <View style={styles.statsFilterGroup}>
-                      <Pressable
-                        accessibilityRole="button"
-                        accessibilityLabel={`${option.label}: ${option.value}`}
-                        accessibilityState={{ expanded }}
-                        aria-expanded={expanded}
-                        onPress={() => setExpandedFilter((current) => current === option.id ? null : option.id)}
-                        style={[
-                          styles.statsFilterRow,
-                          { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor },
-                        ]}
-                        testID={`stats-filter-${option.id}`}
-                      >
-                        <Text style={[styles.statsFilterLabel, { color: colors.foreground }]} numberOfLines={1}>{option.label}</Text>
-                        <Text style={[styles.statsFilterValue, { color: colors.mutedForeground }]} numberOfLines={1}>{option.value}</Text>
-                        <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={16} color={palette.chevronColor} />
-                      </Pressable>
-                      {expanded ? renderFilterChoices() : null}
-                    </View>
-                    </Fragment>
-                  );
-                })}
-                </View>
-              </> : null}
-            </View>
-            </ExpandedMenuContent>
-          ) : null}
-
-          {expandedMenu === 'filters' && (contextOptions.length || landscapePlayerCompareEnabled) ? (
-            <View style={styles.contextSelectors} testID="stats-context-selectors">
-              {contextOptions.map((option) => {
-                const expanded = expandedFilter === option.id;
-                const palette = submenuTogglePalette(colors, expanded && option.interactive);
-                return (
-                  <View key={option.id} style={styles.statsFilterGroup}>
-                    <Pressable
-                      accessibilityRole="button"
-                      accessibilityLabel={`${option.label}: ${option.value}`}
-                      accessibilityState={{ expanded, disabled: !option.interactive }}
-                      aria-expanded={expanded}
-                      disabled={!option.interactive}
-                      onPress={() => {
-                        setExpandedMenu('filters');
-                        setExpandedFilter((current) => current === option.id ? null : option.id);
-                      }}
-                      style={[
-                        styles.statsFilterRow,
-                        { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor },
-                      ]}
-                      testID={`stats-context-${option.id}`}
-                    >
-                      <Feather name={option.icon} size={15} color={palette.iconColor} />
-                      <Text style={[styles.statsFilterLabel, { color: colors.foreground }]} numberOfLines={1}>{option.label}</Text>
-                      <Text style={[styles.statsFilterValue, { color: colors.mutedForeground }]} numberOfLines={1}>{option.value}</Text>
-                      {option.interactive ? <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={16} color={palette.chevronColor} /> : null}
-                    </Pressable>
-                    {expanded ? renderFilterChoices() : null}
-                  </View>
-                );
-              })}
-              {landscapePlayerCompareEnabled ? (
-                <View style={styles.playerCompareControls} testID="stats-player-compare-controls">
-                  <View style={styles.playerCompareSelectorRow}>
-                    {renderLandscapePlayerPicker('primary', selectedPlayer)}
-                    {renderLandscapePlayerPicker('compare', selectedComparePlayer)}
-                  </View>
-                  {expandedFilter === 'player' ? renderFilterChoices() : null}
-                </View>
-              ) : null}
-            </View>
-          ) : null}
+          <StatsMenuPanels
+            expandedMenu={expandedMenu}
+            activeReport={activeReport}
+            scope={scope}
+            season={season}
+            allSeasonClubs={allSeasonClubs}
+            selectReport={selectReport}
+            selectReportScope={selectReportScope}
+            positionPicker={positionPicker}
+            hasSummaryFilters={hasSummaryFilters}
+            summarySide={summarySide}
+            setSummarySide={setSummarySide}
+            summaryMinimumApps={summaryMinimumApps}
+            setSummaryMinimumApps={setSummaryMinimumApps}
+            summaryAllPlayers={summaryAllPlayers}
+            setSummaryAllPlayers={setSummaryAllPlayers}
+            filterOptions={filterOptions}
+            expandedFilter={expandedFilter}
+            setExpandedFilter={setExpandedFilter}
+            renderFilterChoices={renderFilterChoices}
+            contextOptions={contextOptions}
+            landscapePlayerCompareEnabled={landscapePlayerCompareEnabled}
+            setExpandedMenu={setExpandedMenu}
+            selectedPlayer={selectedPlayer}
+            selectedComparePlayer={selectedComparePlayer}
+            renderLandscapePlayerPicker={renderLandscapePlayerPicker}
+          />
           </PortraitMenuArea>
         </ProgressiveControlPane>
         <View
@@ -2858,532 +1455,59 @@ export default function PlayerStatsScreen() {
           testID="stats-report-main"
         >
 
-          {scope === 'club' || scope === 'team' || scope === 'season' ? (
-          <>
-            {season ? (
-              <>
-                {scopeRosters.length ? (
-                  <>
-                    {subview === 'total' && scope === 'club' ? renderMetricList(
-                      totalSummaryStats,
-                      scope === 'club' ? 'Club totals' : 'Team totals',
-                      `${scope}-total-stats`,
-                      getUnassignedGoalkeepingStats(scopeRosters, season),
-                    ) : null}
-                    {subview === 'player' ? (
-                      <>
-                        {renderStatRows(
-                          `Players · ${PLAYER_STAT_METRICS.find((item) => item.key === selectedMetric)?.label}`,
-                          topPlayers.filter((item) => isCalculatedMetric(selectedMetric) ? item.attempts > 0 : item.value > 0).slice(0, 12).map((player) => ({
-                            id: player.id,
-                            label: `${player.number ? `#${player.number} ` : ''}${player.name}`,
-                            detail: Array.from(positionGroupsByIdentity.get(player.id) ?? []).join(' · '),
-                            value: player.value,
-                            attempts: player.attempts,
-                          })),
-                          `No ${PLAYER_STAT_METRICS.find((item) => item.key === selectedMetric)?.label.toLowerCase()} recorded for this season and position yet.`,
-                          `${scope}-players`,
-                        )}
-                        {renderUnassignedGoalkeeping(
-                          getUnassignedGoalkeepingStats(scopeRosters, season),
-                          `${scope}-players-unassigned-goalkeeper`,
-                        )}
-                      </>
-                    ) : null}
-                    {subview === 'summary' ? renderPlayerSummary() : null}
-                    {subview === 'card' ? renderPlayerCard() : null}
-                    {scope === 'club' && subview === 'team' ? renderStatRows(
-                      `Teams · ${PLAYER_STAT_METRICS.find((item) => item.key === selectedMetric)?.label}`,
-                      clubTeamRows,
-                      `No team totals for ${PLAYER_STAT_METRICS.find((item) => item.key === selectedMetric)?.label.toLowerCase()} yet.`,
-                      'club-teams',
-                    ) : null}
-                    {scope === 'club' && subview === 'team' ? renderUnassignedGoalkeeping(
-                      getUnassignedGoalkeepingStats(scopeRosters, season),
-                      'club-teams-unassigned-goalkeeper',
-                    ) : null}
-                    {scope === 'club' && subview === 'match' ? renderStatRows(
-                      `Matches · ${PLAYER_STAT_METRICS.find((item) => item.key === selectedMetric)?.label}`,
-                      clubMatchRows,
-                      'No matches recorded in this club and season.',
-                      'club-matches',
-                    ) : null}
-                    {scope === 'club' && subview === 'match' ? renderUnassignedGoalkeeping(
-                      getUnassignedGoalkeepingStats(scopeRosters, season),
-                      'club-matches-unassigned-goalkeeper',
-                    ) : null}
-                  </>
-                ) : (
-                  <EmptyStateCard
-                    icon={scope === 'club' ? 'briefcase' : 'users'}
-                    title={titleCaseHeader(scope === 'club' ? 'No rosters for this club in this season' : 'No roster for this team in this season')}
-                    message="Add a team roster to this season to show its stats."
-                  />
-                )}
-              </>
-            ) : (
-              <EmptyStateCard
-                icon="calendar"
-                title={titleCaseHeader('Set up a season to see team stats')}
-                message="Choose a season and add a team roster to start tracking results."
-                actionLabel="Open team setup"
-                actionIcon="arrow-up-right"
-                onAction={() => router.push({ pathname: '/team', params: { openSetup: 'season' } })}
-              />
-            )}
-          </>
-        ) : null}
-
-        {scope === 'match' || (scope === 'team' && subview === 'total') ? (
-          <View
-            style={styles.matchReport}
-            onLayout={(event) => {
-              const nextWidth = Math.round(event.nativeEvent.layout.width);
-              setMatchReportWidth((current) => current === nextWidth ? current : nextWidth);
-            }}
-            testID="stats-match-report-layout"
-          >
-            {matches.length ? (
-              <>
-                {selectedMatch ? (
-                  <>
-                    <View style={[compactCardStyle(styles.matchScoreboard), { backgroundColor: colors.card, borderColor: colors.border }]}>
-                      <Text style={[styles.mutedCaption, { color: colors.mutedForeground }]}>{matchStateLabel}</Text>
-                      <View style={styles.scoreRow} testID="stats-match-score-row">
-                        {scoreboardSides.map((side) => (
-                          <View key={side.side} style={styles.scoreSide}>
-                            <Text style={[styles.scoreLabel, { color: colors.mutedForeground }]}>{side.label}</Text>
-                            <Text style={[styles.scoreNumber, { color: colors.foreground }]}>{side.score}</Text>
-                          </View>
-                        ))}
-                      </View>
-                    </View>
-                    <View style={[
-                      styles.matchReportColumns,
-                      matchReportWidth >= 760 && styles.matchReportColumnsWide,
-                    ]} testID="stats-match-report-columns">
-                      <View style={[
-                        styles.matchComparisonColumn,
-                        matchReportWidth >= 760 && styles.matchComparisonColumnWide,
-                      ]}>
-                        {subview === 'player' ? (
-                          <>
-                            {renderStatRows(
-                              `Players · ${PLAYER_STAT_METRICS.find((item) => item.key === selectedMetric)?.label}`,
-                              matchLeaderboard.filter((item) => isCalculatedMetric(selectedMetric) ? item.attempts > 0 : item.value > 0).slice(0, 12).map((player) => ({
-                                id: player.id,
-                                label: `${player.number ? `#${player.number} ` : ''}${player.name}`,
-                                detail: 'Match total',
-                                value: player.value,
-                                attempts: player.attempts,
-                              })),
-                              'No player stats recorded yet.',
-                              'match-players',
-                            )}
-                            {renderUnassignedGoalkeeping(matchUnassignedGoalkeeping, 'match-players-unassigned-goalkeeper')}
-                          </>
-                        ) : renderMatchComparison()}
-                        {subview === 'total'
-                          ? renderUnassignedGoalkeeping(matchUnassignedGoalkeeping, 'match-comparison-unassigned-goalkeeper')
-                          : null}
-                        {renderGoalkeeperAttribution()}
-                      </View>
-                      <View style={[
-                        styles.matchHighlightsColumn,
-                        matchReportWidth >= 760 && styles.matchHighlightsColumnWide,
-                      ]}>
-                        {renderMatchHighlights()}
-                        {renderMatchMinutes()}
-                      </View>
-                    </View>
-                  </>
-                ) : null}
-              </>
-            ) : (
-              <EmptyStateCard
-                icon={APP_ICON_REGISTRY.matchPage.emptyState}
-                title={titleCaseHeader('No matches yet')}
-                message="Create a match in Game Day to see its report here."
-              />
-            )}
-          </View>
-        ) : null}
-
-        {scope === 'player' && validSeasons.length ? (
-          <>
-            {seasonRosters.length ? (
-              <>
-                {selectedPlayer ? (
-                  <>
-                    {subview === 'total' ? renderMetricList(
-                      totalSummaryStats,
-                      `${selectedPlayer.playerName} · Season Total`,
-                      'player-total-stats',
-                    ) : null}
-                    {subview === 'card' ? renderPlayerCard() : null}
-                    {subview === 'club' || subview === 'team' ? renderStatRows(
-                      `${selectedPlayer.playerName} · ${subview === 'club' ? 'By club' : 'By team'}`,
-                      playerGroupRows,
-                      `No ${PLAYER_STAT_METRICS.find((item) => item.key === selectedMetric)?.label.toLowerCase()} recorded for this player in the selected ${subview}.`,
-                      `player-${subview}-totals`,
-                    ) : null}
-                    {subview === 'match' ? renderStatRows(
-                      `${selectedPlayer.playerName} · By match`,
-                      playerMatchRows,
-                      'No match stats recorded for this player in this season.',
-                      'player-match-totals',
-                    ) : null}
-                  </>
-                ) : (
-                  <EmptyStateCard
-                    icon="users"
-                    title={titleCaseHeader('No players in this season yet')}
-                    message="Add players to a roster linked to this season to see their stats."
-                  />
-                )}
-              </>
-            ) : (
-              <EmptyStateCard
-                icon="users"
-                title={titleCaseHeader('No rosters for this season')}
-                message="Create or assign a team roster to this season in Roster."
-              />
-            )}
-          </>
-        ) : scope === 'player' ? (
-          <EmptyStateCard
-            icon="calendar"
-            title={titleCaseHeader('Set up a season to see player stats')}
-            message="Choose a season and add players to a team roster to view individual stats."
-            actionLabel="Open roster setup"
-            actionIcon="arrow-up-right"
-            onAction={() => router.push({ pathname: '/team', params: { openSetup: 'season' } })}
+          <StatsReportBody
+            scope={scope}
+            subview={subview}
+            season={season}
+            scopeRosters={scopeRosters}
+            seasonRosters={seasonRosters}
+            validSeasons={validSeasons}
+            selectedPlayer={selectedPlayer}
+            playerGroupRows={playerGroupRows}
+            playerMatchRows={playerMatchRows}
+            clubTeamRows={clubTeamRows}
+            clubMatchRows={clubMatchRows}
+            topPlayers={topPlayers}
+            matchLeaderboard={matchLeaderboard}
+            positionGroupsByIdentity={positionGroupsByIdentity}
+            totalSummaryStats={totalSummaryStats}
+            selectedMetric={selectedMetric}
+            selectedMatch={selectedMatch}
+            matches={matches}
+            matchReportWidth={matchReportWidth}
+            setMatchReportWidth={setMatchReportWidth}
+            matchStateLabel={matchStateLabel}
+            scoreboardSides={scoreboardSides}
+            matchUnassignedGoalkeeping={matchUnassignedGoalkeeping}
+            router={router}
+            renderMetricList={renderMetricList}
+            renderStatRows={renderStatRows}
+            renderUnassignedGoalkeeping={renderUnassignedGoalkeeping}
+            renderPlayerSummary={renderPlayerSummary}
+            renderPlayerCard={renderPlayerCard}
+            renderMatchComparison={renderMatchComparison}
+            renderGoalkeeperAttribution={renderGoalkeeperAttribution}
+            renderMatchHighlights={renderMatchHighlights}
+            renderMatchMinutes={renderMatchMinutes}
           />
-        ) : null}
         </View>
         </View>
       </ScrollView>
 
-      <Modal
-        visible={goalkeeperEditor !== null}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setGoalkeeperEditor(null)}
-      >
-        <View style={styles.helpOverlay} testID="match-goalkeeper-editor">
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Dismiss goalkeeper choices"
-            onPress={() => setGoalkeeperEditor(null)}
-            style={StyleSheet.absoluteFill}
-            testID="match-goalkeeper-editor-backdrop"
-          />
-          <View accessibilityViewIsModal style={[styles.goalkeeperEditorCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
-            <View style={styles.helpHeader}>
-              <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Choose goalkeeper</Text>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Close goalkeeper choices"
-                onPress={() => setGoalkeeperEditor(null)}
-                hitSlop={8}
-                style={styles.helpClose}
-                testID="match-goalkeeper-editor-close"
-              >
-                <Feather name="x" size={20} color={colors.foreground} />
-              </Pressable>
-            </View>
-            <Text style={[styles.mutedCaption, { color: colors.mutedForeground }]}>
-              {currentGoalkeeperEvent?.type === 'goal'
-                ? 'Choose who faced this goal. The paired shot stays one attempt.'
-                : currentGoalkeeperEvent?.type === 'save'
-                  ? 'Choose who made this save.'
-                  : 'Choose who faced this shot.'}
-            </Text>
-            <FlatList
-              {...VIRTUALIZED_LIST_PROPS}
-              style={styles.goalkeeperChoices}
-              keyboardShouldPersistTaps="handled"
-              data={goalkeeperCandidates}
-              keyExtractor={(candidate) => candidate.id}
-              ListHeaderComponent={(
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: currentGoalkeeperEvent?.goalkeeperPlayerId === null }}
-                  onPress={() => chooseGoalkeeperForEvent(null)}
-                  style={[styles.goalkeeperChoice, { borderColor: colors.border, backgroundColor: colors.secondary }]}
-                  testID="match-goalkeeper-choice-unassigned"
-                >
-                  <Text style={[styles.goalkeeperChoiceText, { color: colors.foreground }]}>Leave unassigned</Text>
-                  {currentGoalkeeperEvent?.goalkeeperPlayerId === null
-                    ? <Feather name="check" size={18} color={colors.primary} />
-                    : null}
-                </Pressable>
-              )}
-              renderItem={({ item: candidate }) => (
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: currentGoalkeeperEvent?.goalkeeperPlayerId === candidate.id }}
-                  onPress={() => chooseGoalkeeperForEvent(candidate.id)}
-                  style={[styles.goalkeeperChoice, { borderColor: colors.border, backgroundColor: colors.card }]}
-                  testID={`match-goalkeeper-choice-${candidate.id}`}
-                >
-                  <Text style={[styles.goalkeeperChoiceText, { color: colors.foreground }]}>{candidate.name}</Text>
-                  {currentGoalkeeperEvent?.goalkeeperPlayerId === candidate.id
-                    ? <Feather name="check" size={18} color={colors.primary} />
-                    : null}
-                </Pressable>
-              )}
-            />
-          </View>
-        </View>
-      </Modal>
-      <PlayerLinkModal
-        visible={linkModalVisible}
-        candidates={identityOptions}
-        onClose={() => setLinkModalVisible(false)}
-        onLink={(keepIdentityId, mergeIdentityId) => {
-          linkPlayerIdentities(keepIdentityId, mergeIdentityId);
-          setSelectedIdentityId(keepIdentityId);
-        }}
+      <StatsModals
+        goalkeeperEditor={goalkeeperEditor}
+        setGoalkeeperEditor={setGoalkeeperEditor}
+        currentGoalkeeperEvent={currentGoalkeeperEvent}
+        goalkeeperCandidates={goalkeeperCandidates}
+        chooseGoalkeeperForEvent={chooseGoalkeeperForEvent}
+        linkModalVisible={linkModalVisible}
+        setLinkModalVisible={setLinkModalVisible}
+        identityOptions={identityOptions}
+        linkPlayerIdentities={linkPlayerIdentities}
+        setSelectedIdentityId={setSelectedIdentityId}
+        help={help}
+        setHelp={setHelp}
       />
-      <Modal visible={help !== null} transparent animationType="fade" onRequestClose={() => setHelp(null)}>
-        <View style={styles.helpOverlay}>
-          <Pressable accessibilityRole="button" accessibilityLabel="Dismiss help"
-            onPress={() => setHelp(null)} style={StyleSheet.absoluteFill} testID="stats-help-backdrop" />
-          <View accessibilityViewIsModal
-            style={[styles.helpCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
-            <View style={styles.helpHeader}>
-              <Text style={[styles.sectionTitle, { color: colors.foreground }]}>{help ? titleCaseHeader(help.title) : ''}</Text>
-              <Pressable accessibilityRole="button" accessibilityLabel="Close help"
-                onPress={() => setHelp(null)} hitSlop={8} style={styles.helpClose}
-                testID="stats-help-close">
-                <Feather name="x" size={20} color={colors.foreground} />
-              </Pressable>
-            </View>
-            <Text style={[styles.helpText, { color: colors.foreground }]}>{help?.text}</Text>
-          </View>
-        </View>
-      </Modal>
     </View>
   );
 }
-
-function InfoButton({ label, onPress, testID }: { label: string; onPress: () => void; testID: string }) {
-  return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label}
-      onPress={onPress} hitSlop={6} style={styles.helpButton} testID={testID}>
-      <HelpQuestionMark />
-    </Pressable>
-  );
-}
-
-const styles = StyleSheet.create({
-  screen: { flex: 1 },
-  content: { width: '100%', alignSelf: 'center', paddingHorizontal: 16, gap: SCREEN_STACK_GAP },
-  loading: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  headerActions: { flexDirection: 'row', alignItems: 'center', gap: 2 },
-  helpButton: { width: 24, height: 24, alignItems: 'center', justifyContent: 'center' },
-  scopeBlock: { gap: 5 },
-  statsWorkspace: { width: '100%', gap: SCREEN_STACK_GAP },
-  statsWorkspaceWide: { flexDirection: 'row', alignItems: 'stretch' },
-  statsControlRail: { width: '100%', minWidth: 0, gap: SCREEN_STACK_GAP },
-  statsControlRailWide: { minWidth: 0, maxWidth: 420, flexShrink: 0 },
-  statsReportMain: { width: '100%', minWidth: 0, gap: SCREEN_STACK_GAP },
-  statsReportMainWide: { flex: 1 },
-  reportTitleGroup: { minWidth: 0, gap: 2 },
-  reportTitleHeading: { minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 4 },
-  reportTitleText: { flexShrink: 1 },
-  reportContextText: { fontSize: TEXT_SIZE.caption, lineHeight: 14, fontWeight: TEXT_WEIGHT.medium },
-  statsFilterContent: { width: '100%', gap: 6 },
-  statsExpandedChoiceContent: { width: '100%', paddingTop: 9 },
-  statsChoiceGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  statsChoiceButton: { flex: 1, minWidth: 0, minHeight: 38, borderWidth: 1, borderRadius: 9, paddingHorizontal: 7, paddingVertical: 5, alignItems: 'center', justifyContent: 'center' },
-  statsChoiceText: { fontSize: TEXT_ROLE_SIZE.choiceLabel, fontWeight: TEXT_WEIGHT.semibold, textAlign: 'center' },
-  reportContextScopeChoices: { width: '100%', alignSelf: 'center', flexDirection: 'row', gap: 6 },
-  reportScopeGroup: { alignItems: 'center', gap: 6 },
-  reportPickerOptions: { flexGrow: 0, maxHeight: 420 },
-  reportScopeLabel: { fontSize: TEXT_SIZE.caption, lineHeight: 14, fontWeight: TEXT_WEIGHT.semibold },
-  reportScopeChoice: { flex: 1, minWidth: 0, minHeight: 38, paddingHorizontal: 6 },
-  reportScopeDivider: { marginTop: 8, marginBottom: 8 },
-  contextSelectors: { marginTop: 10, gap: 4 },
-  playerCompareControls: { gap: 5 },
-  playerCompareSelectorRow: { flexDirection: 'row', gap: 7 },
-  playerCompareSelector: { flex: 1, minWidth: 0, minHeight: 44, borderWidth: 1, borderRadius: 10, paddingHorizontal: 9, flexDirection: 'row', alignItems: 'center', gap: 7 },
-  playerCompareSelectorCopy: { flex: 1, minWidth: 0, gap: 1 },
-  playerCompareSelectorLabel: { fontSize: TEXT_SIZE.caption, lineHeight: 13, fontWeight: TEXT_WEIGHT.semibold },
-  playerCompareSelectorValue: { fontSize: TEXT_ROLE_SIZE.controlLabel, lineHeight: 16, fontWeight: TEXT_WEIGHT.bold },
-  playerOptionCopy: { flex: 1, minWidth: 0, gap: 1 },
-  playerOptionTeam: { fontSize: 10, lineHeight: 12, fontWeight: TEXT_WEIGHT.medium, opacity: 0.78 },
-  playerPickerHeading: { fontSize: TEXT_SIZE.caption, lineHeight: 14, fontWeight: TEXT_WEIGHT.semibold, marginBottom: 5 },
-  statsFilterList: { gap: 5 },
-  statsFilterGroup: { gap: 4 },
-  statsFilterRow: { minHeight: 38, borderWidth: 1, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 3, flexDirection: 'row', alignItems: 'center', gap: 7 },
-  statsFilterLabel: { fontSize: TEXT_ROLE_SIZE.controlLabel, lineHeight: 14, fontWeight: TEXT_WEIGHT.bold },
-  statsFilterValue: { flex: 1, minWidth: 0, textAlign: 'right', fontSize: TEXT_ROLE_SIZE.controlLabel, lineHeight: 14, fontWeight: TEXT_WEIGHT.semibold },
-  filterChoicePanel: { paddingTop: 4 },
-  contextOptionGrid: { width: '100%', flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  contextGridOption: { flexBasis: '47%', flexGrow: 1, maxWidth: '100%', minWidth: 0 },
-  contextMatchOption: { minHeight: 46, paddingVertical: 5 },
-  contextOptionText: { flexShrink: 1 },
-  summaryCategoryGroup: { alignItems: 'stretch', gap: 6, paddingBottom: 3 },
-  summaryCategorySelect: { minHeight: 38, borderWidth: 1, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 3, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  summaryCategoryChoices: { width: '100%', flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  summaryCategoryChoice: { flexBasis: '30%', flexGrow: 1, minWidth: 82 },
-  summaryBody: { width: '100%', gap: 10 },
-  summaryBodyWide: { flexDirection: 'row', alignItems: 'stretch' },
-  summaryTableColumn: { flex: 1, minWidth: 0, gap: 4 },
-  summarySnapshotPane: { minWidth: 0, gap: 7 },
-  summarySnapshotPaneWide: { width: 248, flexShrink: 0, borderLeftWidth: 1, paddingLeft: 12 },
-  summarySnapshotPaneStacked: { borderTopWidth: 1, paddingTop: 9 },
-  summarySnapshotTitle: { fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.bold },
-  summarySnapshotRecord: { flexDirection: 'row', gap: 6 },
-  summarySnapshotRecordCell: { flex: 1, minHeight: 48, borderWidth: 1, borderRadius: 9, alignItems: 'center', justifyContent: 'center', gap: 1 },
-  summarySnapshotValue: { fontSize: 18, fontWeight: TEXT_WEIGHT.heavy, fontVariant: ['tabular-nums'] },
-  summarySnapshotLabel: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.semibold },
-  summarySnapshotGoals: { gap: 3 },
-  summarySnapshotGoalRow: { minHeight: 28, borderTopWidth: StyleSheet.hairlineWidth, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  summarySnapshotGoalValue: { fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.bold, fontVariant: ['tabular-nums'] },
-  summarySnapshotRecentHeading: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold, marginTop: 2 },
-  summarySnapshotMatchRow: { minHeight: 44, borderTopWidth: StyleSheet.hairlineWidth, flexDirection: 'row', alignItems: 'center', gap: 7 },
-  summarySnapshotMatchCopy: { flex: 1, minWidth: 0, gap: 1 },
-  summarySnapshotOpponent: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },
-  summarySnapshotDate: { fontSize: TEXT_SIZE.caption },
-  summarySnapshotScore: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold, fontVariant: ['tabular-nums'] },
-  summarySnapshotResult: { width: 18, textAlign: 'right', fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.heavy },
-  summarySnapshotEmpty: { fontSize: TEXT_SIZE.small, paddingVertical: 8 },
-  summaryFiltersPanel: { gap: 6 },
-  summaryFilterGroup: { alignItems: 'stretch', gap: 4 },
-  summaryFilterChoices: { width: '100%', flexDirection: 'row', flexWrap: 'wrap', alignItems: 'stretch', gap: 4 },
-  summaryFilterChip: { flex: 1, flexBasis: 0, minWidth: 0, minHeight: 30, borderWidth: 1, borderRadius: 8, paddingHorizontal: 8, alignItems: 'center', justifyContent: 'center' },
-  summaryFilterFullRow: { flexBasis: '100%' },
-  summaryFilterText: { fontSize: TEXT_ROLE_SIZE.choiceLabel, fontWeight: TEXT_WEIGHT.semibold },
-  summaryFilterLabel: { fontSize: TEXT_ROLE_SIZE.controlLabel, lineHeight: 14, fontWeight: TEXT_WEIGHT.bold },
-  subtitle: { fontSize: TEXT_SIZE.small, lineHeight: 19, marginTop: 3 },
-  seasonCard: { borderWidth: 1, borderRadius: 14, padding: 7, gap: 4 },
-  sectionTitle: { fontFamily: TEXT_ROLE_FONT_FAMILY.heading, fontSize: TEXT_ROLE_SIZE.sectionHeading, fontWeight: TEXT_WEIGHT.bold },
-  filterLabel: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
-  filterGroup: { gap: 4 },
-  metricChip: { minHeight: 38, borderWidth: 1, borderRadius: 9, paddingHorizontal: 11, paddingVertical: 5, justifyContent: 'center' },
-  positionFilterGroup: { gap: 4 },
-  positionFilters: { width: '100%', flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  positionFilter: { flexGrow: 1, flexBasis: '22%', minWidth: 68, minHeight: 38, borderWidth: 1, borderRadius: 9, paddingHorizontal: 8, paddingVertical: 5, alignItems: 'center', justifyContent: 'center' },
-  positionFilterText: { fontSize: TEXT_ROLE_SIZE.choiceLabel, fontWeight: TEXT_WEIGHT.semibold },
-  leaderboardCard: { borderWidth: 1, borderRadius: 14, padding: 7, gap: 4 },
-  metricListCard: { borderWidth: 1, borderRadius: 14, padding: 7, gap: 4 },
-  statSubsection: { borderWidth: 1, borderRadius: 11, padding: 4, gap: 4 },
-  statGroupRows: { paddingHorizontal: 8, paddingBottom: 2 },
-  statListRow: { minHeight: 31, borderTopWidth: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
-  statListLabel: { flex: 1, fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.medium },
-  statListValue: { minWidth: 36, textAlign: 'right', fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.bold, fontVariant: ['tabular-nums'] },
-  statGroupGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 7 },
-  statSubsectionWide: { width: '48.5%' },
-  playerSummaryCard: { borderWidth: 1, borderRadius: 14, padding: 7, gap: 4 },
-  playerCard: { borderWidth: 1, borderRadius: 14, padding: 7, gap: 8 },
-  playerCardComparisonRow: { flexDirection: 'row', alignItems: 'stretch', gap: 8 },
-  playerCardComparisonItem: { flex: 1, minWidth: 0, borderWidth: 1, borderRadius: 12, padding: 8, gap: 8 },
-  playerCardHero: { minHeight: 104, borderWidth: 1, borderRadius: 13, padding: 9, flexDirection: 'row', alignItems: 'center', gap: 10 },
-  playerCardBadge: { width: 74, height: 84, borderWidth: 1, borderRadius: 11, alignItems: 'center', justifyContent: 'center', padding: 4, gap: 3 },
-  playerCardJersey: { fontSize: 25, fontWeight: TEXT_WEIGHT.heavy, fontVariant: ['tabular-nums'] },
-  playerCardPosition: { fontSize: 10, fontWeight: TEXT_WEIGHT.bold, textAlign: 'center' },
-  playerCardIdentity: { flex: 1, minWidth: 0, gap: 3 },
-  playerCardEyebrow: { fontSize: 10, fontWeight: TEXT_WEIGHT.heavy, letterSpacing: 1 },
-  playerCardName: { fontSize: TEXT_SIZE.section, lineHeight: 23, fontWeight: TEXT_WEIGHT.heavy },
-  playerCardMeta: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.semibold },
-  playerCardHighlights: { flexDirection: 'row', gap: 5 },
-  playerCardHighlight: { flex: 1, minWidth: 0, minHeight: 55, borderWidth: 1, borderRadius: 9, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 3, paddingVertical: 4, gap: 1 },
-  playerCardHighlightLabel: { fontSize: 10, fontWeight: TEXT_WEIGHT.bold },
-  playerCardHighlightValue: { fontSize: 18, fontWeight: TEXT_WEIGHT.heavy, fontVariant: ['tabular-nums'] },
-  playerCardSectionTitle: { fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.bold, marginTop: 1 },
-  playerCardMetricGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  playerCardMetricCell: { flexBasis: '30%', flexGrow: 1, minWidth: 92, minHeight: 48, borderWidth: 1, borderRadius: 9, paddingHorizontal: 7, paddingVertical: 5, justifyContent: 'center', gap: 2 },
-  playerCardMetricLabel: { fontSize: 10, fontWeight: TEXT_WEIGHT.semibold },
-  playerCardMetricValue: { fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.heavy, fontVariant: ['tabular-nums'] },
-  summaryTableScroll: { paddingRight: 2 },
-  summaryTable: { minWidth: '100%' },
-  summaryTableRow: { minHeight: 40, borderBottomWidth: StyleSheet.hairlineWidth, flexDirection: 'row', alignItems: 'center' },
-  summaryTableRowWide: { width: '100%', minHeight: 34 },
-  summaryTableHeader: { minHeight: 34 },
-  summaryTableHeaderWide: { minHeight: 28 },
-  summaryPlayerColumn: { width: 132, paddingHorizontal: 2, flexDirection: 'row', alignItems: 'center', gap: 4 },
-  summaryPlayerColumnWide: { flex: 1.55, minWidth: 132, paddingHorizontal: 2, flexDirection: 'row', alignItems: 'center', gap: 4 },
-  summaryTableHeading: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold, textAlign: 'center' },
-  summaryMetricColumn: { width: 54, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 1 },
-  summaryMetricColumnWide: { flex: 1, minWidth: 54, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 1 },
-  summarySortButton: { minHeight: 34, flexDirection: 'row', gap: 2 },
-  summaryTableValue: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold, fontVariant: ['tabular-nums'], textAlign: 'center' },
-  summaryJersey: { minWidth: 24, fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
-  summaryPlayerCopy: { flex: 1, minWidth: 0, gap: 1 },
-  summaryPlayerName: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },
-  summaryPlayerPosition: { fontSize: TEXT_SIZE.caption },
-  summaryEmptyText: { minHeight: 40, textAlignVertical: 'center', paddingHorizontal: 6, fontSize: TEXT_SIZE.small },
-  matchComparisonCard: { borderWidth: 1, borderRadius: 14, padding: 7, gap: 4 },
-  matchComparisonRow: { minHeight: 34, flexDirection: 'row', alignItems: 'center', gap: 8, borderTopWidth: 1 },
-  matchComparisonHeader: { minHeight: 32, borderTopWidth: 0, borderBottomWidth: 1 },
-  matchComparisonStat: { flex: 1, fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.medium },
-  matchComparisonTeam: { width: 68, textAlign: 'center', fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
-  matchComparisonValue: { width: 68, textAlign: 'center', fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.bold, fontVariant: ['tabular-nums'] },
-  leaderboardHeader: { gap: 2, marginBottom: 2 },
-  rankRow: { minHeight: 40, borderTopWidth: 1, paddingTop: 5, flexDirection: 'row', alignItems: 'center', gap: 9 },
-  rankNumber: { width: 23, fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold, textAlign: 'center' },
-  rankName: { flex: 1, fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },
-  rowCopy: { flex: 1, gap: 1 },
-  rankValue: { minWidth: 36, textAlign: 'right', fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.bold },
-  matchReport: { gap: 7 },
-  matchReportColumns: { width: '100%', gap: 7 },
-  matchReportColumnsWide: { flexDirection: 'row', alignItems: 'flex-start' },
-  matchComparisonColumn: { width: '100%', minWidth: 0, gap: 7 },
-  matchComparisonColumnWide: { flex: 1 },
-  matchHighlightsColumn: { width: '100%', minWidth: 0, gap: 7 },
-  matchHighlightsColumnWide: { width: 290, flexShrink: 0 },
-  matchHighlightsCard: { borderWidth: 1, borderRadius: 14, padding: 7, gap: 6 },
-  matchHighlightList: { gap: 0 },
-  matchHighlightRow: { minHeight: 48, borderTopWidth: StyleSheet.hairlineWidth, paddingVertical: 6, flexDirection: 'row', alignItems: 'center', gap: 8 },
-  matchHighlightIcon: { width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
-  matchHighlightCopy: { flex: 1, minWidth: 0, gap: 1 },
-  matchHighlightHeading: { flexDirection: 'row', alignItems: 'center', gap: 5 },
-  matchHighlightLabel: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold },
-  matchHighlightSide: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.semibold },
-  matchHighlightMinute: { marginLeft: 'auto', fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
-  matchHighlightDetail: { fontSize: TEXT_SIZE.caption, lineHeight: 15 },
-  matchHighlightsSubheading: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold },
-  matchLeaderRow: { minHeight: 29, borderTopWidth: StyleSheet.hairlineWidth, flexDirection: 'row', alignItems: 'center', gap: 7 },
-  matchLeaderCategory: { width: 56, fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.semibold },
-  matchLeaderName: { flex: 1, minWidth: 0, fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },
-  matchLeaderValue: { minWidth: 22, textAlign: 'right', fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.bold, fontVariant: ['tabular-nums'] },
-  goalkeeperAttributionCard: { borderWidth: 1, borderRadius: 14, padding: 7, gap: 4 },
-  goalkeeperAttributionRow: { minHeight: 48, borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 7, flexDirection: 'row', alignItems: 'center', gap: 10 },
-  goalkeeperAttributionCopy: { flex: 1, gap: 2 },
-  goalkeeperEditButton: { minHeight: 36, borderWidth: 1, borderRadius: 9, paddingHorizontal: 12, alignItems: 'center', justifyContent: 'center' },
-  goalkeeperEditButtonText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold },
-  goalkeeperEditorCard: { width: '100%', maxWidth: 440, maxHeight: '78%', borderWidth: 1, borderRadius: 16, padding: 16, gap: 10 },
-  goalkeeperChoices: { flexGrow: 0 },
-  goalkeeperChoice: { minHeight: 48, borderWidth: 1, borderRadius: 10, marginTop: 7, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  goalkeeperChoiceText: { flex: 1, fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.semibold },
-  matchScoreboard: { width: '100%', maxWidth: 680, alignSelf: 'center', alignItems: 'center', borderWidth: 1, borderRadius: 14, padding: 7, gap: 4 },
-  scoreRow: { width: '100%', maxWidth: 460, alignSelf: 'center', flexDirection: 'row', alignItems: 'center', marginTop: 1 },
-  scoreSide: { flex: 1, alignItems: 'center', gap: 1 },
-  scoreLabel: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
-  scoreNumber: { fontSize: 30, lineHeight: 34, fontWeight: TEXT_WEIGHT.bold, fontVariant: ['tabular-nums'] },
-  sectionToggle: { minHeight: 40, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  matchDetails: { gap: 7 },
-  chips: { flexDirection: 'row', gap: 6, paddingRight: 4 },
-  seasonChip: { minHeight: 38, borderWidth: 1, borderRadius: 9, paddingHorizontal: 11, justifyContent: 'center' },
-  chipText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },
-  mutedCaption: { fontSize: TEXT_SIZE.caption, lineHeight: 17 },
-  playerChip: { minHeight: 38, borderWidth: 1, borderRadius: 9, paddingHorizontal: 11, flexDirection: 'row', alignItems: 'center', gap: 6 },
-  playerJersey: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
-  flex: { flex: 1 },
-  rosterHeading: { marginTop: 2, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  rosterCard: { borderWidth: 1, borderRadius: 14, padding: 7, gap: 4 },
-  rosterCardHeader: { gap: 2 },
-  rosterTitle: { fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.bold },
-  rosterSubtitle: { fontSize: TEXT_SIZE.caption },
-  rosterMetricGrid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 7 },
-  rosterMetric: { width: '33.333%', alignItems: 'center', gap: 2 },
-  rosterMetricValue: { fontSize: 20, fontWeight: TEXT_WEIGHT.bold },
-  helpOverlay: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 20, backgroundColor: MODAL_SCRIM_COLOR },
-  helpCard: { width: '100%', maxWidth: 440, borderWidth: 1, borderRadius: 16, padding: 16, gap: 10 },
-  helpHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
-  helpClose: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
-  helpText: { fontSize: TEXT_SIZE.body, lineHeight: 22 },
-});
