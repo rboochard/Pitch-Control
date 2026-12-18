@@ -20,6 +20,7 @@
     "test:team-snapshot": "node scripts/test-team-snapshot.cjs",
     "test:backup-reminder": "node scripts/test-backup-reminder.cjs",
     "test:list-virtualization": "node scripts/test-list-virtualization.cjs",
+    "test:list-virtualization-browser": "node scripts/test-list-virtualization-browser.cjs",
     "test:match-captains": "node scripts/test-match-captains.cjs",
     "test:gameday-browser": "node scripts/test-gameday-browser.cjs",
     "test:live-clock-browser": "node scripts/test-gameday-browser.cjs --live-clock",

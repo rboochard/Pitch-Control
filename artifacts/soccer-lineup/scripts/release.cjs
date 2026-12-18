@@ -165,6 +165,7 @@ function main() {
   runBrowserTest('test:gameday-browser', 'test-gameday-browser.cjs', [], browserEnv);
   runBrowserTest('test:live-clock-browser', 'test-gameday-browser.cjs', ['--live-clock'], browserEnv);
   runBrowserTest('test:smoke-browser', 'test-smoke-browser.cjs', [], browserEnv);
+  runBrowserTest('test:list-virtualization-browser', 'test-list-virtualization-browser.cjs', [], browserEnv);
   runBrowserTest('test:data-transfer-browser', 'test-data-transfer-browser.cjs', [], browserEnv);
 
   console.log('\n== Bump version ==');
