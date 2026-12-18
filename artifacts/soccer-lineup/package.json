@@ -28,7 +28,8 @@
     "test:performance-diagnostics": "node scripts/test-performance-diagnostics.cjs",
     "benchmark:local-data": "node scripts/benchmark-local-data.cjs",
     "test:theme-contrast": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types scripts/test-theme-contrast.mjs",
-    "test:smoke-browser": "node scripts/test-smoke-browser.cjs"
+    "test:smoke-browser": "node scripts/test-smoke-browser.cjs",
+    "test:data-transfer-browser": "node scripts/test-data-transfer-browser.cjs"
   },
   "devDependencies": {
     "@babel/core": "^7.25.2",
