@@ -1,0 +1,91 @@
+import { Feather } from '@expo/vector-icons';
+import React from 'react';
+import { View } from 'react-native';
+import { AppPressable as Pressable, AppText as Text } from '@/components/AppControls';
+import { formatIsoDate } from '@/data/dateFormat';
+import type { PracticeSession } from '@/data/practices';
+import { useColors } from '@/hooks/useColors';
+import type { useCompactCardStyle } from '@/hooks/useCompactCardStyle';
+import type { useSquad } from '@/store/SquadContext';
+import { attendanceSummary, formatPracticeTime } from './practicesModel';
+import { styles } from './practicesStyles';
+
+type Colors = ReturnType<typeof useColors>;
+type DateFormat = ReturnType<typeof useSquad>['dateFormat'];
+type CompactCardStyle = ReturnType<typeof useCompactCardStyle>;
+
+export function PracticeSessionCard({
+  session,
+  colors,
+  dateFormat,
+  compactCardStyle,
+  onEdit,
+  onQuickLog,
+}: {
+  session: PracticeSession;
+  colors: Colors;
+  dateFormat: DateFormat;
+  compactCardStyle: CompactCardStyle;
+  onEdit: (sessionId: string) => void;
+  onQuickLog: (sessionId: string) => void;
+}) {
+  return (
+    <View
+      style={[
+        compactCardStyle(styles.sessionCard),
+        { backgroundColor: colors.card, borderColor: colors.border, width: '100%' },
+        styles.sessionCardListItem,
+      ]}
+      testID={`practice-session-card-${session.id}`}
+    >
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`Edit practice ${formatIsoDate(session.date, dateFormat)}`}
+        onPress={() => onEdit(session.id)}
+        style={styles.sessionCardMain}
+        testID={`practice-session-${session.id}`}
+      >
+        <View style={styles.sessionTopLine}>
+          <View style={styles.sessionTitleGroup}>
+            <Text style={[styles.sessionDate, { color: colors.primary }]}>
+              {formatIsoDate(session.date, dateFormat)}
+              {session.time ? ` · ${formatPracticeTime(session.time)}` : ''}
+            </Text>
+            <Text numberOfLines={1} style={[styles.sessionTitle, { color: colors.foreground }]}>
+              {session.title.trim() || 'Practice'}
+            </Text>
+          </View>
+          <Feather name="chevron-right" size={19} color={colors.mutedForeground} />
+        </View>
+        <Text style={[styles.sessionSummary, { color: colors.mutedForeground }]}>
+          {attendanceSummary(session)}
+        </Text>
+        <View style={styles.sessionMetadata}>
+          {session.drills.length ? (
+            <Text style={[styles.metadataChip, { backgroundColor: colors.secondary, color: colors.foreground }]}>
+              {session.drills.length} {session.drills.length === 1 ? 'drill' : 'drills'}
+            </Text>
+          ) : null}
+          {session.observations.length ? (
+            <Text style={[styles.metadataChip, { backgroundColor: colors.secondary, color: colors.foreground }]}>
+              {session.observations.length} log {session.observations.length === 1 ? 'entry' : 'entries'}
+            </Text>
+          ) : null}
+          {!session.drills.length && !session.observations.length ? (
+            <Text style={[styles.attendanceOnly, { color: colors.mutedForeground }]}>Attendance only</Text>
+          ) : null}
+        </View>
+      </Pressable>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`Quick log for ${session.title.trim() || 'Practice'}`}
+        onPress={() => onQuickLog(session.id)}
+        style={[styles.sessionQuickLogButton, { backgroundColor: colors.secondary, borderColor: colors.border }]}
+        testID={`practice-session-quick-log-${session.id}`}
+      >
+        <Feather name="plus" size={15} color={colors.primary} />
+        <Text style={[styles.sessionQuickLogText, { color: colors.foreground }]}>Quick log</Text>
+      </Pressable>
+    </View>
+  );
+}
