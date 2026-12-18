@@ -18,6 +18,7 @@
     "test:local-data-migration": "node scripts/test-local-data-migration.cjs",
     "test:local-data-encryption": "node scripts/test-local-data-encryption.cjs",
     "test:team-snapshot": "node scripts/test-team-snapshot.cjs",
+    "test:backup-reminder": "node scripts/test-backup-reminder.cjs",
     "test:list-virtualization": "node scripts/test-list-virtualization.cjs",
     "test:match-captains": "node scripts/test-match-captains.cjs",
     "test:gameday-browser": "node scripts/test-gameday-browser.cjs",

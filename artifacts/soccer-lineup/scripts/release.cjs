@@ -146,6 +146,7 @@ function main() {
     'test:local-data-migration',
     'test:local-data-encryption',
     'test:team-snapshot',
+    'test:backup-reminder',
     'test:list-virtualization',
     'test:match-captains',
     'test:bundle-serving',
