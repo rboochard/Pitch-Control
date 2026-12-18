@@ -1,5 +1,9 @@
 import type { FoulInfractionType } from './gameday';
 
+export const WEARABLE_SYNC_REVIEW_KEY = '@pitch-control/wearable-sync-review-state-v3';
+export const WEARABLE_PROCESSED_EVENTS_KEY = '@pitch-control/wearable-processed-events-v1';
+export const WEARABLE_AUTO_IMPORT_PAUSED_KEY = '@pitch-control/wearable-auto-import-paused-v1';
+
 export type WearableSide = 'us' | 'them';
 export type WearableEventKind =
   | 'goal'

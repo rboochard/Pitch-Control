@@ -3,9 +3,6 @@ package com.pitchcontrol.app
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import android.content.IntentFilter
-import android.os.Build
-import android.net.Uri
 import com.facebook.react.ReactPackage
 import com.facebook.react.bridge.NativeModule
 import com.facebook.react.bridge.Promise
@@ -14,21 +11,12 @@ import com.facebook.react.bridge.ReactContextBaseJavaModule
 import com.facebook.react.bridge.ReactMethod
 import com.facebook.react.uimanager.ViewManager
 import com.facebook.react.modules.core.DeviceEventManagerModule
-import com.google.android.gms.wearable.DataClient
 import com.google.android.gms.wearable.PutDataMapRequest
 import com.google.android.gms.wearable.Wearable
-import org.json.JSONArray
 
-private const val WATCH_PREFS = "pitch_control_wear_sync"
-private const val WATCH_EVENTS_KEY = "pending_events"
 private const val WATCH_CONTEXT_PATH = "/pitch-control/context"
-private const val WATCH_EVENTS_PREFIX = "/pitch-control/events/"
 private const val WATCH_PAYLOAD_KEY = "payload"
 private const val MAX_CONTEXT_BYTES = 256 * 1024
-private const val MAX_PENDING_EVENTS = 1000
-private const val MAX_PENDING_BYTES = 4 * 1024 * 1024
-private const val MAX_EVENT_BYTES = 16 * 1024
-private val EVENT_ID_PATTERN = Regex("[A-Za-z0-9_-]{1,100}")
 
 class PitchControlWearBridge(context: ReactApplicationContext) :
   ReactContextBaseJavaModule(context) {
@@ -48,17 +36,7 @@ class PitchControlWearBridge(context: ReactApplicationContext) :
 
   override fun initialize() {
     super.initialize()
-    val filter = IntentFilter(ACTION_INBOX_CHANGED)
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-      reactApplicationContext.registerReceiver(
-        inboxReceiver,
-        filter,
-        Context.RECEIVER_NOT_EXPORTED,
-      )
-    } else {
-      @Suppress("DEPRECATION")
-      reactApplicationContext.registerReceiver(inboxReceiver, filter)
-    }
+    registerInboxReceiver(reactApplicationContext, inboxReceiver, ACTION_INBOX_CHANGED)
     inboxReceiverRegistered = true
   }
 
@@ -103,39 +81,9 @@ class PitchControlWearBridge(context: ReactApplicationContext) :
   @ReactMethod
   fun getPendingEvents(promise: Promise) {
     try {
-      val preferences = reactApplicationContext.getSharedPreferences(WATCH_PREFS, 0)
-      val events = JSONArray()
-      val ids = preferences.getStringSet(WATCH_EVENTS_KEY, emptySet()).orEmpty()
-      if (ids.size > MAX_PENDING_EVENTS || ids.any { !EVENT_ID_PATTERN.matches(it) }) {
-        promise.reject(
-          "WEAR_INBOX_TOO_LARGE",
-          "The watch event queue exceeds the safe item limit; events remain saved.",
-        )
-        return
-      }
-      var totalBytes = 0
-      val payloads = mutableListOf<String>()
-      for (eventId in ids) {
-        val payload = preferences.getString(eventId, null) ?: continue
-        val size = payload.toByteArray(Charsets.UTF_8).size
-        if (size > MAX_EVENT_BYTES || totalBytes + size > MAX_PENDING_BYTES) {
-          promise.reject(
-            "WEAR_INBOX_TOO_LARGE",
-            "The watch event queue exceeds the safe data limit; events remain saved.",
-          )
-          return
-        }
-        totalBytes += size
-        payloads.add(payload)
-      }
-      payloads.sortedWith(
-        compareBy<String> { payload ->
-          runCatching { org.json.JSONObject(payload).optString("recordedAt") }.getOrDefault("")
-        }.thenBy { payload ->
-          runCatching { org.json.JSONObject(payload).optString("id") }.getOrDefault("")
-        },
-      ).forEach { payload -> events.put(payload) }
-      promise.resolve(events.toString())
+      promise.resolve(WearBridgeInbox.open(reactApplicationContext).pendingEventsJson())
+    } catch (error: WearBridgeRejection) {
+      promise.reject(error.code, error.text)
     } catch (error: Exception) {
       promise.reject("WEAR_PENDING_EVENTS", error)
     }
@@ -143,35 +91,26 @@ class PitchControlWearBridge(context: ReactApplicationContext) :
 
   @ReactMethod
   fun acknowledgeEvent(eventId: String, promise: Promise) {
-    if (!EVENT_ID_PATTERN.matches(eventId)) {
-      promise.reject("WEAR_ACK_INVALID", "Event ID is required.")
+    val inbox = WearBridgeInbox.open(reactApplicationContext)
+    val validationError = inbox.validationError(eventId)
+    if (validationError != null) {
+      promise.reject("WEAR_ACK_INVALID", validationError)
       return
     }
-    val preferences = reactApplicationContext.getSharedPreferences(WATCH_PREFS, 0)
-    val eventIds = preferences.getStringSet(WATCH_EVENTS_KEY, emptySet())?.toMutableSet()
-      ?: mutableSetOf()
-    val wasTrackedLocally = eventIds.contains(eventId)
+    val wasTrackedLocally = inbox.isTracked(eventId)
 
-    val eventPath = "$WATCH_EVENTS_PREFIX$eventId"
     Wearable.getDataClient(reactApplicationContext)
-      .deleteDataItems(Uri.parse("wear://*$eventPath"), DataClient.FILTER_LITERAL)
-      .addOnSuccessListener { result ->
-        val deletedCount = result
-        if (deletedCount == 0 && wasTrackedLocally) {
-          promise.reject(
-            "WEAR_ACK_NOT_FOUND",
-            "Android found no matching watch event to remove.",
+      .deleteDataItems(inbox.deletionUri(eventId), inbox.deletionFilter())
+      .addOnSuccessListener { deletedCount ->
+        try {
+          promise.resolve(
+            inbox.completeAcknowledgement(eventId, deletedCount, wasTrackedLocally),
           )
-          return@addOnSuccessListener
+        } catch (error: WearBridgeRejection) {
+          promise.reject(error.code, error.text)
+        } catch (error: Exception) {
+          promise.reject("WEAR_ACK_FAILED", error)
         }
-        val latestEventIds = preferences.getStringSet(WATCH_EVENTS_KEY, emptySet())
-          ?.toMutableSet() ?: mutableSetOf()
-        latestEventIds.remove(eventId)
-        preferences.edit()
-          .remove(eventId)
-          .putStringSet(WATCH_EVENTS_KEY, latestEventIds)
-          .apply()
-        promise.resolve(deletedCount)
       }
       .addOnFailureListener { error -> promise.reject("WEAR_ACK_FAILED", error) }
   }

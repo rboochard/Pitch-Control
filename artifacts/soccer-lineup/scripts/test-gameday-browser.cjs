@@ -2572,6 +2572,8 @@ async function runBrowserTest(origin) {
     console.log('PASS: Matches menu rail expansion, collapse, and pane reflow.');
     return;
   }
+  assert.equal(await evaluate(`!!document.querySelector('[data-testid="gameday-add-card"]')`), false,
+    'Phone event tracking has no direct card action');
   const matchWideLayout = await evaluate(`(() => {
     const workspace = document.querySelector('[data-testid="gameday-adaptive-workspace"]');
     const columns = [...document.querySelector('[data-testid="gameday-landscape-columns"]').children]
@@ -4406,6 +4408,26 @@ async function runBrowserTest(origin) {
   await clickTestId('wear-layout-settings-toggle');
   await waitFor('the round watch-face preview', `!!document.querySelector('[data-testid="wear-layout-round-preview"]') &&
     !!document.querySelector('[data-testid="wear-layout-round-scoreboard"]')`);
+  const roundTeamSelectors = await evaluate(`(() => {
+    const row = document.querySelector('[data-testid="wear-layout-round-match"]');
+    if (!row) return null;
+    const style = getComputedStyle(row);
+    return {
+      position: style.position,
+      flexDirection: style.flexDirection,
+      childCount: row.children.length,
+      labels: [...row.children].map((element) => element.textContent.trim()),
+    };
+  })()`);
+  assert.ok(roundTeamSelectors, 'Round preview shows the team selector row');
+  assert.equal(roundTeamSelectors.position, 'absolute',
+    'Round team selectors sit over the watch face');
+  assert.equal(roundTeamSelectors.flexDirection, 'row',
+    'Round team selectors share one horizontal row');
+  assert.equal(roundTeamSelectors.childCount, 2,
+    'Round preview keeps a match selector on each side of the face');
+  assert.ok(roundTeamSelectors.labels.every((label) => label.endsWith('▾')),
+    `Round team selectors show the choose-match marker (${roundTeamSelectors.labels.join(', ')})`);
   assert.equal(await evaluate(`(() => {
     const clock = document.querySelector('[data-testid="wear-layout-round-clock-control"]');
     const time = [...(clock?.querySelectorAll('*') ?? [])].find((element) => element.textContent?.trim() === '18:42');
@@ -4443,6 +4465,19 @@ async function runBrowserTest(origin) {
   })()`);
   assert.ok(roundActionInsetRatio > 0.5 && roundActionInsetRatio < 0.65,
     'Round preview centers side labels in the visible area outside the clock circle');
+  await clickTestId('wear-layout-button-size-compact');
+  await waitFor('Compact round event size is saved', `JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1'))
+    .wearableLayout.buttonStyles?.us_goal?.size === 'compact'`);
+  const compactRoundButtonHeight = Number.parseFloat(await evaluate(
+    `getComputedStyle(document.querySelector('[data-testid="wear-layout-round-action-us_goal"]')).height`,
+  ));
+  const compactRoundButtonTextSize = Number.parseFloat(await evaluate(
+    `getComputedStyle(document.querySelector('[data-testid="wear-layout-round-action-us_goal"]')?.firstElementChild).fontSize`,
+  ));
+  assert.ok(compactRoundButtonHeight < standardRoundButtonHeight,
+    'Round preview makes the compact event button visibly shorter');
+  assert.ok(compactRoundButtonTextSize < standardRoundButtonTextSize,
+    'Round preview makes the compact event-button label visibly smaller');
   await clickTestId('wear-layout-button-size-large');
   await waitFor('Round event size is saved', `JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1'))
     .wearableLayout.buttonStyles?.us_goal?.size === 'large'`);

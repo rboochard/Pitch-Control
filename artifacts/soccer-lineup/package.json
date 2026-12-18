@@ -25,7 +25,7 @@
     "test:gameday-browser": "node scripts/test-gameday-browser.cjs",
     "test:live-clock-browser": "node scripts/test-gameday-browser.cjs --live-clock",
     "test:bundle-serving": "node scripts/test-bundle-serving.cjs",
-    "test:wear-sync": "node scripts/test-wearable-sync.cjs",
+    "test:wear-sync": "node scripts/test-wearable-sync.cjs && node scripts/test-wear-kotlin.cjs",
     "test:performance-diagnostics": "node scripts/test-performance-diagnostics.cjs",
     "benchmark:local-data": "node scripts/benchmark-local-data.cjs",
     "test:theme-contrast": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types scripts/test-theme-contrast.mjs",

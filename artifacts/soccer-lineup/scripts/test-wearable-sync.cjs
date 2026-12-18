@@ -240,140 +240,6 @@ assert.deepEqual(getWatchButtonStyle(layout, "us_goal"), { shape: "pill", size: 
 assert.deepEqual(getWatchButtonStyle(layout, "them_shot"), { shape: "rounded", size: "compact" });
 assert.deepEqual(getWatchButtonStyle(layout, "match_picker"), { shape: "square", size: "compact" });
 assert.equal(normalizeWearableLayout({ screenMode: "scroll" }).screenMode, "scroll");
-assert.match(
-  fs.readFileSync(path.join(__dirname, "..", "store", "SquadContext.tsx"), "utf8"),
-  /wearableLayout:\s*data\.wearableLayout/,
-);
-assert.match(
-  fs.readFileSync(path.join(__dirname, "..", "android", "wear", "src", "main", "java", "com", "pitchcontrol", "app", "WatchEventQueue.kt"), "utf8"),
-  /parseLayout\(root\.optJSONObject\("wearableLayout"\)\)/,
-);
-const watchQueue = fs.readFileSync(
-  path.join(__dirname, "..", "android", "wear", "src", "main", "java", "com", "pitchcontrol", "app", "WatchEventQueue.kt"),
-  "utf8",
-);
-const watchActivity = fs.readFileSync(
-  path.join(__dirname, "..", "android", "wear", "src", "main", "java", "com", "pitchcontrol", "app", "WatchActivity.kt"),
-  "utf8",
-);
-assert.match(
-  watchActivity,
-  /child\.textSize = roundActionTextSize\(actionStyle\)/,
-  "round-face buttons must use the configured per-button size",
-);
-assert.match(
-  watchActivity,
-  /InsetDrawable\(buttonFill, 0, verticalInset, 0, verticalInset\)/,
-  "round-face button size must affect its visible background without shrinking the row hit target",
-);
-assert.doesNotMatch(
-  watchActivity,
-  /child\.textSize = 10f/,
-  "a fixed round-face text size must not override the selected layout size",
-);
-const wearEditorSource = fs.readFileSync(
-  path.join(__dirname, "..", "components", "WearLayoutEditor.tsx"),
-  "utf8",
-);
-assert.match(wearEditorSource, /styles\.roundTeamSelectors/);
-assert.match(wearEditorSource, /heightRatio = style\.size === 'compact'/);
-const phoneContextSource = fs.readFileSync(
-  path.join(__dirname, "..", "store", "SquadContext.tsx"),
-  "utf8",
-);
-assert.match(
-  watchQueue,
-  /matches\.firstOrNull \{ it\.id == phoneSelection \}\s*\?: matches\.firstOrNull \{ it\.id == savedSelection \}/,
-  "the watch must follow the phone's active match when fresh context arrives",
-);
-assert.match(phoneContextSource, /goalEventIds:\s*\[/);
-assert.match(watchQueue, /filterNot \{ it in publishedIds \}/);
-assert.match(watchQueue, /addOnSuccessListener/);
-assert.match(watchQueue, /applyPendingGoalOverlays\(syncedMatches\.ifEmpty/);
-assert.match(watchQueue, /OPTIMISTIC_GOAL_IDS_KEY/);
-const watchListener = fs.readFileSync(
-  path.join(__dirname, "..", "android", "wear", "src", "main", "java", "com", "pitchcontrol", "app", "WatchDataLayerService.kt"),
-  "utf8",
-);
-assert.match(watchListener, /eventId !in optimisticGoalIds/);
-assert.match(watchListener, /publishedIds\.remove\(eventId\)/);
-assert.match(
-  fs.readFileSync(path.join(__dirname, "..", "android", "wear", "src", "main", "java", "com", "pitchcontrol", "app", "WatchActivity.kt"), "utf8"),
-  /renderRoundFace\(layout\)/,
-);
-assert.match(
-  watchActivity,
-  /System\.currentTimeMillis\(\)\s*-\s*Instant\.parse\(it\)\.toEpochMilli\(\)/,
-  "watch clock uses the same millisecond-precision start-time calculation as the phone",
-);
-assert.match(
-  watchActivity,
-  /handler\.postDelayed\(this,\s*nextClockRefreshDelayMillis\(\)\)/,
-  "watch display refreshes on the next elapsed-second boundary",
-);
-const phoneMatchScreen = fs.readFileSync(
-  path.join(__dirname, "..", "app", "(tabs)", "gameday.tsx"),
-  "utf8",
-) + fs.readFileSync(
-  path.join(__dirname, "..", "components", "gameday", "WatchSyncPanels.tsx"),
-  "utf8",
-);
-const watchScreen = fs.readFileSync(
-  path.join(__dirname, "..", "android", "wear", "src", "main", "java", "com", "pitchcontrol", "app", "WatchActivity.kt"),
-  "utf8",
-);
-const squadContext = fs.readFileSync(
-  path.join(__dirname, "..", "store", "SquadContext.tsx"),
-  "utf8",
-);
-const phoneBridge = fs.readFileSync(
-  path.join(__dirname, "..", "android", "app", "src", "main", "java", "com", "pitchcontrol", "app", "PitchControlWearBridge.kt"),
-  "utf8",
-);
-const phoneBridgeClass = phoneBridge.match(
-  /class PitchControlWearBridge[\s\S]*?(?=\nclass PitchControlWearPackage)/,
-)?.[0];
-assert.ok(phoneBridgeClass, "wear bridge class must remain present");
-assert.match(phoneBridgeClass, /companion object[\s\S]*const val ACTION_INBOX_CHANGED/);
-assert.match(phoneBridgeClass, /companion object[\s\S]*const val EVENT_INBOX_CHANGED/);
-assert.doesNotMatch(phoneMatchScreen, /\['card',\s*'Card'/);
-assert.doesNotMatch(watchScreen, /"event:card"\s+to/);
-assert.match(watchScreen, /"↔ Sub"/);
-assert.match(watchScreen, /"KEY PASS" to "good-pass"/);
-assert.doesNotMatch(watchScreen, /ArcMatchNameView|roundOpponentArc/);
-assert.match(watchScreen, /match\.time\.takeIf\(String::isNotBlank\)/);
-assert.match(watchScreen, /"\$number\$\{match\.opponentName\}\\n\$details"/);
-assert.match(squadContext, /parseWearableInboxPayload\(raw\)/);
-assert.match(squadContext, /applyWearableEventOnce\(/);
-assert.match(squadContext, /WEARABLE_AUTO_IMPORT_PAUSED_KEY/);
-assert.match(squadContext, /wearableSyncPaused\s*\|\|/);
-assert.doesNotMatch(squadContext, /setInterval\(/, "watch polling must not run on a fixed interval");
-assert.match(squadContext, /wearablePendingPollRef/, "watch polling must track pending watch work");
-assert.match(squadContext, /wearablePollRef\.current\(\)/, "watch review actions must request a poll");
-assert.match(squadContext, /addListener\('wearableInboxChanged'/, "watch inbox changes must trigger a poll");
-assert.match(squadContext, /new NativeEventEmitter\(NativeModules\.PitchControlWearBridge\)/);
-assert.match(squadContext, /AppState\.currentState !== 'active'/);
-assert.match(squadContext, /dataRef\.current\.matches\.find/);
-assert.match(squadContext, /if \(cancelled \|\| wearableSyncPaused\) break/);
-assert.match(phoneMatchScreen, /gameday-watch-sync-issues/);
-assert.match(phoneBridge, /DataClient\.FILTER_LITERAL/);
-assert.match(phoneBridge, /deletedCount == 0 && wasTrackedLocally/);
-assert.match(phoneBridge, /RECEIVER_NOT_EXPORTED/);
-assert.match(phoneBridge, /MAX_PENDING_BYTES/);
-assert.match(watchScreen, /registerOnSharedPreferenceChangeListener\(contextPreferenceListener\)/);
-assert.match(watchScreen, /refreshCachedClock\(\)\s*$/m);
-assert.match(watchScreen, /roundUsActionLabelView = label\("US ▾"/);
-assert.match(watchScreen, /setOnClickListener \{ showMatchPicker\(\) \}/);
-assert.match(watchScreen, /contentWidth \* 0\.55f/);
-assert.match(watchScreen, /contentWidth \* -7 \/ 100/);
-assert.match(watchScreen, /roundFaceDiameterDp\(\) \* 14 \/ 100/);
-assert.match(watchScreen, /roundFaceDiameterDp\(\) \* 8 \/ 100/);
-assert.match(watchScreen, /roundFrameParams\(\s*38,\s*31,\s*roundFaceDiameterDp\(\) \* -2 \/ 100,\s*dp\(roundFaceDiameterDp\(\) \* 15 \/ 100\)/);
-assert.match(watchScreen, /private fun chooseSide\(/);
-assert.match(watchScreen, /choices\.addView\([\s\S]*LinearLayout\.LayoutParams\(0, LinearLayout\.LayoutParams\.MATCH_PARENT, 1f\)/);
-assert.match(watchScreen, /val columns = if \(compactChoices && items\.size > 1\) 2 else 1/);
-console.log("PASS: round and scroll watch layouts normalize, persist, and reach the Wear OS screen.");
-
 for (const moduleName of ["app", "wear"]) {
   const manifest = fs.readFileSync(
     path.join(__dirname, "..", "android", moduleName, "src", "main", "AndroidManifest.xml"),
@@ -433,7 +299,11 @@ async function verifyPersistBeforeAcknowledgement() {
   console.log("PASS: unacknowledged events are not re-applied while acknowledgement retries.");
 }
 
-verifyPersistBeforeAcknowledgement().catch((error) => {
-  console.error(error);
-  process.exitCode = 1;
-});
+const { runWatchSyncBehaviorChecks } = require("./wearable-sync-behavior.cjs");
+
+runWatchSyncBehaviorChecks()
+  .then(() => verifyPersistBeforeAcknowledgement())
+  .catch((error) => {
+    console.error(error);
+    process.exitCode = 1;
+  });

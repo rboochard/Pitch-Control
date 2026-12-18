@@ -364,9 +364,7 @@ export const INITIAL_DATA: SquadData = {
   clubRestartRules: {},
 };
 
-export const WEARABLE_SYNC_REVIEW_KEY = '@pitch-control/wearable-sync-review-state-v3';
-export const WEARABLE_PROCESSED_EVENTS_KEY = '@pitch-control/wearable-processed-events-v1';
-export const WEARABLE_AUTO_IMPORT_PAUSED_KEY = '@pitch-control/wearable-auto-import-paused-v1';
+export { WEARABLE_SYNC_REVIEW_KEY, WEARABLE_PROCESSED_EVENTS_KEY, WEARABLE_AUTO_IMPORT_PAUSED_KEY } from '@/data/wearableSync';
 export const SquadContext = createContext<SquadContextValue | null>(null);
 export interface SquadSelectorStore {
   snapshot: SquadContextValue | null;

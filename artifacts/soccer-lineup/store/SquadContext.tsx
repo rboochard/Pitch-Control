@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { loadLocalDataSnapshot, persistLocalDataSnapshot } from '@/data/localDataPersistence';
 import { performanceNow, recordCoalescedPersistenceUpdate, recordStartupReady, recordWearablePoll } from '@/data/performanceDiagnostics';
-import { AppState, Appearance, NativeEventEmitter, NativeModules, Platform } from 'react-native';
+import { AppState, Appearance, Platform } from 'react-native';
 import { useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { FORMATIONS, getCustomFormations, normalizeCustomFormations, registerCustomFormations, type Formation, type Player } from '@/data/squad';
 import { normalizeLineup, normalizeSavedLineups, pruneSavedLineups, type SavedLineup } from '@/data/lineups';
@@ -10,9 +10,12 @@ import { getMatchElapsedSeconds, getMatchOnField, isMatchInProgress, type GameDa
 import { createPracticeSession as makePracticeSession, mergePracticeSessions as mergePracticeSessionRecords, normalizePracticeSessions, type PracticeSession } from '@/data/practices';
 import { activeTeamSnapshot, copyMatchForSnapshot } from '@/data/teamSnapshot';
 import { DEFAULT_APP_BUTTON_SPACING, DEFAULT_APP_BUTTON_OUTLINE, DEFAULT_APP_BUTTON_SHAPE, DEFAULT_APP_BUTTON_TEXTURE, DEFAULT_APP_TEXT_SIZE, DEFAULT_INTERFACE_SCALE, DEFAULT_TAB_BAR_SPACING } from '@/constants/uiPreferences';
-import { applyWearableEventOnce, parseWearableInboxPayload, summarizeWearableEvent, type WearableEvent, type WearableSyncIssue } from '@/data/wearableSync';
+import { type WearableSyncIssue } from '@/data/wearableSync';
+import { buildWearableContextJson } from '@/data/wearableContext';
+import { loadWearableSyncSettings, saveWearableSyncPaused, startWearableWatchSync } from '@/data/wearableWatchSync';
+import { approveWearableSyncReview as approveWearableReview, discardWearableSyncReview as discardWearableReview } from '@/data/wearableSyncReview';
 
-import { INITIAL_DATA, SquadContext, SquadSelectorStoreContext, WEARABLE_AUTO_IMPORT_PAUSED_KEY, WEARABLE_PROCESSED_EVENTS_KEY, WEARABLE_SYNC_REVIEW_KEY, mergeCustomFormationRecords, sameSnapshotFields, squadSelectionsEqual, type SquadContextValue, type SquadData, type SquadSelectorStore, type SquadSnapshot } from '@/store/squadContextModel';
+import { INITIAL_DATA, SquadContext, SquadSelectorStoreContext, mergeCustomFormationRecords, sameSnapshotFields, squadSelectionsEqual, type SquadContextValue, type SquadData, type SquadSelectorStore, type SquadSnapshot } from '@/store/squadContextModel';
 import { buildLoadedSquadData } from '@/store/squadLoadData';
 import { createMatchActions } from '@/store/squadMatchActions';
 import { createPreferenceActions } from '@/store/squadPreferenceActions';
@@ -69,43 +72,14 @@ export function SquadProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     let active = true;
-    void Promise.all([
-      AsyncStorage.getItem(WEARABLE_SYNC_REVIEW_KEY),
-      AsyncStorage.getItem(WEARABLE_PROCESSED_EVENTS_KEY),
-      AsyncStorage.getItem(WEARABLE_AUTO_IMPORT_PAUSED_KEY),
-    ])
-      .then(([reviewValue, processedValue, pausedValue]) => {
+    loadWearableSyncSettings()
+      .then((settings) => {
         if (!active) return;
-        if (reviewValue) {
-          const savedReview: unknown = JSON.parse(reviewValue);
-          if (savedReview && typeof savedReview === 'object') {
-            const review = savedReview as {
-              accepted?: unknown;
-              backlogIds?: unknown;
-              approvedIds?: unknown;
-            };
-            wearableReviewBacklogIdsRef.current = new Set(
-              Array.isArray(review.backlogIds)
-                ? review.backlogIds.filter((id): id is string => typeof id === 'string' && id.length > 0)
-                : [],
-            );
-            wearableReviewApprovedIdsRef.current = new Set(
-              Array.isArray(review.approvedIds)
-                ? review.approvedIds.filter((id): id is string => typeof id === 'string' && id.length > 0)
-                : [],
-            );
-            setWearableSyncReviewAccepted(review.accepted === true);
-          }
-        }
-        if (processedValue) {
-          const ids: unknown = JSON.parse(processedValue);
-          if (Array.isArray(ids)) {
-            wearableProcessedEventIdsRef.current = new Set(
-              ids.filter((id): id is string => typeof id === 'string' && id.length > 0).slice(-5000),
-            );
-          }
-        }
-        setWearableSyncPausedState(pausedValue === 'true');
+        wearableReviewBacklogIdsRef.current = settings.backlogIds;
+        wearableReviewApprovedIdsRef.current = settings.approvedIds;
+        wearableProcessedEventIdsRef.current = settings.processedIds;
+        setWearableSyncReviewAccepted(settings.accepted);
+        setWearableSyncPausedState(settings.paused);
         setWearableSyncSettingsReady(true);
         setWearableSyncReviewReady(true);
       })
@@ -121,111 +95,31 @@ export function SquadProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-
   const setWearableSyncPaused = (paused: boolean) => {
     setWearableSyncPausedState(paused);
-    void AsyncStorage.setItem(WEARABLE_AUTO_IMPORT_PAUSED_KEY, String(paused)).catch(() => {
-      // Keep the setting for this session; it will default to active after a storage failure.
-    });
+    saveWearableSyncPaused(paused);
   };
 
-  const approveWearableSyncReview = (eventIds: string[]) => {
-    const currentImportableIds = new Set(
-      wearableSyncReviewItems
-        .filter((item) => item.canImport && item.eventId)
-        .map((item) => item.eventId as string),
-    );
-    const backlogIds = new Set(wearableReviewBacklogIdsRef.current);
-    wearableSyncReviewItems.forEach((item) => {
-      if (item.canImport && item.eventId) backlogIds.add(item.eventId);
-    });
-    const approvedIds = new Set(wearableReviewApprovedIdsRef.current);
-    eventIds.forEach((eventId) => {
-      if (currentImportableIds.has(eventId)) approvedIds.add(eventId);
-    });
-    wearableReviewBacklogIdsRef.current = backlogIds;
-    wearableReviewApprovedIdsRef.current = approvedIds;
-    const skippedItems = wearableSyncReviewItems.filter((item) =>
-      item.canImport && item.eventId && !approvedIds.has(item.eventId),
-    );
-    setWearableSyncReviewAccepted(true);
-    setWearableSyncReviewRequired(skippedItems.length > 0);
-    setWearableSyncReviewItems(skippedItems);
-    wearablePollRef.current();
-    void AsyncStorage.setItem(WEARABLE_SYNC_REVIEW_KEY, JSON.stringify({
-      accepted: true,
-      backlogIds: [...backlogIds],
-      approvedIds: [...approvedIds],
-    })).catch(() => {
-      // Keep the explicit approval for this session; review will be requested again after a restart.
-    });
-  };
-  const discardWearableSyncReview = async (eventIds: string[]) => {
-    const bridge = Platform.OS === 'android'
-      ? NativeModules.PitchControlWearBridge as {
-          acknowledgeEvent?: (eventId: string) => Promise<number>;
-        } | undefined
-      : undefined;
-    if (!bridge?.acknowledgeEvent) {
-      throw new Error('Watch queue controls are unavailable on this device.');
-    }
-
-    const reviewableIds = new Set(
-      wearableSyncReviewItems
-        .filter((item) => item.eventId)
-        .map((item) => item.eventId as string),
-    );
-    const uniqueIds = [...new Set(eventIds)].filter((eventId) => reviewableIds.has(eventId));
-    if (uniqueIds.length === 0) return 0;
-
-    const discardedIds: string[] = [];
-    const failures: string[] = [];
-    for (const eventId of uniqueIds) {
-      try {
-        const deletedCount = await bridge.acknowledgeEvent(eventId);
-        if (deletedCount === 0) {
-          throw new Error('No matching queued event was found on the watch.');
-        }
-        discardedIds.push(eventId);
-      } catch (error) {
-        failures.push(error instanceof Error && error.message.trim()
-          ? error.message
-          : 'The watch event could not be removed.');
-      }
-    }
-
-    if (discardedIds.length > 0) {
-      const discarded = new Set(discardedIds);
-      const backlogIds = new Set(wearableReviewBacklogIdsRef.current);
-      const approvedIds = new Set(wearableReviewApprovedIdsRef.current);
-      discardedIds.forEach((eventId) => {
-        backlogIds.delete(eventId);
-        approvedIds.delete(eventId);
-      });
-      wearableReviewBacklogIdsRef.current = backlogIds;
-      wearableReviewApprovedIdsRef.current = approvedIds;
-      const remaining = wearableSyncReviewItems.filter((item) =>
-        !item.eventId || !discarded.has(item.eventId),
-      );
-      setWearableSyncReviewItems(remaining);
-      setWearableSyncReviewRequired(remaining.length > 0);
-      void AsyncStorage.setItem(WEARABLE_SYNC_REVIEW_KEY, JSON.stringify({
-        accepted: wearableSyncReviewAccepted,
-        backlogIds: [...backlogIds],
-        approvedIds: [...approvedIds],
-      })).catch(() => {
-        // Watch-side deletion is complete; a stale review state is harmless and will be reconciled on the next poll.
-      });
-    }
-
-    wearablePollRef.current();
-    if (failures.length > 0) {
-      throw new Error(
-        `${discardedIds.length} removed; ${failures.length} could not be removed. ${failures[0]}`,
-      );
-    }
-    return discardedIds.length;
-  };
+  const approveWearableSyncReview = (eventIds: string[]) => approveWearableReview({
+    eventIds,
+    items: wearableSyncReviewItems,
+    backlogIdsRef: wearableReviewBacklogIdsRef,
+    approvedIdsRef: wearableReviewApprovedIdsRef,
+    setReviewAccepted: setWearableSyncReviewAccepted,
+    setReviewRequired: setWearableSyncReviewRequired,
+    setReviewItems: setWearableSyncReviewItems,
+    pollRef: wearablePollRef,
+  });
+  const discardWearableSyncReview = (eventIds: string[]) => discardWearableReview({
+    eventIds,
+    items: wearableSyncReviewItems,
+    reviewAccepted: wearableSyncReviewAccepted,
+    backlogIdsRef: wearableReviewBacklogIdsRef,
+    approvedIdsRef: wearableReviewApprovedIdsRef,
+    setReviewRequired: setWearableSyncReviewRequired,
+    setReviewItems: setWearableSyncReviewItems,
+    pollRef: wearablePollRef,
+  });
   const setData = (update: SquadData | ((previous: SquadData) => SquadData)) => {
     const nextData = typeof update === 'function'
       ? update(dataRef.current)
@@ -701,66 +595,16 @@ export function SquadProvider({ children }: { children: ReactNode }) {
   const watchTeamName = watchTeam?.name ?? watchSavedTeamName ?? 'Our Team';
   const watchTeamAbbreviation = watchTeam?.abbreviation ?? '';
 
-  const wearableContextJson = useMemo(() => {
-    const toWatchMatch = (item: GameDayMatch) => {
-      const onField = getMatchOnField(item);
-      const currentKeeperId = onField.find((entry) => entry.positionCode === 'GK')?.playerId ?? null;
-      const availablePlayers = data.players.filter((player) =>
-        !item.absentPlayerIds.includes(player.id),
-      );
-      return {
-        id: item.id,
-        gameNumber: item.gameNumber,
-        opponentName: item.opponentName || 'Opponent',
-        opponentAbbreviation: item.opponentAbbreviation,
-        teamSide: item.teamSide,
-        date: item.date,
-        time: item.time,
-        status: item.status,
-        ourScore: item.goals.length,
-        theirScore: item.opponentEvents.filter((event) => event.type === 'goal').length,
-        elapsedSeconds: item.elapsedSeconds,
-        clockStartedAt: item.clockStartedAt,
-        clockPauseReason: item.clockPauseReason,
-        periodFormat: item.periodFormat,
-        isInProgress: isMatchInProgress(item.status),
-        currentKeeperId,
-        opponentRoster: (item.opponentRoster ?? []).slice(0, 100),
-        goalEventIds: [
-          ...item.goals.map((goal) => goal.id),
-          ...item.opponentEvents
-            .filter((event) => event.type === 'goal')
-            .map((event) => event.id),
-        ].slice(-500),
-        players: availablePlayers.slice(0, 100).map((player) => ({
-          id: player.id,
-          name: player.nickname.trim() || player.firstName.trim() || player.lastName.trim() || 'Player',
-          isOnField: onField.some((entry) => entry.playerId === player.id),
-          isGoalkeeper: currentKeeperId === player.id,
-        })),
-      };
-    };
-    const activeMatches = data.matches.filter((item) => item.id === data.activeMatchId);
-    const otherMatches = data.matches.filter((item) =>
-      item.id !== data.activeMatchId &&
-      (isMatchInProgress(item.status) || item.status === 'scheduled'),
-    );
-    const matchList = [...activeMatches, ...otherMatches.slice(-99)];
-    const watchMatches = matchList.map(toWatchMatch);
-    const selectedWatchMatch = watchMatches.find((item) => item.id === data.activeMatchId) ?? null;
-    return JSON.stringify({
-      version: 3,
-      teamName: watchTeamName,
-      teamAbbreviation: watchTeamAbbreviation,
-      scoreboardLabelMode: data.scoreboardLabelMode,
-      ourScoreSide: data.ourScoreSide,
-      wearableLayout: data.wearableLayout,
-      activeMatchId: data.activeMatchId,
-      match: selectedWatchMatch,
-      matches: watchMatches,
-      players: selectedWatchMatch?.players ?? [],
-    });
-  }, [
+  const wearableContextJson = useMemo(() => buildWearableContextJson({
+    teamName: watchTeamName,
+    teamAbbreviation: watchTeamAbbreviation,
+    scoreboardLabelMode: data.scoreboardLabelMode,
+    ourScoreSide: data.ourScoreSide,
+    wearableLayout: data.wearableLayout,
+    activeMatchId: data.activeMatchId,
+    players: data.players,
+    matches: data.matches,
+  }), [
     data.matches,
     data.activeMatchId,
     data.players,
@@ -771,563 +615,33 @@ export function SquadProvider({ children }: { children: ReactNode }) {
     watchTeamAbbreviation,
   ]);
 
-  useEffect(() => {
-    if (Platform.OS !== 'android' || !ready || storageBlocked.current) return;
-    const bridge = NativeModules.PitchControlWearBridge as {
-      syncContext?: (json: string) => Promise<void>;
-      getPendingEvents?: () => Promise<string>;
-      acknowledgeEvent?: (eventId: string) => Promise<number>;
-    } | undefined;
-    if (!bridge?.syncContext || !bridge.getPendingEvents || !bridge.acknowledgeEvent) return;
-
-    const eventEmitter = new NativeEventEmitter(NativeModules.PitchControlWearBridge);
-    let cancelled = false;
-    const publishContext = async () => {
-      if (wearableContextPublishInFlightRef.current) {
-        wearableContextPublishPendingRef.current = true;
-        return;
-      }
-      wearableContextPublishPendingRef.current = false;
-      const json = wearableContextJson;
-      if (json.length > 256_000) {
-        const issue: WearableSyncIssue = {
-          key: 'wearable-context-size-limit',
-          eventId: null,
-          kind: 'Watch context',
-          matchId: null,
-          recordedAt: null,
-          reason: 'This roster and match context is too large to send to the watch. Reduce the number of saved players or matches on this team.',
-          summary: null,
-        };
-        setWearableSyncIssues((previous) =>
-          previous.some((item) => item.key === issue.key)
-            ? previous
-            : [...previous.slice(-99), issue],
-        );
-        return;
-      }
-      setWearableSyncIssues((previous) =>
-        previous.filter((item) => item.key !== 'wearable-context-size-limit'),
-      );
-      if (json === wearablePublishedContextRef.current) return;
-      wearableContextPublishInFlightRef.current = true;
-      try {
-        await bridge.syncContext!(json);
-        if (!cancelled) wearablePublishedContextRef.current = json;
-      } catch {
-        // Keep the last successful payload so the next publish trigger can retry.
-      } finally {
-        wearableContextPublishInFlightRef.current = false;
-        if (wearableContextPublishPendingRef.current) {
-          wearableContextPublishPendingRef.current = false;
-          wearablePublishContextRef.current();
-        }
-      }
-    };
-    wearablePublishContextRef.current = () => {
-      void publishContext();
-    };
-
-    const importEvent = (event: WearableEvent): string | null => {
-      const actionHandlers = wearableActionHandlersRef.current;
-      const match = dataRef.current.matches.find((item) => item.id === event.matchId);
-      if (!match) return 'The watch event is waiting for its match to be available on this phone.';
-      const recordedAt = event.recordedAt;
-      const recordedMs = new Date(recordedAt).getTime();
-      const minute = event.minute ?? Math.floor(getMatchElapsedSeconds(match, recordedMs) / 60);
-      const baseId = `wear_${event.id}`;
-      const hasId = (id: string) =>
-        match.goals.some((entry) => entry.id === id) ||
-        match.actions.some((entry) => entry.id === id) ||
-        match.substitutions.some((entry) => entry.id === id) ||
-        match.opponentEvents.some((entry) => entry.id === id);
-      const ownPlayer = (id: string | null) => id
-        ? dataRef.current.players.find((player) => player.id === id &&
-          !match.absentPlayerIds.includes(player.id))
-        : undefined;
-      const opponentDetails = (playerName: string | null = event.opponentPlayerName) => ({
-        playerName,
-      });
-      const addAction = (
-        type: NewMatchAction['type'],
-        id: string,
-        playerId: string,
-        extra: Partial<NewMatchAction> = {},
-      ) => hasId(id) ? null : actionHandlers.addMatchAction(
-        match.id,
-        { type, playerId, ...extra } as NewMatchAction,
-        recordedAt,
-        id,
-      );
-      const addOpponent = (
-        type: OpponentMatchEvent['type'],
-        id: string,
-        details: Parameters<typeof recordOpponentEvent>[4] = {},
-      ) => hasId(id) ? null : actionHandlers.recordOpponentEvent(
-        match.id,
-        type,
-        recordedAt,
-        minute,
-        details,
-        id,
-        true,
-      ) ? null : 'The match could not accept this event yet.';
-      const recordGoal = (
-        scorerId: string,
-        assisterId: string | null = event.assisterPlayerId,
-      ) => hasId(baseId) ? null : actionHandlers.addGoal(
-        match.id,
-        scorerId,
-        assisterId,
-        event.goalType ?? 'open-play',
-        '',
-        recordedAt,
-        event.assistType,
-        baseId,
-      );
-      const keeperId = event.keeperPlayerId ?? getMatchOnField(match)
-        .find((entry) => entry.positionCode === 'GK')?.playerId ?? null;
-
-      if (event.kind === 'clock') {
-        if (event.clockAction === 'pause') {
-          actionHandlers.stopMatchClock(match.id, event.clockReason ?? 'other', recordedMs);
-        } else {
-          actionHandlers.resumeMatchClock(match.id, recordedMs);
-        }
-        return null;
-      }
-      if (event.kind === 'match-selection') {
-        actionHandlers.selectMatch(match.id);
-        return null;
-      }
-      if (!isMatchInProgress(match.status) && match.status !== 'ended') {
-        return 'Start the match on the phone before recording watch events.';
-      }
-
-      if (event.kind === 'substitution') {
-        if (!event.playerOffId || !ownPlayer(event.playerOffId)) {
-          return 'Choose an available player leaving the field in the watch app.';
-        }
-        if (!event.playerOnId || !ownPlayer(event.playerOnId)) {
-          return 'Choose an available player entering the match in the watch app.';
-        }
-        return actionHandlers.recordSubstitutions(
-          match.id,
-          [{ playerOffId: event.playerOffId, playerOnId: event.playerOnId }],
-          recordedMs,
-          baseId,
-        );
-      }
-
-      if (event.kind === 'good-pass') {
-        const passer = ownPlayer(event.fromPlayerId);
-        const receiver = ownPlayer(event.toPlayerId);
-        if (!passer || !receiver) return 'Choose the passer and receiver from this roster.';
-        if (passer.id === receiver.id) return 'The passer and receiver must be different players.';
-        return hasId(baseId) ? null : actionHandlers.addMatchAction(
-          match.id,
-          { type: 'good-pass', fromPlayerId: passer.id, toPlayerId: receiver.id },
-          recordedAt,
-          baseId,
-        );
-      }
-
-      if (event.kind === 'foul') {
-        if (!event.infractionType) return 'Choose the foul or infraction in the watch app.';
-        if (event.card && !event.cardRecipientType) return 'Choose who received the card in the watch app.';
-        if (event.side === 'them') {
-          return addOpponent('foul', baseId, {
-            playerName: event.opponentPlayerName,
-            infractionType: event.infractionType,
-            card: event.card,
-            cardRecipientType: event.cardRecipientType,
-          });
-        }
-        if (!ownPlayer(event.actorPlayerId)) return 'Choose the player who committed the foul.';
-          return hasId(baseId) ? null : actionHandlers.addMatchAction(
-          match.id,
-          {
-            type: 'foul',
-            playerId: event.actorPlayerId!,
-            infractionType: event.infractionType,
-            card: event.card,
-            cardRecipientType: event.cardRecipientType,
-          },
-          recordedAt,
-          baseId,
-        );
-      }
-
-      if (event.kind === 'interception') {
-        if (event.side === 'us') {
-          if (!ownPlayer(event.actorPlayerId)) return 'Choose the player who made the interception.';
-          return addAction('interception', baseId, event.actorPlayerId!);
-        }
-        const turnoverPlayer = ownPlayer(event.turnoverLostPlayerId);
-        if (!turnoverPlayer) return 'Choose our player who lost possession in the watch app.';
-        return addOpponent('interception', baseId, {
-          playerName: event.opponentPlayerName,
-          turnoverLostPlayerId: turnoverPlayer.id,
-          turnoverLostPlayerName: turnoverPlayer.nickname.trim() ||
-            turnoverPlayer.firstName.trim() || turnoverPlayer.lastName.trim() || 'Player',
-        });
-      }
-
-      if (event.kind === 'goal') {
-        if (event.side === 'them') {
-          const shotError = addOpponent('shot', `${baseId}_shot`, {
-            ...opponentDetails(),
-            onTarget: true,
-          });
-          if (shotError) return shotError;
-          return addOpponent('goal', `${baseId}_goal`);
-        }
-        if (!ownPlayer(event.actorPlayerId)) return 'Choose an available scorer in the watch app.';
-        if (event.assisterPlayerId && !ownPlayer(event.assisterPlayerId)) {
-          return 'The selected assister is no longer available on this roster.';
-        }
-        return recordGoal(event.actorPlayerId!);
-      }
-
-      if (event.kind === 'shot') {
-        if (event.side === 'us') {
-          if (event.outcome === 'goal') {
-            if (!ownPlayer(event.actorPlayerId)) return 'Choose an available scorer in the watch app.';
-            return recordGoal(event.actorPlayerId!);
-          }
-          if (!ownPlayer(event.actorPlayerId)) return 'Choose an available shooter in the watch app.';
-          const shotError = addAction(
-            'shot',
-            `${baseId}_shot`,
-            event.actorPlayerId!,
-            { onTarget: event.outcome !== 'off-target' },
-          );
-          if (shotError) return shotError;
-          return event.outcome === 'saved'
-            ? addOpponent('good-save', `${baseId}_save`, {
-              saveType: event.saveType,
-              saveStances: event.saveStances as SaveStance[],
-            })
-            : null;
-        }
-
-        const shotError = addOpponent('shot', `${baseId}_shot`, {
-          ...opponentDetails(),
-          onTarget: event.outcome !== 'off-target',
-        });
-        if (shotError) return shotError;
-        if (event.outcome === 'goal') return addOpponent('goal', `${baseId}_goal`);
-        if (event.outcome === 'saved') {
-          const keeper = ownPlayer(keeperId);
-          if (!keeper) return 'Choose the goalkeeper in the watch app before saving this shot.';
-          return addAction('good-save', `${baseId}_save`, keeper.id, {
-            saveType: event.saveType,
-            saveStances: event.saveStances as SaveStance[],
-          });
-        }
-        return null;
-      }
-
-      if (event.kind === 'save') {
-        if (event.side === 'us') {
-          const keeper = ownPlayer(keeperId);
-          if (!keeper) return 'Choose the goalkeeper in the watch app before recording a save.';
-          const shotError = addOpponent('shot', `${baseId}_shot`, {
-            ...opponentDetails(),
-            onTarget: true,
-          });
-          if (shotError) return shotError;
-          return addAction('good-save', baseId, keeper.id, {
-            saveType: event.saveType,
-            saveStances: event.saveStances as SaveStance[],
-          });
-        }
-        if (!ownPlayer(event.actorPlayerId)) return 'Choose an available shooter in the watch app.';
-        const shotError = addAction('shot', `${baseId}_shot`, event.actorPlayerId!, { onTarget: true });
-        if (shotError) return shotError;
-        return addOpponent('good-save', baseId, {
-          saveType: event.saveType,
-          saveStances: event.saveStances as SaveStance[],
-        });
-      }
-
-      if (event.kind === 'tackle') {
-        if (event.side === 'us') {
-          if (!ownPlayer(event.actorPlayerId)) return 'Choose an available player for this tackle.';
-        return addAction('good-tackle', baseId, event.actorPlayerId!, {
-          tackleType: event.tackleType,
-        });
-        }
-        return addOpponent('good-tackle', baseId, {
-          ...opponentDetails(),
-          tackleType: event.tackleType,
-        });
-      }
-
-      if (event.kind === 'card') {
-        if (event.side === 'them') {
-          return addOpponent('card', baseId, {
-            ...opponentDetails(),
-            card: event.card,
-            cardRecipientType: event.cardRecipientType,
-          });
-        }
-        const recipientType = event.cardRecipientType ?? 'player';
-        const recipientId = recipientType === 'player' ? event.actorPlayerId ?? '' : '';
-        if (recipientType === 'player' && !ownPlayer(recipientId)) {
-          return 'Choose an available player for this card.';
-        }
-        return addAction('card', baseId, recipientId, {
-          card: event.card,
-          cardRecipientType: recipientType,
-        });
-      }
-
-      return 'This watch event type is not supported.';
-    };
-
-    const persistWearableEventReceipt = async (eventId: string) => {
-      const nextIds = new Set(wearableProcessedEventIdsRef.current);
-      nextIds.add(eventId);
-      const boundedIds = [...nextIds].slice(-5000);
-      wearableProcessedEventIdsRef.current = new Set(boundedIds);
-      await AsyncStorage.setItem(WEARABLE_PROCESSED_EVENTS_KEY, JSON.stringify(boundedIds));
-    };
-
-    const poll = async () => {
-      if (
-        cancelled ||
-        AppState.currentState !== 'active' ||
-        wearableSyncPaused ||
-        !wearableSyncReviewReady
-      ) return;
-      if (wearablePollInFlightRef.current) {
-        wearablePollRequestedRef.current = true;
-        return;
-      }
-      wearablePollRequestedRef.current = false;
-      const pollStartedAt = performanceNow();
-      let queueSize = 0;
-      let oldestEventAgeMs = 0;
-      let failed = false;
-      wearablePollInFlightRef.current = true;
-      try {
-        const raw = await bridge.getPendingEvents!();
-        if (cancelled || wearableSyncPaused) return;
-        const parsedInbox = parseWearableInboxPayload(raw);
-        queueSize = parsedInbox.events.length;
-        const oldestEventAt = parsedInbox.events.reduce(
-          (oldest, event) => Math.min(oldest, Date.parse(event.recordedAt)),
-          Number.POSITIVE_INFINITY,
-        );
-        oldestEventAgeMs = Number.isFinite(oldestEventAt)
-          ? Math.max(0, Date.now() - oldestEventAt)
-          : 0;
-        const reviewItems = [
-          ...parsedInbox.issues.map((issue) => ({ ...issue, canImport: false })),
-          ...parsedInbox.events.map((event): WearableSyncIssue => {
-            const match = dataRef.current.matches.find((item) => item.id === event.matchId);
-            const needsStartedMatch = event.kind !== 'clock' && event.kind !== 'match-selection';
-            const reason = !match
-              ? 'This event’s match is not available on the phone.'
-              : needsStartedMatch && !isMatchInProgress(match.status) && match.status !== 'ended'
-                ? 'This match is still scheduled. Start that match on the phone before importing.'
-                : 'Ready to import after review.';
-            return {
-              key: event.id,
-              eventId: event.id,
-              kind: event.kind,
-              matchId: event.matchId,
-              recordedAt: event.recordedAt,
-              reason,
-              canImport: true,
-              summary: summarizeWearableEvent(event, (playerId) => {
-                const player = dataRef.current.players.find((item) => item.id === playerId);
-                return player
-                  ? player.nickname.trim() || player.firstName.trim() || player.lastName.trim() || 'Player'
-                  : 'Unknown player';
-              }),
-            };
-          }),
-        ].sort((left, right) =>
-          Date.parse(left.recordedAt ?? '') - Date.parse(right.recordedAt ?? '') ||
-          left.key.localeCompare(right.key),
-        );
-        if (!wearableSyncReviewAccepted && reviewItems.length > 0) {
-          wearablePendingPollRef.current = true;
-          setWearableSyncReviewRequired(true);
-          setWearableSyncReviewItems((previous) =>
-            JSON.stringify(previous) === JSON.stringify(reviewItems) ? previous : reviewItems,
-          );
-          setWearableSyncIssues([]);
-          return;
-        }
-        const skippedBacklogEvents = parsedInbox.events.filter((event) =>
-          wearableReviewBacklogIdsRef.current.has(event.id) &&
-          !wearableReviewApprovedIdsRef.current.has(event.id),
-        );
-        const skippedItems: WearableSyncIssue[] = skippedBacklogEvents.map((event) => {
-          const match = dataRef.current.matches.find((item) => item.id === event.matchId);
-          return {
-            key: event.id,
-            eventId: event.id,
-            kind: event.kind,
-            matchId: event.matchId,
-            recordedAt: event.recordedAt,
-            reason: 'Left queued during review. Select it if you want to import it.',
-            canImport: true,
-            summary: summarizeWearableEvent(event, (playerId) => {
-              const player = dataRef.current.players.find((item) => item.id === playerId);
-              return player
-                ? player.nickname.trim() || player.firstName.trim() || player.lastName.trim() || 'Player'
-                : 'Unknown player';
-            }),
-          };
-        });
-        setWearableSyncReviewRequired(skippedItems.length > 0);
-        setWearableSyncReviewItems((previous) =>
-          JSON.stringify(previous) === JSON.stringify(skippedItems) ? previous : skippedItems,
-        );
-        const issues = [...parsedInbox.issues];
-        const events = parsedInbox.events
-          .filter((event) =>
-            !wearableReviewBacklogIdsRef.current.has(event.id) ||
-            wearableReviewApprovedIdsRef.current.has(event.id),
-          )
-          .sort((left, right) =>
-            Date.parse(left.recordedAt) - Date.parse(right.recordedAt) ||
-            left.id.localeCompare(right.id),
-          );
-        for (const event of events) {
-          if (cancelled || wearableSyncPaused) break;
-          if (wearableProcessingIdsRef.current.has(event.id)) continue;
-          wearableProcessingIdsRef.current.add(event.id);
-          const wasAlreadyApplied = wearableProcessedEventIdsRef.current.has(event.id);
-          try {
-            if (!wasAlreadyApplied) {
-              const error = importEvent(event);
-              if (error) {
-                issues.push({
-                  key: event.id,
-                  eventId: event.id,
-                  kind: event.kind,
-                  matchId: event.matchId,
-                  recordedAt: event.recordedAt,
-                  reason: error,
-                  summary: summarizeWearableEvent(event, (playerId) => {
-                    const player = dataRef.current.players.find((item) => item.id === playerId);
-                    return player
-                      ? player.nickname.trim() || player.firstName.trim() || player.lastName.trim() || 'Player'
-                      : 'Unknown player';
-                  }),
-                });
-                continue;
-              }
-            }
-            await applyWearableEventOnce(
-              event.id,
-              wearableProcessedEventIdsRef.current,
-              () => persistDataSnapshot(dataRef.current),
-              () => persistWearableEventReceipt(event.id),
-              async () => {
-                const deletedCount = await bridge.acknowledgeEvent!(event.id);
-                if (deletedCount === 0) {
-                  throw new Error('Android found no matching watch event to remove.');
-                }
-              },
-            );
-          } catch (error) {
-            const savedButNotAcknowledged =
-              wasAlreadyApplied || wearableProcessedEventIdsRef.current.has(event.id);
-            issues.push({
-              key: event.id,
-              eventId: event.id,
-              kind: event.kind,
-              matchId: event.matchId,
-              recordedAt: event.recordedAt,
-              reason: savedButNotAcknowledged
-                ? `The phone saved this event but could not clear it from the watch queue${error instanceof Error && error.message.trim() ? `: ${error.message}` : '.'}`
-                : error instanceof Error && error.message.trim()
-                  ? `The phone could not save this event: ${error.message}`
-                  : 'The phone could not save this event.',
-              summary: summarizeWearableEvent(event, (playerId) => {
-                const player = dataRef.current.players.find((item) => item.id === playerId);
-                return player
-                  ? player.nickname.trim() || player.firstName.trim() || player.lastName.trim() || 'Player'
-                  : 'Unknown player';
-              }),
-            });
-          } finally {
-            wearableProcessingIdsRef.current.delete(event.id);
-          }
-        }
-        const nextIssues = issues.slice(0, 100);
-        wearablePendingPollRef.current = nextIssues.length > 0 || skippedItems.length > 0;
-        setWearableSyncIssues((previous) =>
-          JSON.stringify(previous) === JSON.stringify(nextIssues) ? previous : nextIssues,
-        );
-      } catch (error) {
-        failed = true;
-        wearablePendingPollRef.current = true;
-        const issue: WearableSyncIssue = {
-          key: 'inbox-read-error',
-          eventId: null,
-          kind: 'Watch inbox',
-          matchId: null,
-          recordedAt: null,
-          reason: error instanceof Error && error.message.trim()
-            ? `The phone could not read watch events: ${error.message}`
-            : 'The phone could not read watch events.',
-        };
-        setWearableSyncIssues((previous) =>
-          previous.length === 1 && previous[0].key === issue.key && previous[0].reason === issue.reason
-            ? previous
-            : [issue],
-        );
-      } finally {
-        wearablePollInFlightRef.current = false;
-        recordWearablePoll({
-          durationMs: performanceNow() - pollStartedAt,
-          queueSize,
-          oldestEventAgeMs,
-          failed,
-        });
-        if (wearablePollRequestedRef.current) {
-          wearablePollRequestedRef.current = false;
-          wearablePollRef.current();
-        }
-      }
-    };
-
-    wearablePollRef.current = () => {
-      if (AppState.currentState === 'active' && !wearableSyncPaused) void poll();
-    };
-    const appStateSubscription = AppState.addEventListener('change', (state) => {
-      if (state === 'active') {
-        void publishContext();
-        if (!wearableSyncPaused) void poll();
-      }
-    });
-    const inboxSubscription = eventEmitter.addListener('wearableInboxChanged', () => {
-      if (AppState.currentState === 'active' && !wearableSyncPaused) {
-        void publishContext();
-        void poll();
-      }
-    });
-    const contextChanged = wearableLastContextRef.current !== wearableContextJson;
-    wearableLastContextRef.current = wearableContextJson;
-    if (AppState.currentState === 'active') {
-      void publishContext();
-      if (!wearableSyncPaused && (!contextChanged || wearablePendingPollRef.current)) void poll();
-    }
-    return () => {
-      cancelled = true;
-      wearablePollRef.current = () => undefined;
-      wearablePublishContextRef.current = () => undefined;
-      appStateSubscription.remove();
-      inboxSubscription.remove();
-    };
-  }, [
+  useEffect(() => startWearableWatchSync({
+    ready,
+    storageBlocked: storageBlocked.current,
+    dataRef,
+    wearableContextJson,
+    wearableSyncPaused,
+    wearableSyncReviewReady,
+    wearableSyncReviewAccepted,
+    wearablePublishedContextRef,
+    wearableContextPublishInFlightRef,
+    wearableContextPublishPendingRef,
+    wearablePublishContextRef,
+    wearablePollInFlightRef,
+    wearablePollRequestedRef,
+    wearablePollRef,
+    wearablePendingPollRef,
+    wearableLastContextRef,
+    wearableProcessingIdsRef,
+    wearableProcessedEventIdsRef,
+    wearableReviewBacklogIdsRef,
+    wearableReviewApprovedIdsRef,
+    wearableActionHandlersRef,
+    persistDataSnapshot,
+    setWearableSyncIssues,
+    setWearableSyncReviewRequired,
+    setWearableSyncReviewItems,
+  }), [
     ready,
     wearableSyncPaused,
     wearableSyncReviewReady,

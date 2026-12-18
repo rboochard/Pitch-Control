@@ -93,10 +93,39 @@ data class WatchLayout(
 
 val DEFAULT_WATCH_LAYOUT = WatchLayout()
 
-class WatchEventQueue(context: Context) {
+internal fun interface WatchEventPublisher {
+  fun publish(id: String, rawEvent: String, onSuccess: () -> Unit)
+}
+
+private class WearWatchEventPublisher(context: Context) : WatchEventPublisher {
+  private val appContext = context.applicationContext
+
+  override fun publish(id: String, rawEvent: String, onSuccess: () -> Unit) {
+    val request = PutDataMapRequest.create("$EVENTS_PATH$id").apply {
+      dataMap.putString("payload", rawEvent)
+    }.asPutDataRequest().setUrgent()
+    Wearable.getDataClient(appContext).putDataItem(request)
+      .addOnSuccessListener { onSuccess() }
+      .addOnFailureListener {
+        // Leave the ID unmarked so the retry loop can try it again after its backoff.
+      }
+  }
+}
+
+class WatchEventQueue internal constructor(
+  context: Context,
+  private val publisher: WatchEventPublisher,
+  private val clock: () -> Long,
+) {
+  constructor(context: Context) : this(
+    context,
+    WearWatchEventPublisher(context),
+    { SystemClock.elapsedRealtime() },
+  )
+
   private val appContext = context.applicationContext
   private val preferences = appContext.getSharedPreferences(WATCH_STORE, Context.MODE_PRIVATE)
-  private var lastRetryAtElapsedMs = SystemClock.elapsedRealtime()
+  private var lastRetryAtElapsedMs = clock()
 
   private fun nullableString(json: JSONObject, key: String): String? =
     (json.opt(key) as? String)?.takeIf(String::isNotBlank)
@@ -328,7 +357,7 @@ class WatchEventQueue(context: Context) {
   }
 
   fun retryPendingEvents() {
-    val now = SystemClock.elapsedRealtime()
+    val now = clock()
     if (now - lastRetryAtElapsedMs < 15_000L) return
     val publishedIds = preferences.getStringSet(PUBLISHED_IDS_KEY, emptySet())?.toSet().orEmpty()
     val retryIds = preferences.getStringSet(PENDING_IDS_KEY, emptySet())
@@ -353,23 +382,16 @@ class WatchEventQueue(context: Context) {
 
   private fun publishEvent(id: String, rawEvent: String) {
     try {
-      val request = PutDataMapRequest.create("$EVENTS_PATH$id").apply {
-        dataMap.putString("payload", rawEvent)
-      }.asPutDataRequest().setUrgent()
-      Wearable.getDataClient(appContext).putDataItem(request)
-        .addOnSuccessListener {
-          val currentPendingIds = preferences.getStringSet(PENDING_IDS_KEY, emptySet())
+      publisher.publish(id, rawEvent) {
+        val currentPendingIds = preferences.getStringSet(PENDING_IDS_KEY, emptySet())
+          ?.toMutableSet() ?: mutableSetOf()
+        if (id in currentPendingIds) {
+          val publishedIds = preferences.getStringSet(PUBLISHED_IDS_KEY, emptySet())
             ?.toMutableSet() ?: mutableSetOf()
-          if (id in currentPendingIds) {
-            val publishedIds = preferences.getStringSet(PUBLISHED_IDS_KEY, emptySet())
-              ?.toMutableSet() ?: mutableSetOf()
-            publishedIds.add(id)
-            preferences.edit().putStringSet(PUBLISHED_IDS_KEY, publishedIds).apply()
-          }
+          publishedIds.add(id)
+          preferences.edit().putStringSet(PUBLISHED_IDS_KEY, publishedIds).apply()
         }
-        .addOnFailureListener {
-          // Leave the ID unmarked so the retry loop can try it again after its backoff.
-        }
+      }
     } catch (_: Exception) {
       // Keep the event locally; retryPendingEvents will try again while the app is open.
     }
