@@ -1,9 +1,8 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const http = require('node:http');
 const os = require('node:os');
 const path = require('node:path');
-const { spawn, spawnSync } = require('node:child_process');
+const { createBrowserHarness } = require('./browserTestHarness.cjs');
 
 const appDir = path.resolve(__dirname, '..');
 const archive = JSON.parse(fs.readFileSync(path.join(appDir, 'test-data/pitch-control-demo-season.json'), 'utf8'));
@@ -47,128 +46,27 @@ const testData = {
   appearanceVersion: 1,
   kitPaletteVersion: 1,
 };
-const buildDir = fs.mkdtempSync(path.join(os.tmpdir(), 'pitch-practices-web-'));
-const profileDir = fs.mkdtempSync(path.join(os.tmpdir(), 'pitch-practices-chrome-'));
-const chromiumPath = process.env.CHROMIUM_PATH || '/repl/tools/bin/chromium';
-let server;
-let browser;
-let browserStderr = '';
-let socket;
-let cdpId = 0;
-const pendingCommands = new Map();
+const harness = createBrowserHarness({
+  appDir,
+  webDirPrefix: 'pitch-practices-web-',
+  chromeDirPrefix: 'pitch-practices-chrome-',
+  waitTimeout: 12000,
+  controlLabel: 'practice control',
+  buildError: 'Expo web export must succeed before running practice browser tests',
+});
+const {
+  cdp,
+  evaluate,
+  waitFor,
+  clickTestId,
+  clickVisibleTestId,
+  isVisibleTestId,
+  setInput,
+  connectBrowserPage,
+} = harness;
 
-function buildWebApp() {
-  // Windows runs pnpm through a .cmd shim, which needs a shell.
-  const isWindows = process.platform === 'win32';
-  const result = spawnSync(isWindows ? 'pnpm.cmd' : 'pnpm', [
-    'exec', 'expo', 'export', '--platform', 'web', '--output-dir', buildDir,
-  ], {
-    cwd: appDir,
-    env: { ...process.env, CI: '1' },
-    shell: isWindows,
-    stdio: 'inherit',
-  });
-  if (result.error) throw result.error;
-  assert.equal(result.status, 0, 'Expo web export must succeed before running practice browser tests');
-}
-
-function startStaticServer() {
-  const mimeTypes = {
-    '.html': 'text/html; charset=utf-8',
-    '.js': 'application/javascript; charset=utf-8',
-    '.css': 'text/css; charset=utf-8',
-    '.json': 'application/json; charset=utf-8',
-    '.svg': 'image/svg+xml',
-    '.png': 'image/png',
-    '.woff': 'font/woff',
-    '.woff2': 'font/woff2',
-    '.ttf': 'font/ttf',
-  };
-  server = http.createServer((request, response) => {
-    const pathname = decodeURIComponent(new URL(request.url, 'http://localhost').pathname);
-    const requested = path.resolve(buildDir, `.${pathname}`);
-    if (!requested.startsWith(`${buildDir}${path.sep}`) && requested !== buildDir) {
-      response.writeHead(403).end('Forbidden');
-      return;
-    }
-    const file = fs.existsSync(requested) && fs.statSync(requested).isFile()
-      ? requested
-      : path.join(buildDir, 'index.html');
-    if (!fs.existsSync(file)) {
-      response.writeHead(404).end('Not Found');
-      return;
-    }
-    response.writeHead(200, {
-      'content-type': mimeTypes[path.extname(file)] || 'application/octet-stream',
-      'cache-control': 'no-store',
-    });
-    fs.createReadStream(file).pipe(response);
-  });
-  return new Promise((resolve) => server.listen(0, '127.0.0.1', () => {
-    resolve(`http://127.0.0.1:${server.address().port}`);
-  }));
-}
-
-async function waitForDevToolsPort() {
-  const activePortFile = path.join(profileDir, 'DevToolsActivePort');
-  const deadline = Date.now() + 30000;
-  while (Date.now() < deadline) {
-    if (fs.existsSync(activePortFile)) {
-      return Number(fs.readFileSync(activePortFile, 'utf8').trim().split('\n')[0]);
-    }
-    if (browser && browser.exitCode !== null) {
-      throw new Error(`Chromium exited with code ${browser.exitCode} before opening DevTools.${browserStderr ? `\n${browserStderr.slice(-2000)}` : ''}`);
-    }
-    await new Promise((resolve) => setTimeout(resolve, 50));
-  }
-  throw new Error(`Chromium did not open its DevTools endpoint.${browser && browser.exitCode !== null ? ` Chrome exited with code ${browser.exitCode}.` : ''}${browserStderr ? `\n${browserStderr.slice(-2000)}` : ''}`);
-}
-
-function connectToPage(target) {
-  socket = new WebSocket(target.webSocketDebuggerUrl);
-  return new Promise((resolve, reject) => {
-    socket.addEventListener('open', resolve, { once: true });
-    socket.addEventListener('error', reject, { once: true });
-    socket.addEventListener('message', ({ data }) => {
-      const message = JSON.parse(data);
-      if (!message.id) return;
-      const pending = pendingCommands.get(message.id);
-      if (!pending) return;
-      pendingCommands.delete(message.id);
-      if (message.error) pending.reject(new Error(message.error.message));
-      else pending.resolve(message.result);
-    });
-  });
-}
-
-function cdp(method, params = {}) {
-  const id = ++cdpId;
-  socket.send(JSON.stringify({ id, method, params }));
-  return new Promise((resolve, reject) => pendingCommands.set(id, { resolve, reject }));
-}
-
-async function evaluate(expression) {
-  const result = await cdp('Runtime.evaluate', {
-    expression,
-    returnByValue: true,
-    awaitPromise: true,
-    userGesture: true,
-  });
-  if (result.exceptionDetails) {
-    throw new Error(result.exceptionDetails.exception?.description || result.exceptionDetails.text);
-  }
-  return result.result.value;
-}
-
-async function waitFor(description, expression, timeoutMs = 12000) {
-  const deadline = Date.now() + timeoutMs;
-  let lastValue;
-  while (Date.now() < deadline) {
-    lastValue = await evaluate(expression);
-    if (lastValue) return lastValue;
-    await new Promise((resolve) => setTimeout(resolve, 100));
-  }
-  throw new Error(`Timed out waiting for ${description}; last result: ${JSON.stringify(lastValue)}`);
+function clickVisibleNavigationTestId(testId) {
+  return clickVisibleTestId(testId, 'navigation control');
 }
 
 async function saveVisualCheck(name) {
@@ -176,56 +74,6 @@ async function saveVisualCheck(name) {
   await new Promise((resolve) => setTimeout(resolve, 400));
   const { data } = await cdp('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false });
   fs.writeFileSync(path.join(os.tmpdir(), `pitch-practices-${name}.png`), Buffer.from(data, 'base64'));
-}
-
-async function clickTestId(testId) {
-  const escaped = testId.replaceAll('"', '\\"');
-  const clicked = await evaluate(`(() => {
-    const target = [...document.querySelectorAll('[data-testid="${escaped}"]')]
-      .find((element) => {
-        const rect = element.getBoundingClientRect();
-        return rect.width > 0 && rect.height > 0 && getComputedStyle(element).visibility !== 'hidden';
-      });
-    if (!target) return false;
-    target.scrollIntoView({ block: 'center', inline: 'nearest' });
-    target.click();
-    return true;
-  })()`);
-  assert.equal(clicked, true, `Expected visible practice control "${testId}"`);
-}
-
-async function clickVisibleNavigationTestId(testId) {
-  const escaped = testId.replaceAll('"', '\\"');
-  const clicked = await evaluate(`(() => {
-    const isVisible = (element) => {
-      const rect = element.getBoundingClientRect();
-      if (rect.width === 0 || rect.height === 0) return false;
-      for (let parent = element; parent; parent = parent.parentElement) {
-        const style = getComputedStyle(parent);
-        if (style.display === 'none' || style.visibility === 'hidden' || style.opacity === '0') return false;
-      }
-      return true;
-    };
-    const target = [...document.querySelectorAll('[data-testid="${escaped}"]')].find(isVisible);
-    if (!target) return false;
-    target.scrollIntoView({ block: 'center', inline: 'nearest' });
-    target.click();
-    return true;
-  })()`);
-  assert.equal(clicked, true, `Expected visible navigation control "${testId}"`);
-}
-
-async function isVisibleTestId(testId) {
-  const escaped = testId.replaceAll('"', '\\"');
-  return evaluate(`(() => [...document.querySelectorAll('[data-testid="${escaped}"]')].some((element) => {
-    const rect = element.getBoundingClientRect();
-    if (!rect.width || !rect.height) return false;
-    for (let parent = element; parent; parent = parent.parentElement) {
-      const style = getComputedStyle(parent);
-      if (style.display === 'none' || style.visibility === 'hidden' || style.opacity === '0') return false;
-    }
-    return true;
-  }))()`);
 }
 
 async function selectPracticeView(view) {
@@ -300,21 +148,6 @@ async function selectProgressFilter(filter, value) {
     `document.querySelector('[data-testid="${toggleId}"]')?.getAttribute('aria-expanded') === 'false'`);
 }
 
-async function setInput(testId, value) {
-  const escaped = testId.replaceAll('"', '\\"');
-  const changed = await evaluate(`(() => {
-    const input = document.querySelector('[data-testid="${escaped}"]');
-    if (!input) return false;
-    input.scrollIntoView({ block: 'center', inline: 'nearest' });
-    const prototype = input instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
-    Object.getOwnPropertyDescriptor(prototype, 'value').set.call(input, ${JSON.stringify(value)});
-    input.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertText', data: ${JSON.stringify(value)} }));
-    input.dispatchEvent(new Event('change', { bubbles: true }));
-    return true;
-  })()`);
-  assert.equal(changed, true, `Expected input "${testId}"`);
-}
-
 function playerDisplayName(player) {
   return player.nickname?.trim()
     || [player.firstName, player.lastName].filter(Boolean).join(' ').trim()
@@ -326,25 +159,7 @@ function playerTestSlug(player) {
 }
 
 async function runBrowserTest(origin) {
-  const port = await waitForDevToolsPort();
-  const deadline = Date.now() + 5000;
-  let targets = [];
-  while (Date.now() < deadline) {
-    targets = await fetch(`http://127.0.0.1:${port}/json/list`).then((response) => response.json());
-    if (targets.some((target) => target.type === 'page')) break;
-    await new Promise((resolve) => setTimeout(resolve, 50));
-  }
-  const page = targets.find((target) => target.type === 'page');
-  assert.ok(page, 'Chromium must provide a browser page target');
-  await connectToPage(page);
-  await cdp('Page.enable');
-  await cdp('Runtime.enable');
-  await cdp('Emulation.setDeviceMetricsOverride', {
-    width: 402, height: 874, deviceScaleFactor: 1, mobile: true,
-  });
-  await cdp('Page.addScriptToEvaluateOnNewDocument', {
-    source: `localStorage.setItem('soccer-lineup.local-data.v1', ${JSON.stringify(JSON.stringify(testData))});`,
-  });
+  await connectBrowserPage({ width: 402, height: 874, deviceScaleFactor: 1, mobile: true, storageData: testData });
   await cdp('Page.navigate', { url: `${origin}/practices` });
   await waitFor('the Practices tab with a selected season', `(() => {
     const addPractice = document.querySelector('[data-testid="practice-new"]');
@@ -1291,25 +1106,7 @@ async function runBrowserTest(origin) {
 }
 
 async function runDemoReplacementBrowserTest(origin) {
-  const port = await waitForDevToolsPort();
-  const deadline = Date.now() + 5000;
-  let targets = [];
-  while (Date.now() < deadline) {
-    targets = await fetch(`http://127.0.0.1:${port}/json/list`).then((response) => response.json());
-    if (targets.some((target) => target.type === 'page')) break;
-    await new Promise((resolve) => setTimeout(resolve, 50));
-  }
-  const page = targets.find((target) => target.type === 'page');
-  assert.ok(page, 'Chromium must provide a browser page target');
-  await connectToPage(page);
-  await cdp('Page.enable');
-  await cdp('Runtime.enable');
-  await cdp('Emulation.setDeviceMetricsOverride', {
-    width: 402, height: 874, deviceScaleFactor: 1, mobile: true,
-  });
-  await cdp('Page.addScriptToEvaluateOnNewDocument', {
-    source: `localStorage.setItem('soccer-lineup.local-data.v1', ${JSON.stringify(JSON.stringify(replacementTestData))});`,
-  });
+  await connectBrowserPage({ width: 402, height: 874, deviceScaleFactor: 1, mobile: true, storageData: replacementTestData });
   await cdp('Page.navigate', { url: `${origin}/settings?expand=data` });
   await waitFor('the demo replacement action in Settings',
     `!!document.querySelector('[data-testid="backup-and-load-demo"]')`);
@@ -1392,43 +1189,9 @@ async function runDemoReplacementBrowserTest(origin) {
   assert.equal(replacedDemoData.darkMode, true, 'confirming replacement restores default settings');
 }
 
-async function cleanup() {
-  if (socket && socket.readyState === WebSocket.OPEN) socket.close();
-  if (browser && browser.exitCode === null) {
-    browser.kill('SIGTERM');
-    await new Promise((resolve) => browser.once('exit', resolve));
-  }
-  if (server) await new Promise((resolve) => server.close(resolve));
-  // Chrome can keep writing to its profile after it exits. A leftover temp
-  // folder is harmless, so do not fail a passing test on cleanup.
-  for (const dir of [buildDir, profileDir]) {
-    try {
-      fs.rmSync(dir, { recursive: true, force: true, maxRetries: 20, retryDelay: 250 });
-    } catch {
-      // The system cleans its temp folder later.
-    }
-  }
-}
-
 async function main() {
   try {
-    assert.ok(fs.existsSync(chromiumPath), `Chromium executable not found at ${chromiumPath}`);
-    buildWebApp();
-    const origin = await startStaticServer();
-    browser = spawn(chromiumPath, [
-      '--headless=new',
-      '--no-sandbox',
-      '--disable-gpu',
-      '--disable-dev-shm-usage',
-      '--no-first-run',
-      '--no-default-browser-check',
-      '--remote-debugging-port=0',
-      `--user-data-dir=${profileDir}`,
-      'about:blank',
-    ], { stdio: ['ignore', 'ignore', 'pipe'] });
-    browser.stderr?.setEncoding('utf8');
-    browser.stderr?.on('data', (chunk) => { browserStderr += chunk; });
-    browser.on('error', (error) => { browserStderr += `${error.message}\n`; });
+    const origin = await harness.launchBrowser();
     if (process.env.DEMO_REPLACEMENT_ONLY === '1') {
       await runDemoReplacementBrowserTest(origin);
       console.log('PASS: demo replacement creates a full backup, preserves data on cancel, and replaces all data after confirmation.');
@@ -1437,7 +1200,7 @@ async function main() {
       console.log('PASS: Practices, weekday scheduling, optional times, combined game/practice calendar, and responsive layouts.');
     }
   } finally {
-    await cleanup();
+    await harness.cleanup();
   }
 }
 
