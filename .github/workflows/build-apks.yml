@@ -123,6 +123,10 @@ jobs:
         working-directory: artifacts/soccer-lineup
         run: pnpm run test:live-clock-browser
 
+      - name: Run Stats and Team Manager smoke browser tests
+        working-directory: artifacts/soccer-lineup
+        run: pnpm run test:smoke-browser
+
   build:
     needs: test
     runs-on: ubuntu-latest

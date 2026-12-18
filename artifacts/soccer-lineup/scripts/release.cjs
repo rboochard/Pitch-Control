@@ -164,6 +164,7 @@ function main() {
   });
   runBrowserTest('test:gameday-browser', 'test-gameday-browser.cjs', [], browserEnv);
   runBrowserTest('test:live-clock-browser', 'test-gameday-browser.cjs', ['--live-clock'], browserEnv);
+  runBrowserTest('test:smoke-browser', 'test-smoke-browser.cjs', [], browserEnv);
 
   console.log('\n== Bump version ==');
   const bump = spawnSync(process.execPath, [path.join(root, 'scripts', 'version.cjs'), level], {
