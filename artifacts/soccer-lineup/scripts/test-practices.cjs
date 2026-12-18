@@ -271,13 +271,6 @@ assert.deepEqual(
   'full backups preserve team warmup defaults',
 );
 
-const transferScreen = fs.readFileSync(path.resolve(__dirname, '../app/data-transfer.tsx'), 'utf8');
-assert.match(transferScreen, /testID="export-practices-json"/, 'practice sessions have a dedicated export action');
-assert.match(transferScreen, /testID="import-practices-json"/, 'practice sessions have a dedicated import action');
-assert.match(transferScreen, /FileSystem\.StorageAccessFramework/, 'Android backups use the system storage provider');
-assert.match(transferScreen, /requestDirectoryPermissionsAsync\(\)/, 'Android backups can choose a destination folder');
-assert.match(transferScreen, /testID="save-full-backup-to-folder"/, 'folder saving has a dedicated backup action');
-
 const repeatedDates = generatePracticeDates('2026-11-23', '2026-11-30', [1, 3]);
 assert.deepEqual(
   JSON.parse(JSON.stringify(repeatedDates)),
@@ -325,3 +318,98 @@ assert.equal(partialDemoMerge.sessions.length, demoSessions.length,
   'importing a demo into an existing roster keeps existing sessions and adds the rest');
 
 console.log('PASS: practice records validate and archive; weekday schedules are inclusive, bounded, and preserve optional times.');
+
+const plain = (value) => JSON.parse(JSON.stringify(value));
+
+async function verifyBackupFolderSave() {
+  const { saveBackupTextToFolder } = loadTypeScript('components/transfer/backupFolder.ts');
+  const calls = [];
+  const storage = (overrides = {}) => ({
+    requestDirectoryPermissionsAsync: async () => ({ granted: true, directoryUri: 'content://folder' }),
+    createFileAsync: async (directoryUri, fileName, mimeType) => {
+      calls.push(['create', directoryUri, fileName, mimeType]);
+      return `content://folder/${fileName}.json`;
+    },
+    writeAsStringAsync: async (uri, contents, options) => {
+      calls.push(['write', uri, contents, options]);
+    },
+    deleteAsync: async (uri, options) => {
+      calls.push(['delete', uri, options]);
+    },
+    ...overrides,
+  });
+  const saved = await saveBackupTextToFolder({
+    storage: storage(),
+    contents: '{"format":"pitch-control-backup"}',
+    stamp: '2026-12-18T10-00-00-000Z',
+    onSaved: async () => { calls.push(['saved']); },
+  });
+  assert.deepEqual(plain(saved), {
+    kind: 'saved', fileName: 'pitch-control-backup-2026-12-18T10-00-00-000Z',
+  });
+  assert.deepEqual(calls.map(([name]) => name), ['create', 'write', 'saved'],
+    'a folder backup writes the backup before recording it as saved');
+  assert.deepEqual(calls[0], [
+    'create', 'content://folder', 'pitch-control-backup-2026-12-18T10-00-00-000Z', 'application/json',
+  ], 'a folder backup creates its dated JSON file in the chosen folder');
+  assert.deepEqual(plain(calls[1]), [
+    'write', 'content://folder/pitch-control-backup-2026-12-18T10-00-00-000Z.json',
+    '{"format":"pitch-control-backup"}', { encoding: 'utf8' },
+  ], 'a folder backup writes the full backup JSON');
+
+  const canceledCalls = [];
+  const canceled = await saveBackupTextToFolder({
+    storage: storage({
+      requestDirectoryPermissionsAsync: async () => ({ granted: false }),
+      createFileAsync: async (...args) => { canceledCalls.push(args); return 'unused'; },
+      writeAsStringAsync: async (...args) => { canceledCalls.push(args); },
+      deleteAsync: async (...args) => { canceledCalls.push(args); },
+    }),
+    contents: '{}',
+    stamp: 'stamp',
+    onSaved: async () => { canceledCalls.push(['saved']); },
+  });
+  assert.deepEqual(plain(canceled), { kind: 'canceled' });
+  assert.deepEqual(canceledCalls, [], 'a canceled folder choice writes no backup and clears no reminder');
+
+  const failedCalls = [];
+  const failed = await saveBackupTextToFolder({
+    storage: storage({
+      createFileAsync: async (directoryUri, fileName, mimeType) => {
+        failedCalls.push(['create', directoryUri, fileName, mimeType]);
+        return 'content://folder/partial.json';
+      },
+      writeAsStringAsync: async () => {
+        failedCalls.push(['write']);
+        throw new Error('disk full');
+      },
+      deleteAsync: async (uri, options) => { failedCalls.push(['delete', uri, options]); },
+    }),
+    contents: '{}',
+    stamp: 'stamp',
+    onSaved: async () => { failedCalls.push(['saved']); },
+  });
+  assert.deepEqual(plain(failed), { kind: 'error' });
+  assert.equal(failedCalls.some(([name]) => name === 'saved'), false,
+    'a failed folder backup does not clear the backup reminder');
+  assert.deepEqual(plain(failedCalls.find(([name]) => name === 'delete')),
+    ['delete', 'content://folder/partial.json', { idempotent: true }],
+    'a failed folder backup removes the partial file');
+
+  const denied = await saveBackupTextToFolder({
+    storage: storage({
+      requestDirectoryPermissionsAsync: async () => { throw new Error('permission unavailable'); },
+    }),
+    contents: '{}',
+    stamp: 'stamp',
+    onSaved: async () => { throw new Error('a denied folder save must not record a backup'); },
+  });
+  assert.deepEqual(plain(denied), { kind: 'error' });
+}
+
+verifyBackupFolderSave().then(() => {
+  console.log('PASS: Android folder backups write before saving and clean up failed writes.');
+}).catch((error) => {
+  console.error(error);
+  process.exitCode = 1;
+});

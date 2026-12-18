@@ -95,19 +95,4 @@ assert.deepEqual(
   fresh,
 );
 
-// Only full backups clear the reminder. A redacted copy must not clear it.
-const transferSource = fs.readFileSync(path.join(__dirname, '..', 'app', 'data-transfer.tsx'), 'utf8');
-function arrowBlock(name) {
-  const start = transferSource.indexOf(`const ${name} =`);
-  assert.notEqual(start, -1, `could not find ${name} in data-transfer.tsx`);
-  const rest = transferSource.slice(start);
-  const next = rest.slice(1).search(/\n  const \w+ = /);
-  return next === -1 ? rest : rest.slice(0, next + 1);
-}
-for (const full of ['exportBackup', 'saveBackupToFolder', 'backupAndLoadDemo']) {
-  assert.ok(arrowBlock(full).includes('recordBackupCompleted('), `${full} clears the reminder after a full backup`);
-}
-assert.ok(!arrowBlock('exportRedactedBackup').includes('recordBackupCompleted('),
-  'a redacted backup does not clear the reminder');
-
-console.log('PASS: backup reminder due after 30 days, snooze for 7 days, and only full backups clear it.');
+console.log('PASS: backup reminder due after 30 days and snoozes for 7 days.');

@@ -35,6 +35,7 @@ import type {
 } from '@/data/dataTransfer';
 import demoClubArchive from '../test-data/pitch-control-club-demo.json';
 import { confirmAction, pickTextFile, saveTextFile, type TransferNotice as Notice } from '@/components/transfer/transferFileIO';
+import { saveBackupTextToFolder } from '@/components/transfer/backupFolder';
 import { useMatchImportState } from '@/components/transfer/useMatchImportState';
 import { createTransferActions } from '@/components/transfer/createTransferActions';
 
@@ -425,32 +426,25 @@ export default function DataTransferScreen({ embedded = false }: { embedded?: bo
   const saveBackupToFolder = async () => {
     setBusy('backup-folder');
     setNotice(null);
-    let createdFileUri: string | null = null;
     try {
-      const storage = FileSystem.StorageAccessFramework;
-      const permission = await storage.requestDirectoryPermissionsAsync();
-      if (!permission.granted) {
+      const result = await saveBackupTextToFolder({
+        storage: FileSystem.StorageAccessFramework,
+        contents: createBackupTransferFile(makeBackupData()),
+        stamp: new Date().toISOString().replace(/[:.]/g, '-'),
+        onSaved: recordBackupCompleted,
+      });
+      if (result.kind === 'canceled') {
         setNotice({ kind: 'success', text: 'Folder save canceled. No backup was written.' });
         return;
       }
-      const stamp = new Date().toISOString().replace(/[:.]/g, '-');
-      const fileName = `pitch-control-backup-${stamp}`;
-      createdFileUri = await storage.createFileAsync(permission.directoryUri, fileName, 'application/json');
-      await storage.writeAsStringAsync(
-        createdFileUri,
-        createBackupTransferFile(makeBackupData()),
-        { encoding: 'utf8' },
-      );
-      await recordBackupCompleted();
-      setNotice({ kind: 'success', text: `Full backup saved as ${fileName}.json in the selected folder.` });
-    } catch {
-      if (createdFileUri) {
-        await FileSystem.StorageAccessFramework.deleteAsync(createdFileUri, { idempotent: true }).catch(() => undefined);
+      if (result.kind === 'error') {
+        setNotice({
+          kind: 'error',
+          text: 'Could not save to that folder. The storage provider may not support folder writes; use Export full backup to open the share sheet.',
+        });
+        return;
       }
-      setNotice({
-        kind: 'error',
-        text: 'Could not save to that folder. The storage provider may not support folder writes; use Export full backup to open the share sheet.',
-      });
+      setNotice({ kind: 'success', text: `Full backup saved as ${result.fileName}.json in the selected folder.` });
     } finally {
       setBusy(null);
     }

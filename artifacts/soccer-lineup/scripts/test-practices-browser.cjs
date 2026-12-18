@@ -1170,6 +1170,8 @@ async function runDemoReplacementBrowserTest(origin) {
   assert.equal(canceledDemoReset.backupDownloads.length, 1, 'the backup download starts before replacement is confirmed');
   assert.equal(canceledDemoReset.backupFormat, 'pitch-control-backup', 'the backup is a full device backup package');
   assert.equal(canceledDemoReset.backupRosterCount, 20, 'the backup includes all existing rosters before reset');
+  assert.equal(await evaluate(`localStorage.getItem('@pitch-control/backup-reminder-v1')`), null,
+    'a canceled demo load does not record a backup or clear the backup reminder');
 
   await installBackupTestHooks([true, true]);
   await clickTestId('backup-and-load-demo');
@@ -1187,6 +1189,13 @@ async function runDemoReplacementBrowserTest(origin) {
   assert.equal(replacedDemoData.savedTeams.some((team) => team.id === sentinelId), false,
     'confirming replacement removes non-demo saved data');
   assert.equal(replacedDemoData.darkMode, true, 'confirming replacement restores default settings');
+  const reminderAfterDemo = JSON.parse(await waitFor('the backup reminder to clear after the demo backup',
+    `localStorage.getItem('@pitch-control/backup-reminder-v1')`));
+  assert.equal(typeof reminderAfterDemo.lastBackupAt, 'string',
+    'the pre-demo full backup clears the backup reminder');
+  assert.equal(Number.isNaN(Date.parse(reminderAfterDemo.lastBackupAt)), false,
+    'the recorded backup time is a valid date');
+  assert.equal(reminderAfterDemo.snoozedUntil, null, 'a full backup clears an active reminder snooze');
 }
 
 async function main() {

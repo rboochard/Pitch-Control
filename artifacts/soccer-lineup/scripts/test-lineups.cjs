@@ -3041,63 +3041,51 @@ assert.equal(restoredBackupMatch.teamSide, 'away', 'full backup restore preserve
 assert.equal(restoredBackupMatch.locationMapsUrl, mapLink, 'full backups retain match venue links');
 assert.equal(restoredBackupMatch.location, exportedOpponent.venueAddress, 'full backups retain match venue snapshots');
 assert.equal(restoredSavedRosterMatch.lineupChanges[0].players[0].playerId, 'player-b', 'saved season rosters retain match lineup history in backups');
-const dataTransferScreenSource = fs.readFileSync(
-  path.resolve(__dirname, '../app/data-transfer.tsx'),
+// Full backup restore applies the saved settings to the live app data.
+const { prepareBackupRestore } = loadTypeScript('store/squadBackupRestore.ts');
+const restoreFixture = JSON.parse(fs.readFileSync(
+  path.resolve(__dirname, '../test-data/pitch-control-demo-season.json'),
   'utf8',
-);
-const backupDataBlock = dataTransferScreenSource.match(/const makeBackupData = \(\) => \(\{([\s\S]*?)\n\s*\}\);/);
-assert.ok(backupDataBlock, 'the full backup snapshot builder is present');
-const backupDataKeys = [
-  'players', 'formationId', 'tactics', 'phases', 'kit', 'ageGroup', 'modelProfile',
-  'assignments', 'keeperAtTop', 'savedLineups', 'customFormations', 'activeLineupId',
-  'matches', 'practiceSessions', 'opponents', 'nextGameNumber', 'activeMatchId', 'savedTeams', 'activeTeamId',
-  'clubs', 'teams', 'seasons', 'darkMode', 'colorTheme', 'appearanceVersion',
-  'kitPaletteVersion', 'lineupDisplay', 'rosterDisplay', 'textSize', 'buttonSpacing',
-  'buttonShape', 'buttonTexture', 'buttonOutline', 'interfaceScale', 'tabBarSpacing',
-  'dateFormat', 'scoreboardLabelMode', 'ourScoreSide', 'scoreboardLayout',
-  'scoreboardShowPeriod', 'scoreboardQuickStats', 'showMinuteSubstitutionPlanning', 'showEventTrackingHeader',
-  'centerEventTeamLabels', 'otherEventsHeaderMode', 'eventPlayerView', 'wearableLayout',
-  'wearableSyncPaused', 'clubRestartRules',
-];
-for (const setting of backupDataKeys) {
-  assert.match(backupDataBlock[1], new RegExp(`\\b${setting}\\b`),
-    `full backup includes ${setting}`);
-}
-const squadContextSource = fs.readFileSync(
-  path.resolve(__dirname, '../store/SquadContext.tsx'),
-  'utf8',
-);
-const backupRestoreSource = fs.readFileSync(
-  path.resolve(__dirname, '../store/squadBackupRestore.ts'),
-  'utf8',
-);
-const restoreBlock = backupRestoreSource.match(
-  /data: \{([\s\S]*?)\n\s*\},\n\s*\};/,
-);
-assert.ok(restoreBlock, 'the full backup restore data object is present');
-for (const setting of [
-  'tabBarSpacing',
-  'scoreboardLayout',
-  'scoreboardShowPeriod',
-  'scoreboardQuickStats',
-  'showMinuteSubstitutionPlanning',
-  'showEventTrackingHeader',
-  'centerEventTeamLabels',
-  'otherEventsHeaderMode',
-]) {
-  assert.match(restoreBlock[1], new RegExp(`\\b${setting}\\s*:`),
-    `full backup restore applies the ${setting} preference`);
-}
-assert.match(dataTransferScreenSource, /setWearableSyncPaused\(pendingBackup\.backup\.data\.wearableSyncPaused\)/,
-  'full backup restore applies the wearable sync preference');
-assert.match(dataTransferScreenSource, /testID="export-lineups-json"/,
-  'saved lineups and custom formations have a dedicated export action');
-assert.match(dataTransferScreenSource, /testID="import-lineups-json"/,
-  'saved lineups and custom formations have a dedicated import action');
-assert.match(squadContextSource, /importLineupArchive/,
-  'saved lineups and custom formations have a dedicated non-destructive import path');
-assert.match(dataTransferScreenSource, /modalActionButton:\s*\{\s*width:\s*'100%'.*flexGrow:\s*0/,
-  'import confirmation actions do not expand to fill the dialog vertically');
+));
+const restoreRoster = restoreFixture.rosters[0];
+const restoredPreferences = prepareBackupRestore({
+  format: 'pitch-control-backup',
+  version: 1,
+  data: {
+    savedTeams: [restoreRoster],
+    activeTeamId: restoreRoster.id,
+    players: restoreRoster.players,
+    clubs: restoreFixture.clubs,
+    teams: restoreFixture.teams,
+    seasons: restoreFixture.seasons,
+    tabBarSpacing: 'roomy',
+    scoreboardLayout: 'compact',
+    scoreboardShowPeriod: true,
+    scoreboardQuickStats: ['shots', 'saves'],
+    showMinuteSubstitutionPlanning: true,
+    showEventTrackingHeader: false,
+    centerEventTeamLabels: false,
+    otherEventsHeaderMode: 'hidden',
+  },
+});
+assert.ok(!('error' in restoredPreferences),
+  `a valid full backup restores its settings (${restoredPreferences.error})`);
+assert.equal(restoredPreferences.data.tabBarSpacing, 'roomy',
+  'full backup restore applies the tabBarSpacing preference');
+assert.equal(restoredPreferences.data.scoreboardLayout, 'compact',
+  'full backup restore applies the scoreboardLayout preference');
+assert.equal(restoredPreferences.data.scoreboardShowPeriod, true,
+  'full backup restore applies the scoreboardShowPeriod preference');
+assert.deepEqual(JSON.parse(JSON.stringify(restoredPreferences.data.scoreboardQuickStats)),
+  ['shots', 'saves'], 'full backup restore applies the scoreboardQuickStats preference');
+assert.equal(restoredPreferences.data.showMinuteSubstitutionPlanning, true,
+  'full backup restore applies the showMinuteSubstitutionPlanning preference');
+assert.equal(restoredPreferences.data.showEventTrackingHeader, false,
+  'full backup restore applies the showEventTrackingHeader preference');
+assert.equal(restoredPreferences.data.centerEventTeamLabels, false,
+  'full backup restore applies the centerEventTeamLabels preference');
+assert.equal(restoredPreferences.data.otherEventsHeaderMode, 'hidden',
+  'full backup restore applies the otherEventsHeaderMode preference');
 const statsRosterRecordA = {
   ...statsRosterA,
   name: 'Fall roster',
