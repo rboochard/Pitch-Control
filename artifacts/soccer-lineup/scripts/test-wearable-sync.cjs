@@ -314,6 +314,9 @@ assert.match(
 const phoneMatchScreen = fs.readFileSync(
   path.join(__dirname, "..", "app", "(tabs)", "gameday.tsx"),
   "utf8",
+) + fs.readFileSync(
+  path.join(__dirname, "..", "components", "gameday", "WatchSyncPanels.tsx"),
+  "utf8",
 );
 const watchScreen = fs.readFileSync(
   path.join(__dirname, "..", "android", "wear", "src", "main", "java", "com", "pitchcontrol", "app", "WatchActivity.kt"),

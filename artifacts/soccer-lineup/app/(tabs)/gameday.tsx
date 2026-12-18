@@ -1,9 +1,9 @@
-import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
+import { Feather } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, FlatList, Linking, Modal, Platform, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Alert, FlatList, Linking, Platform, ScrollView, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { AppPressable as Pressable, AppText as Text, AppTextInput as TextInput } from '@/components/AppControls';
+import { AppPressable as Pressable, AppText as Text } from '@/components/AppControls';
 import { GoalEntryModal } from '@/components/GoalEntryModal';
 import { KeyboardAwareScrollViewCompat } from '@/components/KeyboardAwareScrollViewCompat';
 import { MatchActionModal } from '@/components/MatchActionModal';
@@ -13,43 +13,58 @@ import { MatchSubstitutionPlanner } from '@/components/MatchSubstitutionPlanner'
 import { MatchSubstitutionModal } from '@/components/MatchSubstitutionModal';
 import { MatchCaptainPicker } from '@/components/MatchCaptainPicker';
 import { MatchClockText } from '@/components/MatchClockText';
-import { PlayerMarker } from '@/components/KitColors';
-import { PitchMarkings, PITCH_ASPECT_RATIO } from '@/components/PitchMarkings';
+import { PitchMarkings } from '@/components/PitchMarkings';
+import { MatchLineupMinutes } from '@/components/gameday/MatchLineupMinutes';
+import { EventTrackingContent, OtherEventsLandscape, TeamEventGroup } from '@/components/gameday/EventTrackingSection';
+import { ClockEditModal } from '@/components/gameday/ClockEditModal';
+import { MatchManagerModal } from '@/components/gameday/MatchManagerModal';
+import { OpponentEventModal } from '@/components/gameday/OpponentEventModal';
+import { PreMatchReadiness } from '@/components/gameday/PreMatchReadiness';
+import { ClockPauseModal, ShotOutcomeModal, ShotPromptModal } from '@/components/gameday/ShotModals';
+import { StartingLineupPickerModal } from '@/components/gameday/StartingLineupPickerModal';
+import { TeamChoiceModal } from '@/components/gameday/TeamChoiceModal';
+import { WatchSyncIssuesPanel, WatchSyncReviewPanel } from '@/components/gameday/WatchSyncPanels';
+import {
+  MATCH_EVENT_ICONS,
+  actionParticipants,
+  cardRecipientText,
+  confirmAction,
+  displayMatchName,
+  nextPlayingPeriodStatus,
+  periodEndAction,
+  suggestMatchPeriodForTime,
+} from '@/components/gameday/gamedayHelpers';
+import { styles } from '@/components/gameday/gamedayStyles';
 import { OpponentManagerModal } from '@/components/OpponentManagerModal';
 import { DateTimePickerButton } from '@/components/DateTimePickerButton';
-import { EventChoiceMenu, type EventChoiceOption } from '@/components/EventChoiceMenu';
+import { EventChoiceMenu } from '@/components/EventChoiceMenu';
 import { FoulInfractionMenu } from '@/components/FoulInfractionMenu';
 import { EventProgress } from '@/components/EventProgress';
 import { EventSelectionSummary, type EventSelectionSummaryRow } from '@/components/EventSelectionSummary';
 import { EmptyStateCard } from '@/components/EmptyStateCard';
 import {
   nestedSubmenuChoicePalette,
-  nestedSubmenuTogglePalette,
   selectableCardPalette,
   submenuChoicePalette,
-  submenuTogglePalette,
 } from '@/components/submenuChoicePalette';
 import { contentCardPalette } from '@/components/surfacePalette';
-import { getMatchGoalkeeperAtMoment, getMatchLineupHistory } from '@/data/matchLineups';
+import { getMatchLineupHistory } from '@/data/matchLineups';
 import { CalendarShortcut } from '@/components/SettingsShortcut';
 import { TeamContextSwitcher } from '@/components/TeamContextSwitcher';
-import { SCREEN_STACK_GAP, ScreenContextRow, ScreenHeader, ScreenHeaderActionButton, ScreenHeaderContextGroup, screenHeaderTopPadding } from '@/components/ScreenHeader';
+import { ScreenContextRow, ScreenHeader, ScreenHeaderActionButton, ScreenHeaderContextGroup, screenHeaderTopPadding } from '@/components/ScreenHeader';
 import { PortraitMenuRow } from '@/components/PortraitMenuRow';
 import { ProgressiveMenuRail } from '@/components/ProgressiveMenuRail';
 import { ProgressiveControlPane } from '@/components/ProgressiveControlPane';
 import { ExpandedMenuContent } from '@/components/ExpandedMenuContent';
 import { InsetDivider } from '@/components/InsetDivider';
 import { RosterDisclosureHeader } from '@/components/RosterDisclosureHeader';
-import { TEXT_ROLE_FONT_FAMILY, TEXT_ROLE_SIZE, TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
 import { APP_ICON_REGISTRY } from '@/constants/iconRegistry';
 import {
   formatSeasonRosterPath,
   generateTeamAbbreviation,
   googleMapsUrlForVenue,
-  TEAM_WARMUP_CATEGORIES,
   type OpponentRecord,
 } from '@/data/organizations';
-import { lineupPlayerName } from '@/data/lineupDisplay';
 import {
   getScoreboardSides,
   SCOREBOARD_LAYOUT_OPTIONS,
@@ -58,7 +73,7 @@ import {
   SCOREBOARD_SIDE_OPTIONS,
 } from '@/data/scoreboardDisplay';
 import { getFieldKitOptions, getKitForChoice, type KitChoice } from '@/data/kit';
-import { FORMATIONS, formationDisplayName } from '@/data/squad';
+import { FORMATIONS } from '@/data/squad';
 import { getMatchTeamStats } from '@/data/playerStats';
 import { usePerformanceScreenCommit } from '@/data/performanceDiagnostics';
 import {
@@ -66,24 +81,20 @@ import {
   getMatchElapsedSeconds,
   getMatchOnField,
   getMatchPeriodNumber,
-  getMatchPlayerMinutes,
   getMatchStartingLineup,
   getDefaultHalfLengthMinutes,
   normalizeMatchCaptainIds,
   isMatchClockPeriod,
-  isMatchInProgress,
   CLOCK_PAUSE_REASONS,
   FOUL_INFRACTION_OPTIONS,
   ASSIST_TYPE_OPTIONS,
   GOAL_TYPE_OPTIONS,
   MATCH_ACTION_OPTIONS,
-  MATCH_PERIOD_OPTIONS,
   CARD_RECIPIENT_OPTIONS,
   RESTART_OPTIONS,
   SAVE_STANCE_OPTIONS,
   SAVE_TYPE_OPTIONS,
   TACKLE_TYPE_OPTIONS,
-  type ClockPauseReason,
   type CardRecipientType,
   type CardType,
   type FoulInfractionType,
@@ -98,196 +109,10 @@ import {
 } from '@/data/gameday';
 import { useColors } from '@/hooks/useColors';
 import { useCompactCardStyle } from '@/hooks/useCompactCardStyle';
-import { useMatchNow } from '@/hooks/useMatchNow';
-import { getRestartRule } from '@/data/restartRules';
 import { useSquadSelection } from '@/store/SquadContext';
-import { formatDateTime, formatIsoDate, parseDisplayDate } from '@/data/dateFormat';
-import { CARD_SPACING } from '@/constants/cardSpacing';
-import { MODAL_SCRIM_COLOR } from '@/constants/colors';
+import { formatDateTime, formatIsoDate } from '@/data/dateFormat';
 import { getScreenContentBottomPadding, isWideWorkspace, MAX_SCREEN_CONTENT_WIDTH } from '@/constants/responsive';
 import { VIRTUALIZED_LIST_PROPS } from '@/constants/listVirtualization';
-
-const CARD_RECIPIENT_MENU_OPTIONS: EventChoiceOption[] = [
-  { id: 'player', label: 'Player' },
-  { id: 'coach', label: 'Coach' },
-];
-
-const MATCH_EVENT_ICONS: Record<MatchActionType | 'goal', (typeof APP_ICON_REGISTRY.matchEvents)[keyof typeof APP_ICON_REGISTRY.matchEvents]> =
-  APP_ICON_REGISTRY.matchEvents;
-function displayMatchName(match: GameDayMatch, dateFormat: 'MDY' | 'DMY'): string {
-  const opponent = match.opponentName.trim() || 'Opponent TBD';
-  return `vs. ${opponent} · ${matchDateLabel(match.date, dateFormat)}`;
-}
-
-function matchDateLabel(date: string, dateFormat: 'MDY' | 'DMY'): string {
-  if (!date) return 'Date not set';
-  return formatIsoDate(date, dateFormat) || 'Date not set';
-}
-
-function localDateToIso(value: Date): string {
-  const pad = (part: number) => String(part).padStart(2, '0');
-  return `${value.getFullYear()}-${pad(value.getMonth() + 1)}-${pad(value.getDate())}`;
-}
-
-function parseMatchTime(value: string): Date {
-  const parsed = value.trim().match(/^(\d{1,2}):(\d{2})\s*([ap])?\.?m?\.?$/i);
-  const date = new Date();
-  if (!parsed) return date;
-  let hours = Math.max(0, Math.min(23, Number(parsed[1])));
-  const minutes = Math.max(0, Math.min(59, Number(parsed[2])));
-  if (parsed[3]) {
-    const isPm = parsed[3].toLowerCase() === 'p';
-    hours = (hours % 12) + (isPm ? 12 : 0);
-  }
-  date.setHours(hours, minutes, 0, 0);
-  return date;
-}
-
-function formatPickerTime(value: Date): string {
-  return value.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
-}
-
-function periodEndAction(match: Pick<GameDayMatch, 'status' | 'periodFormat'>): { status: MatchStatus; label: string } | null {
-  if (match.periodFormat === 'quarters') {
-    const actions: Partial<Record<MatchStatus, { status: MatchStatus; label: string }>> = {
-      'first-quarter': { status: 'quarter-break', label: 'End 1st quarter' },
-      'second-quarter': { status: 'halftime', label: 'End 2nd quarter' },
-      'third-quarter': { status: 'three-quarter-break', label: 'End 3rd quarter' },
-      'fourth-quarter': { status: 'ended', label: 'End match' },
-    };
-    return actions[match.status] ?? null;
-  }
-  const actions: Partial<Record<MatchStatus, { status: MatchStatus; label: string }>> = {
-    'first-half': { status: 'halftime', label: 'End half' },
-    'second-half': { status: 'ended', label: 'End match' },
-  };
-  return actions[match.status] ?? null;
-}
-
-function nextPlayingPeriodStatus(status: MatchStatus, periodFormat: GameDayMatch['periodFormat']): MatchStatus | null {
-  if (periodFormat === 'quarters') {
-    if (status === 'quarter-break') return 'second-quarter';
-    if (status === 'halftime') return 'third-quarter';
-    if (status === 'three-quarter-break') return 'fourth-quarter';
-  } else if (status === 'halftime') {
-    return 'second-half';
-  }
-  return null;
-}
-
-function matchPeriodChoices(
-  periodFormat: GameDayMatch['periodFormat'],
-  includePregame = false,
-): { status: MatchStatus; label: string }[] {
-  const choices: { status: MatchStatus; label: string }[] = periodFormat === 'quarters'
-    ? [
-        { status: 'first-quarter', label: 'Q1' },
-        { status: 'quarter-break', label: 'Q1 Break' },
-        { status: 'second-quarter', label: 'Q2' },
-        { status: 'halftime', label: 'Half time' },
-        { status: 'third-quarter', label: 'Q3' },
-        { status: 'three-quarter-break', label: 'Q3 Break' },
-        { status: 'fourth-quarter', label: 'Q4' },
-        { status: 'ended', label: 'Full time' },
-      ]
-    : [
-        { status: 'first-half', label: '1st Half' },
-        { status: 'halftime', label: 'Half time' },
-        { status: 'second-half', label: '2nd Half' },
-        { status: 'ended', label: 'Full time' },
-      ];
-  return includePregame ? [{ status: 'scheduled', label: 'Pregame' }, ...choices] : choices;
-}
-
-function matchPeriodOptionLabel(status: MatchStatus, periodFormat: GameDayMatch['periodFormat']): string {
-  return matchPeriodChoices(periodFormat).find((option) => option.status === status)?.label ?? 'Not started';
-}
-
-function suggestMatchPeriodForTime(
-  elapsedSeconds: number,
-  periodFormat: GameDayMatch['periodFormat'],
-  halfLengthMinutes: number,
-): MatchStatus {
-  const halfSeconds = Math.max(1, halfLengthMinutes) * 60;
-  if (periodFormat === 'halves') {
-    if (elapsedSeconds < halfSeconds) return 'first-half';
-    if (elapsedSeconds === halfSeconds) return 'halftime';
-    if (elapsedSeconds < halfSeconds * 2) return 'second-half';
-    return 'ended';
-  }
-  const quarterSeconds = Math.max(1, Math.round(halfSeconds / 2));
-  if (elapsedSeconds < quarterSeconds) return 'first-quarter';
-  if (elapsedSeconds === quarterSeconds) return 'quarter-break';
-  if (elapsedSeconds < quarterSeconds * 2) return 'second-quarter';
-  if (elapsedSeconds === quarterSeconds * 2) return 'halftime';
-  if (elapsedSeconds < quarterSeconds * 3) return 'third-quarter';
-  if (elapsedSeconds === quarterSeconds * 3) return 'three-quarter-break';
-  if (elapsedSeconds < quarterSeconds * 4) return 'fourth-quarter';
-  return 'ended';
-}
-
-function actionParticipants(action: GameDayMatch['actions'][number]): string {
-  if (action.type === 'good-pass') {
-    return `${action.fromPlayerName ?? 'Unknown passer'} → ${action.toPlayerName ?? 'Unknown receiver'}`;
-  }
-  if (action.type === 'card' && action.cardRecipientType !== 'player') {
-    return CARD_RECIPIENT_OPTIONS.find(({ id }) => id === action.cardRecipientType)?.label ?? 'Card recipient not recorded';
-  }
-  return action.playerName ?? 'Unknown player';
-}
-
-function cardRecipientText(type: CardRecipientType | null): string {
-  return CARD_RECIPIENT_OPTIONS.find(({ id }) => id === type)?.label ?? '';
-}
-
-function confirmAction(title: string, message: string, action: () => void): void {
-  if (Platform.OS === 'web') {
-    if (window.confirm(`${title}\n${message}`)) action();
-  } else {
-    Alert.alert(title, message, [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Delete', style: 'destructive', onPress: action },
-    ]);
-  }
-}
-
-const MatchLineupMinutes = React.memo(function MatchLineupMinutes({
-  match,
-  participants,
-  onField,
-}: {
-  match: GameDayMatch;
-  participants: { id: string; name: string }[];
-  onField: ReturnType<typeof getMatchOnField>;
-}) {
-  const colors = useColors();
-  const matchNow = useMatchNow(match, 'minute');
-  const playerMinutes = useMemo(() => getMatchPlayerMinutes(match, matchNow), [match, matchNow]);
-  return (
-    <View style={styles.lineupMinutesRows} testID="gameday-lineup-minutes-list">
-      {participants.map((participant) => {
-        const position = onField.find((entry) => entry.playerId === participant.id)?.positionCode;
-        return (
-          <View key={participant.id} style={[styles.lineupMinuteRow, { borderBottomColor: colors.border }]}
-            testID={`gameday-lineup-minute-${participant.id}`}>
-            <Text style={[styles.lineupMinutePosition, { color: position ? colors.primary : colors.mutedForeground }]}>
-              {position ?? 'SUB'}
-            </Text>
-            <View style={styles.lineupMinuteNameWrap}>
-              <Text numberOfLines={1} style={[styles.lineupMinuteName, { color: colors.foreground }]}>{participant.name}</Text>
-              {match.captainPlayerIds.includes(participant.id) ? (
-                <View style={[styles.captainMark, { backgroundColor: colors.primarySoft }]} testID={`gameday-captain-mark-${participant.id}`}>
-                  <Text style={[styles.captainMarkText, { color: colors.primary }]}>C</Text>
-                </View>
-              ) : null}
-            </View>
-            <Text style={[styles.lineupMinuteValue, { color: colors.foreground }]}>{playerMinutes.get(participant.id) ?? 0}′</Text>
-          </View>
-        );
-      })}
-    </View>
-  );
-});
 
 export default function GameDayScreen() {
   usePerformanceScreenCommit('Game Day');
@@ -561,99 +386,6 @@ export default function GameDayScreen() {
       ?? formation
     : formation;
   const matchLineupSlots = matchLineupFormation.rows.flatMap((row) => row.slots);
-  const toggleOpponentMenu = (id: string) => {
-    const nextId = expandedOpponentChoiceId === id ? null : id;
-    setExpandedOpponentChoiceId(nextId);
-    if (id === 'card-recipient' || id === 'foul-card-recipient') {
-      setExpandedOpponentCardRecipient(nextId && opponentCardRecipientType !== 'player' ? 'coach' : null);
-    }
-  };
-  const nextOpponentChoiceId = (id: string, optionId: string): string | null => {
-    const afterOptionalCard = eligiblePlayers.length ? 'fouled-player' : 'restart-awarded';
-    if (id === 'infraction') return optionId === 'other' ? 'other-description' : 'foul-card';
-    if (id === 'foul-card') return optionId === 'none' ? afterOptionalCard : 'foul-card-recipient';
-    if (id === 'foul-card-recipient') return optionId === 'coach'
-      ? id
-      : eligiblePlayers.length ? 'fouled-player' : 'restart-awarded';
-    if (id === 'fouled-player') return 'restart-awarded';
-    if (id === 'restart-awarded') return eligiblePlayers.length ? 'restart-taker' : 'opponent-player';
-    if (id === 'restart-taker' || id === 'restart-number') return 'opponent-player';
-    if (id === 'shot-target') return 'opponent-player';
-    if (id === 'save-type') return 'save-stance';
-    if (id === 'tackle-type') return 'turnover-lost';
-    if (id === 'turnover-lost') return 'opponent-player';
-    if (id === 'save-stance') return 'opponent-player';
-    if (id === 'card-color') return 'card-recipient';
-    if (id === 'card-recipient') return optionId === 'coach' ? id : 'opponent-player';
-    return null;
-  };
-  const renderOpponentChoiceMenu = (
-    id: string,
-    label: string,
-    value: string | null,
-    options: readonly EventChoiceOption[],
-    onSelect: (optionId: string) => void,
-    optional = false,
-    placeholder = 'Choose',
-  ) => (
-    <EventChoiceMenu
-      id={id}
-      label={label}
-      value={value}
-      options={options}
-      expanded={expandedOpponentChoiceId === id}
-      onToggle={toggleOpponentMenu}
-      onSelect={(optionId) => {
-        onSelect(optionId);
-        setExpandedOpponentChoiceId(nextOpponentChoiceId(id, optionId));
-      }}
-      optional={optional}
-      placeholder={placeholder}
-      testIDPrefix={`opponent-${id}`}
-    />
-  );
-  const renderOpponentTextMenu = (
-    id: string,
-    label: string,
-    value: string,
-    placeholder: string,
-    onChangeText: (value: string) => void,
-    nextId: string | null,
-    keyboardType?: 'default' | 'number-pad',
-    testID?: string,
-  ) => {
-    const hasValue = !!value.trim();
-    const options = hasValue ? [{ id: 'entered', label: value.trim() }] : [];
-    return (
-      <View onLayout={(event) => opponentActionY(id, event.nativeEvent.layout.y)}>
-        <EventChoiceMenu
-          id={id}
-          label={label}
-          value={hasValue ? 'entered' : null}
-          options={options}
-          expanded={expandedOpponentChoiceId === id}
-          onToggle={toggleOpponentMenu}
-          onSelect={() => {}}
-          placeholder={placeholder}
-          testIDPrefix={`opponent-${id}`}
-        >
-          <TextInput
-            value={value}
-            onChangeText={onChangeText}
-            onSubmitEditing={() => setExpandedOpponentChoiceId(nextId)}
-            keyboardType={keyboardType}
-            returnKeyType="done"
-            placeholder={placeholder}
-            placeholderTextColor={colors.mutedForeground}
-            maxLength={keyboardType === 'number-pad' ? 3 : 240}
-            multiline={keyboardType !== 'number-pad'}
-            style={[styles.input, { color: colors.foreground, backgroundColor: colors.card, borderColor: colors.border }]}
-            testID={testID}
-          />
-        </EventChoiceMenu>
-      </View>
-    );
-  };
   const captureEventMoment = () => {
     const recordedAt = new Date().toISOString();
     const minute = activeMatch
@@ -1084,202 +816,6 @@ export default function GameDayScreen() {
     : null;
   const foulPickerOnField = goalMatchOnField.filter((starter) =>
     eligiblePlayers.some((player) => player.id === starter.playerId));
-  const renderFoulTeamPlayerMenu = (
-    id: 'fouled-player' | 'restart-taker' | 'turnover-lost',
-    label: string,
-    selectedId: string | null,
-    onSelect: (playerId: string) => void,
-    placeholder = 'Choose player',
-  ) => {
-    const options = eligiblePlayers.map((player) => ({
-      id: player.id,
-      label: `${player.jerseyNumber.trim() ? `#${player.jerseyNumber.trim()} ` : ''}${player.nickname.trim() || player.firstName.trim() || player.lastName.trim()}`,
-    }));
-    const fieldIds = new Set(foulPickerOnField.map((starter) => starter.playerId));
-    const benchPlayers = eligiblePlayers.filter((player) => !fieldIds.has(player.id));
-    const sortedRows = foulPickerFormation
-      ? keeperAtTop ? foulPickerFormation.rows : [...foulPickerFormation.rows].reverse()
-      : [];
-    const startersBySlot = new Map(foulPickerOnField.map((starter) => [starter.slotId, starter]));
-    const selectPlayer = (playerId: string) => {
-      onSelect(playerId);
-      setFoulPlayerBenchExpanded(false);
-      setExpandedOpponentChoiceId(nextOpponentChoiceId(id, playerId));
-    };
-    if (!foulPickerFormation || !foulPickerOnField.length) {
-      return (
-        <View onLayout={(event) => opponentActionY(id, event.nativeEvent.layout.y)}>
-          {renderOpponentChoiceMenu(id, label, selectedId, options, selectPlayer, false, placeholder)}
-        </View>
-      );
-    }
-    return (
-      <View onLayout={(event) => opponentActionY(id, event.nativeEvent.layout.y)}>
-        <EventChoiceMenu
-          id={id}
-          label={label}
-          value={selectedId}
-          options={options}
-          expanded={expandedOpponentChoiceId === id}
-          onToggle={toggleOpponentMenu}
-          onSelect={selectPlayer}
-          placeholder={placeholder}
-          testIDPrefix={`opponent-${id}`}
-        >
-          <View
-            style={[
-              styles.foulFormationPitch,
-              foulPickerFormation.custom ? styles.customFoulFormationPitch : null,
-              { backgroundColor: colors.pitch, borderColor: colors.pitchLine },
-            ]}
-            testID={`opponent-${id}-formation-picker`}
-          >
-            {foulPickerFormation.custom ? (
-              <>
-                <PitchMarkings color={colors.pitchLine} testID={`opponent-${id}-custom-pitch-markings`} />
-                {foulPickerFormation.rows.flatMap((row) => row.slots.map((slot) => {
-                  const starter = startersBySlot.get(slot.id);
-                  const player = starter && eligiblePlayers.find((candidate) => candidate.id === starter.playerId);
-                  if (!starter || !player) return null;
-                  const selected = selectedId === player.id;
-                  const name = lineupPlayerName(player, lineupDisplay) || player.nickname.trim() || player.firstName.trim() || 'Player';
-                  return (
-                    <Pressable
-                      key={player.id}
-                      accessibilityRole="button"
-                      accessibilityLabel={`${name}, ${slot.displayName || starter.positionCode}`}
-                      accessibilityState={{ selected }}
-                      onPress={() => selectPlayer(player.id)}
-                      style={({ pressed }) => [
-                        styles.foulFormationPlayer,
-                        styles.customFoulFormationPlayer,
-                        {
-                          left: `${slot.x ?? 50}%`,
-                          top: `${keeperAtTop ? 100 - (slot.y ?? 50) : slot.y ?? 50}%`,
-                          opacity: pressed ? 0.72 : 1,
-                        },
-                      ]}
-                      testID={`opponent-${id}-option-${player.id}`}
-                    >
-                      <View style={[styles.foulMarkerWrap, selected ? { borderColor: colors.primary, backgroundColor: colors.primarySoft } : null]}>
-                        <PlayerMarker
-                          shape={lineupDisplay.markerShape}
-                          color={starter.positionCode === 'GK' ? displayKit.keeper : displayKit.outfield}
-                          number={lineupDisplay.number ? player.jerseyNumber : ''}
-                          size={38}
-                        />
-                      </View>
-                      <Text numberOfLines={1} style={[styles.foulFormationPlayerName, { color: colors.pitchText }]}>
-                        {name} · {slot.displayName || starter.positionCode}
-                      </Text>
-                    </Pressable>
-                  );
-                }))}
-              </>
-            ) : sortedRows.map((row) => {
-              const slots = keeperAtTop ? [...row.slots].reverse() : row.slots;
-              const rowPlayers = slots.flatMap((slot) => {
-                const starter = startersBySlot.get(slot.id);
-                const player = starter ? eligiblePlayers.find((candidate) => candidate.id === starter.playerId) : null;
-                return starter && player ? [{ starter, player }] : [];
-              });
-              if (!rowPlayers.length) return null;
-              return (
-                <View key={row.label} style={styles.foulFormationLine}>
-                  {rowPlayers.map(({ starter, player }) => {
-                    const selected = selectedId === player.id;
-                    const name = lineupPlayerName(player, lineupDisplay) || player.nickname.trim() || player.firstName.trim() || 'Player';
-                    return (
-                      <Pressable
-                        key={player.id}
-                        accessibilityRole="button"
-                        accessibilityLabel={`${name}, ${starter.positionCode}`}
-                        accessibilityState={{ selected }}
-                        onPress={() => selectPlayer(player.id)}
-                        style={({ pressed }) => [styles.foulFormationPlayer, { opacity: pressed ? 0.72 : 1 }]}
-                        testID={`opponent-${id}-option-${player.id}`}
-                      >
-                        <View style={[styles.foulMarkerWrap, selected ? { borderColor: colors.primary, backgroundColor: colors.primarySoft } : null]}>
-                          <PlayerMarker
-                            shape={lineupDisplay.markerShape}
-                            color={starter.positionCode === 'GK' ? displayKit.keeper : displayKit.outfield}
-                            number={lineupDisplay.number ? player.jerseyNumber : ''}
-                            size={38}
-                          />
-                        </View>
-                        <Text numberOfLines={1} style={[styles.foulFormationPlayerName, { color: colors.pitchText }]}>
-                          {name} · {starter.positionCode}
-                        </Text>
-                      </Pressable>
-                    );
-                  })}
-                </View>
-              );
-            })}
-          </View>
-          {benchPlayers.length ? (
-            <View style={[styles.foulFormationBench, { backgroundColor: colors.secondary, borderColor: colors.border }]}>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityState={{ expanded: foulPlayerBenchExpanded }}
-                onPress={() => setFoulPlayerBenchExpanded((expanded) => !expanded)}
-                style={[
-                  styles.foulFormationBenchHeader,
-                  {
-                    backgroundColor: submenuTogglePalette(colors, foulPlayerBenchExpanded).backgroundColor,
-                    borderColor: submenuTogglePalette(colors, foulPlayerBenchExpanded).borderColor,
-                    borderWidth: 1,
-                    borderRadius: 8,
-                  },
-                ]}
-                testID="opponent-foul-picker-bench-toggle"
-              >
-                <Text style={[styles.foulFormationBenchLabel, { color: colors.mutedForeground }]}>
-                  Bench · {benchPlayers.length}
-                </Text>
-                <Feather
-                  name={foulPlayerBenchExpanded ? 'chevron-up' : 'chevron-down'}
-                  size={16}
-                  color={submenuTogglePalette(colors, foulPlayerBenchExpanded).chevronColor}
-                />
-              </Pressable>
-              {foulPlayerBenchExpanded ? (
-                <View style={styles.foulFormationLine}>
-                  {benchPlayers.map((player) => {
-                    const selected = selectedId === player.id;
-                    const name = lineupPlayerName(player, lineupDisplay) || player.nickname.trim() || player.firstName.trim() || 'Player';
-                    return (
-                      <Pressable
-                        key={player.id}
-                        accessibilityRole="button"
-                        accessibilityLabel={`${name}, bench`}
-                        accessibilityState={{ selected }}
-                        onPress={() => selectPlayer(player.id)}
-                        style={({ pressed }) => [styles.foulFormationPlayer, { opacity: pressed ? 0.72 : 1 }]}
-                        testID={`opponent-${id}-option-${player.id}`}
-                      >
-                        <View style={[styles.foulMarkerWrap, selected ? { borderColor: colors.primary, backgroundColor: colors.primarySoft } : null]}>
-                          <PlayerMarker
-                            shape={lineupDisplay.markerShape}
-                            color={displayKit.outfield}
-                            number={lineupDisplay.number ? player.jerseyNumber : ''}
-                            size={38}
-                          />
-                        </View>
-                        <Text numberOfLines={1} style={[styles.foulFormationPlayerName, { color: colors.foreground }]}>
-                          {name}
-                        </Text>
-                      </Pressable>
-                    );
-                  })}
-                </View>
-              ) : null}
-            </View>
-          ) : null}
-        </EventChoiceMenu>
-      </View>
-    );
-  };
   const homeScore = activeMatch?.goals.length ?? 0;
   const awayScore = activeMatch?.opponentEvents.filter((event) => event.type === 'goal').length ?? 0;
   const scoreboardSides = getScoreboardSides({
@@ -2013,394 +1549,33 @@ export default function GameDayScreen() {
       beginOpponentQuickAction(type);
     }
   };
-  const renderTeamEventGroup = (
-    team: typeof scoreboardSides[number],
-    landscape = false,
-  ) => (
-    <View
-      key={team.side}
-      style={[
-        styles.eventTeamGroup,
-        landscape ? styles.eventTeamGroupLandscape : null,
-        landscape ? contentCardPalette(colors) : null,
-      ]}
-      testID={`gameday-event-team-panel-${team.side}`}
-    >
-      <Text
-        style={[
-          styles.fieldLabel,
-          {
-            color: colors.foreground,
-            textAlign: landscape || centerEventTeamLabels ? 'center' : 'left',
-          },
-        ]}
-        testID={`gameday-event-team-label-${team.side}`}
-      >
-        {team.label}
-      </Text>
-      <View style={[styles.eventQuickGrid, landscape ? styles.eventQuickGridLandscape : null]}>
-        {([
-          ['shot', 'Shot'],
-          ['good-save', 'Save'],
-          ['goal', 'Goal'],
-          ['good-tackle', 'Tackle'],
-        ] as const).map(([type, title]) => (
-          <Pressable
-            key={`${team.side}-${type}`}
-            accessibilityRole="button"
-            accessibilityLabel={`${team.label} ${title}`}
-            onPress={() => recordQuickEvent(team.side, type)}
-            style={[
-              styles.quickEventButton,
-              landscape ? styles.quickEventButtonLandscape : null,
-              { backgroundColor: colors.secondary, borderColor: colors.border },
-            ]}
-            testID={`gameday-${team.side}-${type}`}
-          >
-            <Feather name={MATCH_EVENT_ICONS[type]} size={landscape ? 19 : 17} color={colors.primary} />
-            <Text
-              style={[
-                styles.trackingButtonText,
-                landscape ? styles.trackingButtonTextLandscape : null,
-                { color: colors.foreground },
-              ]}
-            >
-              {title}
-            </Text>
-          </Pressable>
-        ))}
-      </View>
-    </View>
+  const renderWearableSyncIssues = () => (
+    <WatchSyncIssuesPanel
+      colors={colors}
+      dateFormat={dateFormat}
+      matches={matches}
+      wearableSyncIssues={wearableSyncIssues}
+      watchSyncExpanded={watchSyncExpanded}
+      onToggleExpanded={() => setWatchSyncExpanded((expanded) => !expanded)}
+      allWatchSyncIssuesVisible={allWatchSyncIssuesVisible}
+      onToggleAllVisible={() => setAllWatchSyncIssuesVisible((visible) => !visible)}
+    />
   );
-  const renderOtherEventActions = (landscape = false) => (
-    <View style={[styles.eventActionRow, landscape ? styles.eventActionRowLandscape : null]}>
-      {([
-        ['good-pass', 'foul', 'interception'],
-      ] as const).flatMap((row) => row).map((actionId) => {
-        const option = MATCH_ACTION_OPTIONS.find((item) => item.id === actionId)!;
-        const buttonLabel = option.id === 'foul' ? 'Foul' : option.label;
-        const asksTeam = ['foul', 'interception'].includes(option.id);
-        return (
-          <Pressable
-            key={option.id}
-            accessibilityRole="button"
-            accessibilityLabel={buttonLabel}
-            onPress={() => {
-              if (asksTeam) beginSharedAction(option.id as 'shot' | 'foul' | 'interception');
-              else {
-                setActionRecordedAt(captureEventMoment().recordedAt);
-                setActionType(option.id);
-              }
-            }}
-            style={[
-              styles.trackingButton,
-              styles.eventActionButton,
-              landscape ? styles.eventActionButtonLandscape : null,
-              { backgroundColor: colors.secondary, borderColor: colors.border },
-            ]}
-            testID={`gameday-add-${option.id}`}
-          >
-            <Feather name={MATCH_EVENT_ICONS[option.id]} size={18} color={colors.primary} />
-            <Text style={[styles.trackingButtonText, { color: colors.foreground }]}>{buttonLabel}</Text>
-          </Pressable>
-        );
-      })}
-    </View>
+  const renderWearableSyncReview = () => (
+    <WatchSyncReviewPanel
+      colors={colors}
+      dateFormat={dateFormat}
+      matches={matches}
+      wearableSyncReviewRequired={wearableSyncReviewRequired}
+      wearableSyncReviewItems={wearableSyncReviewItems}
+      selectedWatchSyncReviewIds={selectedWatchSyncReviewIds}
+      onSelectedIdsChange={setSelectedWatchSyncReviewIds}
+      allWatchSyncReviewVisible={allWatchSyncReviewVisible}
+      onToggleAllVisible={() => setAllWatchSyncReviewVisible((visible) => !visible)}
+      onApprove={approveWearableSyncReview}
+      onDiscard={discardWearableSyncReview}
+    />
   );
-  const renderOtherEventsLandscape = () => (
-    <View style={[styles.eventTrackingContent, contentCardPalette(colors)]} testID="gameday-event-tracking">
-      {showEventTrackingHeader && otherEventsHeaderMode !== 'hidden' ? (
-        <Text
-          style={[
-            styles.fieldLabel,
-            {
-              color: colors.mutedForeground,
-              textAlign: otherEventsHeaderMode === 'center' ? 'center' : 'left',
-            },
-          ]}
-          testID="gameday-other-events-heading"
-        >
-          Other Events
-        </Text>
-      ) : null}
-      {renderOtherEventActions(true)}
-    </View>
-  );
-  const renderEventTrackingContent = () => activeMatch ? (
-    <View style={[styles.eventTrackingContent, contentCardPalette(colors)]} testID="gameday-event-tracking">
-      {showEventTrackingHeader ? (
-        <Text testID="gameday-track-events-heading" style={[styles.cardTitle, { color: colors.foreground }]}>Track Events</Text>
-      ) : null}
-      <View style={styles.eventTeamsRow}>
-        {scoreboardSides.map((team) => renderTeamEventGroup(team))}
-      </View>
-      {showEventTrackingHeader && otherEventsHeaderMode !== 'hidden' ? (
-        <Text
-          style={[
-            styles.fieldLabel,
-            {
-              color: colors.mutedForeground,
-              textAlign: otherEventsHeaderMode === 'center' ? 'center' : 'left',
-            },
-          ]}
-          testID="gameday-other-events-heading"
-        >
-          Other Events
-        </Text>
-      ) : null}
-      {renderOtherEventActions()}
-    </View>
-  ) : null;
-  const watchSyncPalette = submenuTogglePalette(colors, watchSyncExpanded);
-  const renderWearableSyncIssues = () => wearableSyncIssues.length > 0 ? (
-    <View
-      style={[styles.watchSyncCard, contentCardPalette(colors)]}
-      testID="gameday-watch-sync-issues"
-    >
-      <Pressable
-        accessibilityRole="button"
-        accessibilityState={{ expanded: watchSyncExpanded }}
-        onPress={() => setWatchSyncExpanded((expanded) => !expanded)}
-        style={[
-          styles.watchSyncHeader,
-          {
-            backgroundColor: watchSyncPalette.backgroundColor,
-            borderColor: watchSyncPalette.borderColor,
-            borderWidth: 1,
-            borderRadius: 10,
-            paddingHorizontal: 8,
-          },
-        ]}
-      >
-        <View style={styles.watchSyncHeaderText}>
-          <Text style={[styles.watchSyncTitle, { color: colors.foreground }]}>
-            Watch Sync · {wearableSyncIssues.length} need attention
-          </Text>
-          <Text style={[styles.watchSyncHint, { color: colors.mutedForeground }]}>
-            Events are kept on the watch until the phone accepts them.
-          </Text>
-        </View>
-        <Feather name={watchSyncExpanded ? 'chevron-up' : 'chevron-down'} size={18} color={watchSyncPalette.chevronColor} />
-      </Pressable>
-      {watchSyncExpanded ? (
-        <View style={styles.watchSyncIssues}>
-          {(allWatchSyncIssuesVisible ? wearableSyncIssues : wearableSyncIssues.slice(0, 5)).map((issue) => {
-            const issueMatch = issue.matchId
-              ? matches.find((match) => match.id === issue.matchId)
-              : null;
-            const matchLabel = issueMatch
-              ? `${issueMatch.opponentName.trim() || 'Opponent'} · ${issueMatch.status.replace(/-/g, ' ')}`
-              : issue.matchId
-                ? `Match not found on phone · ${issue.matchId.slice(0, 8)}`
-                : 'Match not identified';
-            const eventLabel = issue.kind === 'good-pass'
-              ? 'Key pass'
-              : issue.kind.replace(/-/g, ' ');
-            const eventTime = issue.recordedAt && Number.isFinite(Date.parse(issue.recordedAt))
-              ? formatDateTime(issue.recordedAt, dateFormat)
-              : null;
-            return (
-              <View key={issue.key} style={[styles.watchSyncIssue, { borderTopColor: colors.border }]}>
-                <Text style={[styles.watchSyncIssueTitle, { color: colors.foreground }]}>
-                  {eventLabel}{eventTime ? ` · ${eventTime}` : ''}
-                </Text>
-                <Text style={[styles.watchSyncHint, { color: colors.mutedForeground }]}>
-                  For: {matchLabel}
-                </Text>
-                <Text style={[styles.watchSyncReason, { color: colors.foreground }]}>
-                  {issue.reason}
-                </Text>
-              </View>
-            );
-          })}
-          {wearableSyncIssues.length > 5 ? (
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => setAllWatchSyncIssuesVisible((visible) => !visible)}
-              style={styles.watchSyncMore}
-            >
-              <Text style={[styles.watchSyncMoreText, { color: colors.primary }]}>
-                {allWatchSyncIssuesVisible
-                  ? 'Show fewer events'
-                  : `Show all ${wearableSyncIssues.length} events`}
-              </Text>
-            </Pressable>
-          ) : null}
-        </View>
-      ) : null}
-    </View>
-  ) : null;
-  const renderWearableSyncReview = () => {
-    if (!wearableSyncReviewRequired) return null;
-    const importableIds = wearableSyncReviewItems
-      .filter((issue) => issue.canImport && issue.eventId)
-      .map((issue) => issue.eventId as string);
-    const allImportableSelected = importableIds.length > 0 &&
-      importableIds.every((id) => selectedWatchSyncReviewIds.includes(id));
-    return (
-    <View
-      style={[styles.watchSyncCard, contentCardPalette(colors)]}
-      testID="gameday-watch-sync-review"
-    >
-      <Text style={[styles.watchSyncTitle, { color: colors.foreground }]}>
-        Review {wearableSyncReviewItems.length} queued watch events
-      </Text>
-      <EventProgress
-        title="Watch event review"
-        steps={['Review', 'Select', 'Finish']}
-        activeIndex={selectedWatchSyncReviewIds.length > 0 ? 1 : 0}
-      />
-      <Text style={[styles.watchSyncHint, { color: colors.mutedForeground }]}>
-        Choose which older events to import. Unchecked events stay on the watch; new events sync automatically.
-      </Text>
-      <View style={styles.watchSyncIssues}>
-        {(allWatchSyncReviewVisible ? wearableSyncReviewItems : wearableSyncReviewItems.slice(0, 5)).map((issue) => {
-          const issueMatch = issue.matchId
-            ? matches.find((match) => match.id === issue.matchId)
-            : null;
-          const matchLabel = issueMatch
-            ? `${issueMatch.opponentName.trim() || 'Opponent'} · ${issueMatch.status.replace(/-/g, ' ')}`
-            : issue.matchId
-              ? `Match not found on phone · ${issue.matchId.slice(0, 8)}`
-              : 'Match not identified';
-          const eventLabel = issue.kind === 'good-pass'
-            ? 'Key pass'
-            : issue.kind.replace(/-/g, ' ');
-          const eventTime = issue.recordedAt && Number.isFinite(Date.parse(issue.recordedAt))
-            ? formatDateTime(issue.recordedAt, dateFormat)
-            : null;
-          const selected = issue.eventId !== null &&
-            selectedWatchSyncReviewIds.includes(issue.eventId);
-          return (
-            <View key={issue.key} style={[styles.watchSyncIssue, { borderTopColor: colors.border }]}>
-              <View style={styles.watchSyncReviewTitleRow}>
-                <Text style={[styles.watchSyncIssueTitle, { color: colors.foreground, flex: 1 }]}>
-                  {eventLabel}{eventTime ? ` · ${eventTime}` : ''}
-                </Text>
-                {issue.canImport && issue.eventId ? (
-                  <Pressable
-                    accessibilityRole="checkbox"
-                    accessibilityState={{ checked: selected }}
-                    accessibilityLabel={`${selected ? 'Remove' : 'Select'} ${eventLabel} for import`}
-                    onPress={() => setSelectedWatchSyncReviewIds((current) =>
-                      selected
-                        ? current.filter((id) => id !== issue.eventId)
-                        : [...current, issue.eventId as string],
-                    )}
-                    style={[
-                      styles.watchSyncSelect,
-                      { borderColor: selected ? colors.primary : colors.border },
-                      selected ? { backgroundColor: colors.primary } : null,
-                    ]}
-                  >
-                    <Text style={[
-                      styles.watchSyncSelectText,
-                      { color: selected ? colors.primaryForeground : colors.foreground },
-                    ]}>{selected ? '✓' : ''}</Text>
-                  </Pressable>
-                ) : null}
-              </View>
-              {issue.summary ? (
-                <Text style={[styles.watchSyncReason, { color: colors.foreground }]}>{issue.summary}</Text>
-              ) : null}
-              <Text style={[styles.watchSyncHint, { color: colors.mutedForeground }]}>For: {matchLabel}</Text>
-              <Text style={[styles.watchSyncHint, { color: colors.mutedForeground }]}>{issue.reason}</Text>
-            </View>
-          );
-        })}
-        {wearableSyncReviewItems.length > 5 ? (
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => setAllWatchSyncReviewVisible((visible) => !visible)}
-            style={styles.watchSyncMore}
-          >
-            <Text style={[styles.watchSyncMoreText, { color: colors.primary }]}>
-              {allWatchSyncReviewVisible
-                ? 'Show fewer events'
-                : `Show all ${wearableSyncReviewItems.length} events`}
-            </Text>
-          </Pressable>
-        ) : null}
-      </View>
-      <Pressable
-        accessibilityRole="button"
-        onPress={() => setSelectedWatchSyncReviewIds((current) =>
-          allImportableSelected ? [] : importableIds,
-        )}
-        style={styles.watchSyncMore}
-      >
-        <Text style={[styles.watchSyncMoreText, { color: colors.primary }]}>
-          {allImportableSelected ? 'Clear selection' : 'Select all importable'}
-        </Text>
-      </Pressable>
-      {selectedWatchSyncReviewIds.length > 0 ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={`Discard ${selectedWatchSyncReviewIds.length} selected queued events`}
-          onPress={() => Alert.alert(
-            `Discard ${selectedWatchSyncReviewIds.length} queued event${selectedWatchSyncReviewIds.length === 1 ? '' : 's'}?`,
-            'These events will be permanently removed from the watch and will not be added to match stats.',
-            [
-              { text: 'Keep events', style: 'cancel' },
-              {
-                text: 'Discard',
-                style: 'destructive',
-                onPress: () => {
-                  void discardWearableSyncReview(selectedWatchSyncReviewIds)
-                    .then((discardedCount) => {
-                      setSelectedWatchSyncReviewIds([]);
-                      Alert.alert(
-                        'Queued events discarded',
-                        `${discardedCount} event${discardedCount === 1 ? '' : 's'} removed from the watch.`,
-                      );
-                    })
-                    .catch((error: unknown) => {
-                      Alert.alert(
-                        'Could not discard all events',
-                        error instanceof Error ? error.message : 'The selected events remain queued on the watch.',
-                      );
-                    });
-                },
-              },
-            ],
-          )}
-          style={[
-            styles.watchSyncApprove,
-            styles.watchSyncDiscard,
-            { borderColor: colors.destructive },
-          ]}
-          testID="gameday-watch-sync-discard"
-        >
-          <Feather name="trash-2" size={15} color={colors.destructive} />
-          <Text style={[styles.watchSyncApproveText, { color: colors.destructive }]}>
-            Discard {selectedWatchSyncReviewIds.length} selected
-          </Text>
-        </Pressable>
-      ) : null}
-      <Pressable
-        accessibilityRole="button"
-        onPress={() => {
-          approveWearableSyncReview(selectedWatchSyncReviewIds);
-          setSelectedWatchSyncReviewIds([]);
-        }}
-        style={[
-          styles.watchSyncApprove,
-          {
-            backgroundColor: colors.primary,
-            borderColor: colors.primary,
-          },
-        ]}
-        testID="gameday-watch-sync-approve"
-      >
-        <Text style={[styles.watchSyncApproveText, { color: colors.primaryForeground }]}>
-          {selectedWatchSyncReviewIds.length > 0
-            ? `Import ${selectedWatchSyncReviewIds.length} selected and continue sync`
-            : 'Leave queued and continue sync'}
-        </Text>
-      </Pressable>
-    </View>
-    );
-  };
   const renderMatchControlRow = () => activeMatch ? (
     <View style={styles.matchControlRow} testID="gameday-match-controls">
       <Pressable
@@ -2488,248 +1663,26 @@ export default function GameDayScreen() {
   };
   const renderPreMatchReadiness = () => {
     if (!activeMatch || activeMatch.status !== 'scheduled') return null;
-    const selectedGoalkeeper = startingLineupPreview.find((starter) => starter.positionCode.toUpperCase() === 'GK');
-    const goalkeeperName = selectedGoalkeeper?.playerName ?? 'Not assigned';
-    const periodLength = activeMatch.periodFormat === 'quarters'
-      ? teamHalfLengthMinutes / 2
-      : teamHalfLengthMinutes;
-    const formattedPeriodLength = Number.isInteger(periodLength)
-      ? String(periodLength)
-      : periodLength.toFixed(1);
-    const kickoffDate = activeMatch.date ? formatIsoDate(activeMatch.date, dateFormat) : 'Date not set';
-    const kickoffTime = activeMatch.time || 'Time not set';
-    const kickoffSummary = `${kickoffDate}, ${kickoffTime}`;
-    const warmupSections = TEAM_WARMUP_CATEGORIES
-      .map((category) => ({
-        ...category,
-        activities: activeSquad?.warmupPlan?.[category.id] ?? [],
-      }))
-      .filter((category) => category.activities.length > 0);
-    const hasWarmups = warmupSections.length > 0;
-    const lineupWarningTitle = startingLineupPreview.length > 0 && !hasStartingLineupSelection
-      ? 'Starting lineup not applied'
-      : startingLineupHasUnavailablePlayer
-        ? 'Starting lineup needs an update'
-        : 'Starting lineup required';
-    const lineupWarningText = players.length === 0
-      ? 'Add a player to this team before starting the match.'
-      : eligiblePlayers.length === 0
-        ? 'Mark at least one roster player available for this match.'
-        : startingLineupHasUnavailablePlayer
-          ? 'Replace unavailable or removed players before starting the match.'
-          : startingLineupPreview.length > 0 && !hasStartingLineupSelection
-            ? 'Apply the current lineup or choose a saved lineup before starting this match.'
-            : 'Choose at least one available player before starting the clock.';
-
     return (
-      <View
-        style={[compactCardStyle(styles.preMatchReadinessCard), contentCardPalette(colors)]}
-        testID="gameday-pregame-readiness"
-      >
-        <View style={styles.preMatchReadinessHeader}>
-          <View style={styles.preMatchReadinessTitleGroup}>
-            <Feather name="check-square" size={16} color={colors.primary} />
-            <Text style={[styles.preMatchReadinessTitle, { color: colors.foreground }]}>Before kickoff</Text>
-          </View>
-          <View
-            style={[
-              styles.preMatchReadinessBadge,
-              {
-                backgroundColor: lineupIsReady ? colors.primarySoft : colors.secondary,
-                borderColor: lineupIsReady ? colors.primary : colors.border,
-              },
-            ]}
-            testID="gameday-pregame-status"
-          >
-            <Feather
-              name={lineupIsReady ? 'check-circle' : 'alert-circle'}
-              size={12}
-              color={lineupIsReady ? colors.primary : colors.mutedForeground}
-            />
-            <Text style={[
-              styles.preMatchReadinessBadgeText,
-              { color: lineupIsReady ? colors.primary : colors.mutedForeground },
-            ]}>
-              {lineupIsReady ? 'Lineup applied' : 'Needs lineup'}
-            </Text>
-          </View>
-        </View>
-        <View style={styles.preMatchReadinessGrid}>
-          {lineupNeedsSetup ? (
-            <View
-              style={[
-                styles.requiredSetupCard,
-                { backgroundColor: colors.primarySoft, borderColor: colors.primary },
-              ]}
-              testID="gameday-required-lineup"
-            >
-              <Feather name="alert-circle" size={18} color={colors.primary} />
-              <View style={styles.requiredSetupCopy}>
-                <Text style={[styles.requiredSetupTitle, { color: colors.foreground }]}>
-                  {lineupWarningTitle}
-                </Text>
-                <Text style={[styles.requiredSetupText, { color: colors.mutedForeground }]}>
-                  {lineupWarningText}
-                </Text>
-              </View>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={players.length === 0 ? 'Add players to roster' : 'Complete starting lineup'}
-                onPress={() => focusRequiredMatchLineup()}
-                style={[styles.requiredSetupButton, { backgroundColor: colors.primary }]}
-                testID="gameday-fix-required-lineup"
-              >
-                <Text numberOfLines={1} style={[styles.requiredSetupButtonText, { color: colors.primaryForeground }]}>
-                  {players.length === 0 ? 'Add players' : eligiblePlayers.length === 0 ? 'Review' : 'Choose lineup'}
-                </Text>
-                <Feather name="chevron-right" size={15} color={colors.primaryForeground} />
-              </Pressable>
-            </View>
-          ) : (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={`Starting lineup, ${startingLineupPreview.length} players applied`}
-              accessibilityHint="Opens the starting-lineup options"
-              onPress={() => focusRequiredMatchLineup()}
-              style={[
-                styles.preMatchReadinessItem,
-                { backgroundColor: colors.secondary, borderColor: colors.border },
-              ]}
-              testID="gameday-pregame-lineup"
-            >
-              <View style={styles.preMatchReadinessItemTopline}>
-                <Feather name="users" size={14} color={colors.primary} />
-                <Text style={[styles.preMatchReadinessLabel, { color: colors.mutedForeground }]}>Starting lineup</Text>
-                <Feather name="chevron-right" size={14} color={colors.mutedForeground} />
-              </View>
-              <Text numberOfLines={1} style={[styles.preMatchReadinessValue, { color: colors.foreground }]}>
-                {startingLineupPreview.length} players applied
-              </Text>
-              <Text numberOfLines={1} style={[styles.preMatchReadinessMeta, { color: colors.mutedForeground }]}>
-                {matchLineupFormation.name}
-              </Text>
-            </Pressable>
-          )}
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={`Goalkeeper, ${goalkeeperName}`}
-            accessibilityHint="Opens the match lineup editor"
-            onPress={openLineupForMatch}
-            style={[
-              styles.preMatchReadinessItem,
-              { backgroundColor: colors.secondary, borderColor: colors.border },
-            ]}
-            testID="gameday-pregame-goalkeeper"
-          >
-            <View style={styles.preMatchReadinessItemTopline}>
-              <Feather name="shield" size={14} color={selectedGoalkeeper ? colors.primary : colors.mutedForeground} />
-              <Text style={[styles.preMatchReadinessLabel, { color: colors.mutedForeground }]}>Goalkeeper</Text>
-              <Feather name="chevron-right" size={14} color={colors.mutedForeground} />
-            </View>
-            <Text numberOfLines={1} style={[styles.preMatchReadinessValue, { color: colors.foreground }]}>
-              {goalkeeperName}
-            </Text>
-            <Text numberOfLines={1} style={[styles.preMatchReadinessMeta, { color: colors.mutedForeground }]}>
-              {selectedGoalkeeper ? 'In the starting lineup' : 'Tap to review the lineup'}
-            </Text>
-          </Pressable>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={`Kickoff, ${kickoffSummary}`}
-            accessibilityHint="Opens match details to edit kickoff date and time"
-            onPress={openMatchSetupDetails}
-            style={[
-              styles.preMatchReadinessItem,
-              { backgroundColor: colors.secondary, borderColor: colors.border },
-            ]}
-            testID="gameday-pregame-kickoff"
-          >
-            <View style={styles.preMatchReadinessItemTopline}>
-              <Feather name="calendar" size={14} color={colors.primary} />
-              <Text style={[styles.preMatchReadinessLabel, { color: colors.mutedForeground }]}>Kickoff</Text>
-              <Feather name="chevron-right" size={14} color={colors.mutedForeground} />
-            </View>
-            <Text numberOfLines={1} style={[styles.preMatchReadinessValue, { color: colors.foreground }]}>
-              {kickoffDate}
-            </Text>
-            <Text numberOfLines={1} style={[styles.preMatchReadinessMeta, { color: colors.mutedForeground }]}>
-              {kickoffTime}
-            </Text>
-          </Pressable>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={`Match format, ${MATCH_PERIOD_OPTIONS.find(({ id }) => id === activeMatch.periodFormat)?.label ?? '2 halves'}, ${formattedPeriodLength} minutes each`}
-            accessibilityHint="Opens match details to edit the period format"
-            onPress={openMatchSetupDetails}
-            style={[
-              styles.preMatchReadinessItem,
-              { backgroundColor: colors.secondary, borderColor: colors.border },
-            ]}
-            testID="gameday-pregame-format"
-          >
-            <View style={styles.preMatchReadinessItemTopline}>
-              <Feather name="clock" size={14} color={colors.primary} />
-              <Text style={[styles.preMatchReadinessLabel, { color: colors.mutedForeground }]}>Match format</Text>
-              <Feather name="chevron-right" size={14} color={colors.mutedForeground} />
-            </View>
-            <Text numberOfLines={1} style={[styles.preMatchReadinessValue, { color: colors.foreground }]}>
-              {MATCH_PERIOD_OPTIONS.find(({ id }) => id === activeMatch.periodFormat)?.label ?? '2 halves'}
-            </Text>
-            <Text numberOfLines={1} style={[styles.preMatchReadinessMeta, { color: colors.mutedForeground }]}>
-              {formattedPeriodLength} min each
-            </Text>
-          </Pressable>
-        </View>
-        <View
-          style={[
-            styles.preMatchWarmups,
-            { backgroundColor: colors.secondary, borderColor: colors.border },
-          ]}
-          testID="gameday-pregame-warmups"
-        >
-          <View style={styles.preMatchWarmupsHeader}>
-            <View style={styles.preMatchReadinessTitleGroup}>
-              <Feather name="activity" size={15} color={colors.primary} />
-              <Text style={[styles.preMatchWarmupsTitle, { color: colors.foreground }]}>Warmups</Text>
-            </View>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Edit team warmup defaults"
-              onPress={() => router.push({ pathname: '/teams', params: { openSetup: 'warmups' } })}
-              style={styles.preMatchWarmupsEdit}
-              testID="gameday-edit-team-warmups"
-            >
-              <Text style={[styles.preMatchWarmupsEditText, { color: colors.primary }]}>Edit team defaults</Text>
-              <Feather name="chevron-right" size={14} color={colors.primary} />
-            </Pressable>
-          </View>
-          {hasWarmups ? (
-            <View style={styles.preMatchWarmupSections}>
-              {warmupSections.map((section) => (
-                <View key={section.id} style={styles.preMatchWarmupCategory} testID={`gameday-warmup-${section.id}`}>
-                  <Text style={[styles.preMatchWarmupCategoryLabel, { color: colors.mutedForeground }]}>
-                    {section.label}
-                  </Text>
-                  <View style={styles.preMatchWarmupActivities}>
-                    {section.activities.map((activity, index) => (
-                      <View key={`${section.id}-${index}`} style={styles.preMatchWarmupActivity}>
-                        <View style={[styles.preMatchWarmupBullet, { backgroundColor: colors.primary }]} />
-                        <Text style={[styles.preMatchWarmupActivityText, { color: colors.foreground }]}>
-                          {activity}
-                        </Text>
-                      </View>
-                    ))}
-                  </View>
-                </View>
-              ))}
-            </View>
-          ) : (
-            <Text style={[styles.preMatchWarmupsEmpty, { color: colors.mutedForeground }]} testID="gameday-warmups-empty">
-              No defaults yet. Set the team’s calisthenics, stretches, and warm-up drills here.
-            </Text>
-          )}
-        </View>
-      </View>
+      <PreMatchReadiness
+        activeMatch={activeMatch}
+        startingLineupPreview={startingLineupPreview}
+        teamHalfLengthMinutes={teamHalfLengthMinutes}
+        dateFormat={dateFormat}
+        activeSquad={activeSquad}
+        players={players}
+        eligiblePlayers={eligiblePlayers}
+        hasStartingLineupSelection={hasStartingLineupSelection}
+        startingLineupHasUnavailablePlayer={startingLineupHasUnavailablePlayer}
+        lineupIsReady={lineupIsReady}
+        lineupNeedsSetup={lineupNeedsSetup}
+        matchLineupFormation={matchLineupFormation}
+        colors={colors}
+        compactCardStyle={compactCardStyle}
+        focusRequiredMatchLineup={focusRequiredMatchLineup}
+        openLineupForMatch={openLineupForMatch}
+        openMatchSetupDetails={openMatchSetupDetails}
+      />
     );
   };
   const renderLineupContent = () => activeMatch ? (
@@ -3714,14 +2667,14 @@ export default function GameDayScreen() {
                       </Text>
                     ) : null}
                     <View style={styles.matchLandscapeColumns} testID="gameday-landscape-columns">
-                      {renderTeamEventGroup(scoreboardSides[0], true)}
+                      <TeamEventGroup team={scoreboardSides[0]} landscape colors={colors} centerEventTeamLabels={centerEventTeamLabels} onRecordQuickEvent={recordQuickEvent} />
                       <View
                         style={[styles.matchLandscapeCenter, landscapeClockRoom && styles.matchLandscapeCenterRoomy]}
                         testID="gameday-score-center"
                       >
                         {renderScoreboard(true)}
                         {renderMatchControlRow()}
-                        {renderOtherEventsLandscape()}
+                        <OtherEventsLandscape colors={colors} showEventTrackingHeader={showEventTrackingHeader} otherEventsHeaderMode={otherEventsHeaderMode} onBeginSharedAction={beginSharedAction} captureEventMoment={captureEventMoment} setActionRecordedAt={setActionRecordedAt} setActionType={setActionType} />
                         <MatchSubstitutionPlanner
                           key={`sub-plans-${activeMatch.id}`}
                           match={activeMatch}
@@ -3740,7 +2693,7 @@ export default function GameDayScreen() {
                         />
                         {recentEventSection}
                       </View>
-                      {renderTeamEventGroup(scoreboardSides[1], true)}
+                      <TeamEventGroup team={scoreboardSides[1]} landscape colors={colors} centerEventTeamLabels={centerEventTeamLabels} onRecordQuickEvent={recordQuickEvent} />
                     </View>
                     {renderPreMatchReadiness()}
                   </View>
@@ -3756,7 +2709,7 @@ export default function GameDayScreen() {
                     {renderMatchControlRow()}
                   </View>
                   <View style={styles.matchWorkspaceColumn}>
-                    {renderEventTrackingContent()}
+                    <EventTrackingContent activeMatch={activeMatch} colors={colors} sides={scoreboardSides} showEventTrackingHeader={showEventTrackingHeader} centerEventTeamLabels={centerEventTeamLabels} otherEventsHeaderMode={otherEventsHeaderMode} onRecordQuickEvent={recordQuickEvent} onBeginSharedAction={beginSharedAction} captureEventMoment={captureEventMoment} setActionRecordedAt={setActionRecordedAt} setActionType={setActionType} />
                     {renderWearableSyncReview()}
                     {renderWearableSyncIssues()}
                   </View>
@@ -3784,434 +2737,40 @@ export default function GameDayScreen() {
             </View>
             </View>
 
-            <Modal
-              visible={manageMatchVisible}
-              transparent
-              animationType="fade"
-              onRequestClose={() => {
-                setManageMatchVisible(false);
-                setIsAddingMatch(false);
-              }}
-            >
-              <View style={styles.modalOverlay}>
-                <Pressable accessibilityLabel="Close match manager" onPress={() => { setManageMatchVisible(false); setIsAddingMatch(false); }} style={StyleSheet.absoluteFill} />
-                <View
-                  testID="gameday-match-manager"
-                  style={[
-                    styles.matchSheet,
-                    {
-                      backgroundColor: colors.background,
-                      borderColor: colors.border,
-                      maxHeight: matchSheetMaxHeight,
-                    },
-                  ]}
-                >
-                  <View style={styles.sheetHeader}>
-                    <Text style={[styles.cardTitle, { color: colors.foreground }]}>{isAddingMatch ? 'Add Match' : 'Edit Match'}</Text>
-                    <Pressable accessibilityLabel="Close match manager" onPress={() => { setManageMatchVisible(false); setIsAddingMatch(false); }} hitSlop={8}>
-                      <Feather name="x" size={20} color={colors.mutedForeground} />
-                    </Pressable>
-                  </View>
-                  <KeyboardAwareScrollViewCompat
-                    keyboardShouldPersistTaps="handled"
-                    style={[
-                      styles.manageMatchScroll,
-                      { maxHeight: matchDetailsScrollMaxHeight },
-                    ]}
-                    contentContainerStyle={styles.manageMatchContent}
-                    testID="gameday-match-manager-scroll"
-                  >
-                <View style={[compactCardStyle(styles.card), { backgroundColor: colors.card, borderColor: colors.border }]}>
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityState={{ expanded: matchDetailsExpanded }}
-                    onPress={() => setMatchDetailsExpanded((expanded) => !expanded)}
-                    style={[
-                      styles.sectionToggle,
-                      {
-                        backgroundColor: submenuTogglePalette(colors, matchDetailsExpanded).backgroundColor,
-                        borderColor: submenuTogglePalette(colors, matchDetailsExpanded).borderColor,
-                        borderWidth: 1,
-                        borderRadius: 10,
-                        paddingHorizontal: 10,
-                        paddingVertical: 8,
-                      },
-                    ]}
-                    testID="match-details-toggle"
-                  >
-                    <View style={styles.flex}>
-                      <Text style={[styles.fieldLabel, { color: colors.foreground }]}>Match details</Text>
-                      {!matchDetailsExpanded ? (
-                        <Text style={[styles.body, { color: colors.mutedForeground }]}>
-                          {[activeMatch.opponentName.trim() || 'Opponent TBD', activeMatch.teamSide === 'home' ? 'Home' : 'Away', MATCH_PERIOD_OPTIONS.find(({ id }) => id === activeMatch.periodFormat)?.label, activeMatch.date ? formatIsoDate(activeMatch.date, dateFormat) : null, activeMatch.time, activeMatch.location, activeMatch.opponentFormationId ? formationDisplayName(activeMatch.opponentFormationId) : null].filter(Boolean).join(' · ')}
-                        </Text>
-                      ) : null}
-                    </View>
-                    <Feather
-                      name={matchDetailsExpanded ? 'chevron-up' : 'chevron-down'}
-                      size={18}
-                      color={submenuTogglePalette(colors, matchDetailsExpanded).chevronColor}
-                    />
-                  </Pressable>
-                  {matchDetailsExpanded ? <>
-                  <View style={styles.fieldHeadingRow}>
-                    <Text style={[styles.fieldLabel, { color: colors.foreground }]}>Opponent Team</Text>
-                    <Pressable
-                      accessibilityRole="button"
-                      accessibilityLabel="Choose or add a saved opponent"
-                      onPress={() => setOpponentManagerVisible(true)}
-                      style={[styles.opponentsButton, { backgroundColor: colors.secondary, borderColor: colors.border }]}
-                      testID="gameday-opponents"
-                    >
-                      <Feather name="users" size={15} color={colors.primary} />
-                      <Text style={[styles.opponentsButtonText, { color: colors.foreground }]}>Opponents</Text>
-                    </Pressable>
-                  </View>
-                  <TextInput
-                    value={activeMatch.opponentName}
-                    onChangeText={(opponentName) => {
-                      const oldGeneratedCode = generateTeamAbbreviation(activeMatch.opponentName);
-                      const shouldRegenerateCode = !activeMatch.opponentAbbreviation ||
-                        activeMatch.opponentAbbreviation === oldGeneratedCode;
-                      updateCurrentMatch({
-                        opponentName,
-                        ...(opponentName !== activeMatch.opponentName
-                          ? {
-                              opponentId: null,
-                              ...(activeMatch.teamSide === 'away'
-                                ? { location: '', locationMapsUrl: '' }
-                                : {}),
-                            }
-                          : {}),
-                        ...(shouldRegenerateCode
-                          ? { opponentAbbreviation: generateTeamAbbreviation(opponentName) }
-                          : {}),
-                      });
-                    }}
-                    placeholder="Team name"
-                    placeholderTextColor={colors.mutedForeground}
-                    maxLength={72}
-                    style={[styles.input, { color: colors.foreground, borderColor: colors.border, backgroundColor: colors.background }]}
-                    testID="gameday-opponent-name"
-                  />
-                  {scoreboardLabelMode === 'abbreviation' ? (
-                    <>
-                      <Text style={[styles.fieldLabel, { color: colors.foreground }]}>Opponent code · 3–4</Text>
-                      <TextInput
-                        value={activeMatch.opponentAbbreviation}
-                        onChangeText={(value) => updateCurrentMatch({
-                          opponentAbbreviation: value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4),
-                        })}
-                        placeholder="Generated from opponent name"
-                        placeholderTextColor={colors.mutedForeground}
-                        maxLength={4}
-                        autoCapitalize="characters"
-                        autoCorrect={false}
-                        style={[styles.input, { color: colors.foreground, borderColor: colors.border, backgroundColor: colors.background }]}
-                        testID="gameday-opponent-code"
-                      />
-                    </>
-                  ) : null}
-                  <View style={styles.fieldRow}>
-                    <View testID="gameday-date-column" style={[styles.fieldColumn, styles.dateColumn]}>
-                      <Text style={[styles.fieldLabel, { color: colors.foreground }]}>Date</Text>
-                      <View style={styles.pickerInputRow}>
-                        <TextInput
-                          value={dateDraft}
-                          onChangeText={(value) => {
-                            setDateDraft(value);
-                            setDateInputIssue(false);
-                            if (!value.trim()) updateCurrentMatch({ date: '' });
-                            else {
-                              const isoDate = parseDisplayDate(value, dateFormat);
-                              if (isoDate) updateCurrentMatch({ date: isoDate });
-                            }
-                          }}
-                          onEndEditing={() => {
-                            const parsed = parseDisplayDate(dateDraft, dateFormat);
-                            if (dateDraft.trim() && !parsed) {
-                              setDateInputIssue(true);
-                              setDateDraft(activeMatch.date ? formatIsoDate(activeMatch.date, dateFormat) : '');
-                            } else if (parsed) setDateDraft(formatIsoDate(parsed, dateFormat));
-                          }}
-                          placeholder={dateFormat === 'MDY' ? 'MM/DD/YYYY' : 'DD/MM/YYYY'}
-                          placeholderTextColor={colors.mutedForeground}
-                          maxLength={10}
-                          autoCapitalize="none"
-                          keyboardType="numbers-and-punctuation"
-                          style={[styles.input, styles.pickerTextInput, { color: colors.foreground, borderColor: colors.border, backgroundColor: colors.background }]}
-                          testID="gameday-date"
-                        />
-                        <DateTimePickerButton
-                          value={activeMatch.date ? new Date(`${activeMatch.date}T12:00:00`) : new Date()}
-                          mode="date"
-                          label="Choose match date"
-                          onSelect={(selected) => {
-                            const isoDate = localDateToIso(selected);
-                            setDateDraft(formatIsoDate(isoDate, dateFormat));
-                            setDateInputIssue(false);
-                            updateCurrentMatch({ date: isoDate });
-                          }}
-                          testID="gameday-date-picker"
-                        />
-                      </View>
-                    </View>
-                    <View testID="gameday-time-column" style={[styles.fieldColumn, styles.timeColumn]}>
-                      <Text style={[styles.fieldLabel, { color: colors.foreground }]}>Time</Text>
-                      <View style={styles.pickerInputRow}>
-                        <TextInput
-                          value={activeMatch.time}
-                          onChangeText={(time) => updateCurrentMatch({ time })}
-                          placeholder="h:mm AM"
-                          placeholderTextColor={colors.mutedForeground}
-                          maxLength={12}
-                          keyboardType="numbers-and-punctuation"
-                          style={[styles.input, styles.pickerTextInput, { color: colors.foreground, borderColor: colors.border, backgroundColor: colors.background }]}
-                          testID="gameday-time"
-                        />
-                        <DateTimePickerButton
-                          value={parseMatchTime(activeMatch.time)}
-                          mode="time"
-                          label="Choose kickoff time"
-                          onSelect={(selected) => updateCurrentMatch({ time: formatPickerTime(selected) })}
-                          testID="gameday-time-picker"
-                        />
-                      </View>
-                    </View>
-                  </View>
-                  <View style={styles.matchRoleAndKit}>
-                    <View style={styles.sideColumn}>
-                      <Text style={[styles.fieldLabel, { color: colors.foreground }]}>Our team is</Text>
-                      <View style={styles.matchRoleOptions}>
-                        {(['home', 'away'] as const).map((side) => {
-                          const selected = activeMatch.teamSide === side;
-                          const palette = submenuChoicePalette(colors, selected);
-                          return (
-                            <Pressable
-                              key={side}
-                              accessibilityRole="button"
-                              accessibilityLabel={`Our team is ${side}`}
-                              accessibilityState={{ selected }}
-                              onPress={() => chooseMatchSide(side)}
-                              style={[
-                                styles.periodOption,
-                                { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor },
-                              ]}
-                              testID={`gameday-side-${side}`}
-                            >
-                              <Text numberOfLines={1} style={[styles.periodOptionText, { color: palette.textColor }]}>
-                                {side === 'home' ? 'Home' : 'Away'}
-                              </Text>
-                            </Pressable>
-                          );
-                        })}
-                      </View>
-                    </View>
-                    <View style={styles.kitColumn}>
-                      <Text style={[styles.fieldLabel, { color: colors.foreground }]}>Kit</Text>
-                      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.kitChoiceOptions}>
-                        {getFieldKitOptions(kit).map((option) => {
-                          const selected = activeMatch.kitChoice === option.id;
-                          const palette = submenuChoicePalette(colors, selected);
-                          return (
-                            <Pressable
-                              key={option.id}
-                              accessibilityRole="button"
-                              accessibilityLabel={`Kit ${option.label}, ${option.abbreviation}`}
-                              accessibilityState={{ selected }}
-                              onPress={() => updateCurrentMatch({ kitChoice: option.id })}
-                              style={[
-                                styles.kitChoiceOption,
-                                {
-                                  backgroundColor: palette.backgroundColor,
-                                  borderColor: palette.borderColor,
-                                },
-                              ]}
-                              testID={`gameday-kit-${option.id}`}
-                            >
-                              <View style={[styles.kitColorDot, { backgroundColor: option.color }]} />
-                              <Text style={[styles.periodOptionText, { color: palette.textColor }]}>
-                                {option.abbreviation}
-                              </Text>
-                            </Pressable>
-                          );
-                        })}
-                      </ScrollView>
-                    </View>
-                  </View>
-                  {dateInputIssue ? (
-                    <Text style={[styles.body, { color: colors.destructive }]}>
-                      Enter a valid date as {dateFormat === 'MDY' ? 'MM/DD/YYYY' : 'DD/MM/YYYY'}.
-                    </Text>
-                  ) : null}
-                  <View style={styles.fieldHeadingRow}>
-                    <Text style={[styles.fieldLabel, { color: colors.foreground }]}>Location</Text>
-                    {activeMatch.location || activeMatch.locationMapsUrl ? (
-                      <Pressable
-                        accessibilityRole="button"
-                        accessibilityLabel="Open match location in Maps"
-                        onPress={openMatchMap}
-                        style={styles.mapLinkButton}
-                        testID="gameday-open-map"
-                      >
-                        <Feather name="map-pin" size={16} color={colors.primary} />
-                      </Pressable>
-                    ) : null}
-                  </View>
-                  <View style={styles.locationInputRow}>
-                    <TextInput
-                      value={activeMatch.location}
-                      onChangeText={(location) => updateCurrentMatch({ location, locationMapsUrl: '' })}
-                      placeholder="Field or venue"
-                      placeholderTextColor={colors.mutedForeground}
-                      maxLength={160}
-                      style={[styles.input, styles.locationInput, { color: colors.foreground, borderColor: colors.border, backgroundColor: colors.background }]}
-                      testID="gameday-location"
-                    />
-                  </View>
-                  </> : null}
-                </View>
-
-                {matchDetailsExpanded ? <>
-                <View style={[compactCardStyle(styles.card), { backgroundColor: colors.card, borderColor: colors.border }]}>
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityState={{ expanded: opponentDetailsExpanded }}
-                    onPress={() => setOpponentDetailsExpanded((expanded) => !expanded)}
-                    style={[
-                      styles.sectionToggle,
-                      {
-                        backgroundColor: submenuTogglePalette(colors, opponentDetailsExpanded).backgroundColor,
-                        borderColor: submenuTogglePalette(colors, opponentDetailsExpanded).borderColor,
-                        borderWidth: 1,
-                        borderRadius: 10,
-                        paddingHorizontal: 10,
-                        paddingVertical: 8,
-                      },
-                    ]}
-                    testID="gameday-opponent-details-toggle"
-                  >
-                    <View style={styles.flex}>
-                      <Text style={[styles.fieldLabel, { color: colors.foreground }]}>Opponent details</Text>
-                      <Text numberOfLines={1} style={[styles.body, { color: colors.mutedForeground }]}>
-                        {activeMatch.opponentFormationId
-                          ? formationDisplayName(activeMatch.opponentFormationId)
-                          : 'Formation not set'}
-                        {' · '}
-                        {activeMatch.opponentRoster.length
-                          ? `${activeMatch.opponentRoster.length} roster ${activeMatch.opponentRoster.length === 1 ? 'player' : 'players'}`
-                          : 'No roster players'}
-                      </Text>
-                    </View>
-                    <Feather
-                      name={opponentDetailsExpanded ? 'chevron-up' : 'chevron-down'}
-                      size={20}
-                      color={submenuTogglePalette(colors, opponentDetailsExpanded).chevronColor}
-                    />
-                  </Pressable>
-                  {opponentDetailsExpanded ? (
-                    <>
-                    <InsetDivider testID="gameday-opponent-details-divider" />
-                    <View style={styles.opponentDetailsContent}>
-                      <View style={styles.opponentDetailGroup}>
-                        <Text style={[styles.fieldLabel, { color: colors.foreground }]}>Formation</Text>
-                        <View style={styles.formationGrid}>
-                          {formationOptions.map((formation) => {
-                            const selected = formation.id === activeMatch.opponentFormationId;
-                            const palette = submenuChoicePalette(colors, selected);
-                            return (
-                              <Pressable
-                                key={formation.id}
-                                accessibilityRole="button"
-                                accessibilityState={{ selected }}
-                                onPress={() => updateCurrentMatch({ opponentFormationId: formation.id })}
-                                style={[
-                                  styles.formationOption,
-                                  {
-                                    backgroundColor: palette.backgroundColor,
-                                    borderColor: palette.borderColor,
-                                  },
-                                ]}
-                                testID={`opponent-formation-${formation.id}`}
-                              >
-                                <Text style={[styles.formationText, { color: palette.textColor }]}>
-                                  {formation.name}
-                                </Text>
-                              </Pressable>
-                            );
-                          })}
-                        </View>
-                      </View>
-                      <InsetDivider testID="gameday-opponent-roster-divider" />
-                      <View style={[styles.opponentDetailGroup, styles.opponentRosterGroup]}>
-                        <Text style={[styles.fieldLabel, { color: colors.foreground }]}>Roster</Text>
-                        <Text style={[styles.body, { color: colors.mutedForeground }]}>
-                          Optional. Add names or jersey numbers for match notes.
-                        </Text>
-                        <View style={styles.addRosterRow}>
-                          <TextInput
-                            value={opponentPlayerDraft}
-                            onChangeText={setOpponentPlayerDraft}
-                            placeholder="Player name or #"
-                            placeholderTextColor={colors.mutedForeground}
-                            maxLength={48}
-                            returnKeyType="done"
-                            onSubmitEditing={addOpponentPlayer}
-                            style={[styles.input, styles.flex, { color: colors.foreground, borderColor: colors.border, backgroundColor: colors.background }]}
-                            testID="opponent-roster-input"
-                          />
-                          <Pressable
-                            accessibilityRole="button"
-                            accessibilityLabel="Add opponent player"
-                            onPress={addOpponentPlayer}
-                            style={[styles.addButton, { backgroundColor: colors.secondary }]}
-                            testID="opponent-roster-add"
-                          >
-                            <Feather name="plus" size={20} color={colors.primary} />
-                          </Pressable>
-                        </View>
-                        {activeMatch.opponentRoster.length ? (
-                          <View style={styles.rosterChips}>
-                            {activeMatch.opponentRoster.map((name) => (
-                              <View key={name} style={[styles.rosterChip, { backgroundColor: colors.background, borderColor: colors.border }]}>
-                                <Text style={[styles.rosterChipText, { color: colors.foreground }]}>{name}</Text>
-                                <Pressable
-                                  accessibilityRole="button"
-                                  accessibilityLabel={`Remove ${name} from opponent roster`}
-                                  onPress={() => removeOpponentPlayer(name)}
-                                  hitSlop={7}
-                                >
-                                  <Feather name="x" size={14} color={colors.mutedForeground} />
-                                </Pressable>
-                              </View>
-                            ))}
-                          </View>
-                        ) : (
-                          <Text style={[styles.emptyRoster, { color: colors.mutedForeground }]}>No opponent players added</Text>
-                        )}
-                      </View>
-                    </View>
-                    </>
-                  ) : null}
-                </View>
-
-                <Pressable
-                  accessibilityRole="button"
-                  onPress={removeCurrentMatch}
-                  style={styles.deleteMatchButton}
-                  testID="gameday-delete-match"
-                >
-                  <Feather name="trash-2" size={16} color={colors.destructive} />
-                  <Text style={[styles.deleteText, { color: colors.destructive }]}>Delete match</Text>
-                </Pressable>
-                <Pressable accessibilityRole="button" testID="gameday-match-details-done" onPress={() => { setMatchDetailsExpanded(false); setManageMatchVisible(false); setIsAddingMatch(false); }} style={[styles.doneButton, { backgroundColor: colors.secondary }]}>
-                  <Text style={[styles.actionButtonText, { color: colors.foreground }]}>Done</Text>
-                </Pressable>
-                </> : null}
-                  </KeyboardAwareScrollViewCompat>
-                </View>
-              </View>
-            </Modal>
+            <MatchManagerModal
+              activeMatch={activeMatch}
+              activeRoster={activeRoster}
+              addOpponentPlayer={addOpponentPlayer}
+              chooseMatchSide={chooseMatchSide}
+              clubRestartRules={clubRestartRules}
+              colors={colors}
+              compactCardStyle={compactCardStyle}
+              dateDraft={dateDraft}
+              dateFormat={dateFormat}
+              dateInputIssue={dateInputIssue}
+              formationOptions={formationOptions}
+              isAddingMatch={isAddingMatch}
+              kit={kit}
+              manageMatchVisible={manageMatchVisible}
+              matchDetailsExpanded={matchDetailsExpanded}
+              matchDetailsScrollMaxHeight={matchDetailsScrollMaxHeight}
+              matchSheetMaxHeight={matchSheetMaxHeight}
+              openMatchMap={openMatchMap}
+              opponentDetailsExpanded={opponentDetailsExpanded}
+              opponentPlayerDraft={opponentPlayerDraft}
+              removeCurrentMatch={removeCurrentMatch}
+              removeOpponentPlayer={removeOpponentPlayer}
+              scoreboardLabelMode={scoreboardLabelMode}
+              setDateDraft={setDateDraft}
+              setDateInputIssue={setDateInputIssue}
+              setIsAddingMatch={setIsAddingMatch}
+              setManageMatchVisible={setManageMatchVisible}
+              setMatchDetailsExpanded={setMatchDetailsExpanded}
+              setOpponentDetailsExpanded={setOpponentDetailsExpanded}
+              setOpponentManagerVisible={setOpponentManagerVisible}
+              setOpponentPlayerDraft={setOpponentPlayerDraft}
+                    updateCurrentMatch={updateCurrentMatch}
+            />
               {activeMatch ? (false ? (
               <View style={[compactCardStyle(styles.card), { backgroundColor: colors.card, borderColor: colors.border }]}>
                 <Pressable
@@ -4293,307 +2852,62 @@ export default function GameDayScreen() {
         ) : null}
       </KeyboardAwareScrollViewCompat>
 
-      <Modal
+      <StartingLineupPickerModal
         visible={startingLineupPickerVisible}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setStartingLineupPickerVisible(false)}
-      >
-        <View style={styles.modalOverlay}>
-          <Pressable
-            accessibilityLabel="Close starting lineup picker"
-            onPress={() => setStartingLineupPickerVisible(false)}
-            style={StyleSheet.absoluteFill}
-          />
-          <View
-            style={[
-              styles.matchSheet,
-              styles.startingLineupPickerSheet,
-              { backgroundColor: colors.background, borderColor: colors.border },
-            ]}
-            testID="gameday-starting-lineup-picker"
-          >
-            <View style={styles.sheetHeader}>
-              <Text style={[styles.cardTitle, { color: colors.foreground }]}>Choose starting lineup</Text>
-              <Pressable
-                accessibilityLabel="Close starting lineup picker"
-                onPress={() => setStartingLineupPickerVisible(false)}
-                hitSlop={8}
-              >
-                <Feather name="x" size={20} color={colors.mutedForeground} />
-              </Pressable>
-            </View>
-            {lineupIssue ? (
-              <Text accessibilityRole="alert" style={[styles.body, { color: colors.destructive }]}>
-                {lineupIssue}
-              </Text>
-            ) : null}
-            <FlatList
-              {...VIRTUALIZED_LIST_PROPS}
-              style={styles.matchOptions}
-              contentContainerStyle={styles.startingLineupOptionsContent}
-              data={savedLineups}
-              keyExtractor={(lineup) => lineup.id}
-              testID="gameday-starting-lineup-options"
-              ListHeaderComponent={(() => {
-                const currentAssigned = Object.values(assignments).filter(Boolean).length;
-                const currentSelected = savedStartingPlan?.name === 'Current pitch' ||
-                  (!savedStartingPlan && hasSavedMatchAssignments && activeMatch?.lineupFormationId === formation.id &&
-                    Object.entries(assignments).filter(([, id]) => !!id)
-                      .every(([slotId, id]) => matchStarterAssignments[slotId] === id));
-                const palette = selectableCardPalette(colors, currentSelected);
-                return (
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityState={{ selected: currentSelected }}
-                    testID="gameday-starting-lineup-option-current"
-                    onPress={() => chooseStartingLineup('@draft')}
-                    style={[
-                      styles.startingLineupOption,
-                      { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor },
-                    ]}
-                  >
-                    <View style={styles.flex}>
-                      <Text style={[styles.startingLineupOptionName, { color: palette.textColor }]}>Current lineup</Text>
-                      <Text style={[styles.matchMenuSummaryText, { color: colors.mutedForeground }]}>
-                        {currentAssigned} players · {formation.name}
-                      </Text>
-                    </View>
-                    {currentSelected ? <Feather name="check-circle" size={18} color={colors.primary} /> : null}
-                  </Pressable>
-                );
-              })()}
-              ListFooterComponent={!savedLineups.length ? (
-                <Text style={[styles.emptyRoster, { color: colors.mutedForeground }]}>
-                  No saved lineups yet. Use Edit / Create to build one.
-                </Text>
-              ) : null}
-              renderItem={({ item: lineup }) => {
-                const assigned = Object.entries(lineup.assignments).filter(([, id]) => !!id);
-                const selected = savedStartingPlan?.name === lineup.name &&
-                  savedStartingPlan.formationId === lineup.formationId;
-                const palette = selectableCardPalette(colors, selected);
-                return (
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityState={{ selected }}
-                    testID={`gameday-starting-lineup-option-${lineup.id}`}
-                    onPress={() => chooseStartingLineup(lineup.id)}
-                    style={[
-                      styles.startingLineupOption,
-                      { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor },
-                    ]}
-                  >
-                    <View style={styles.flex}>
-                      <Text numberOfLines={1} style={[styles.startingLineupOptionName, { color: palette.textColor }]}>
-                        {lineup.name}
-                      </Text>
-                      <Text style={[styles.matchMenuSummaryText, { color: colors.mutedForeground }]}>
-                        {assigned.length} players · {lineup.formationId}
-                      </Text>
-                    </View>
-                    {selected ? <Feather name="check-circle" size={18} color={colors.primary} /> : null}
-                  </Pressable>
-                );
-              }}
-            />
-          </View>
-        </View>
-      </Modal>
+        onClose={() => setStartingLineupPickerVisible(false)}
+        colors={colors}
+        lineupIssue={lineupIssue}
+        savedLineups={savedLineups}
+        assignments={assignments}
+        savedStartingPlan={savedStartingPlan}
+        hasSavedMatchAssignments={hasSavedMatchAssignments}
+        activeMatch={activeMatch}
+        matchStarterAssignments={matchStarterAssignments}
+        formation={formation}
+        onChooseLineup={chooseStartingLineup}
+      />
 
-      <Modal
+      <ShotPromptModal
         visible={shotPromptVisible}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setShotPromptVisible(false)}
-      >
-        <View style={styles.quickChoiceOverlay}>
-          <View style={[styles.quickChoiceCard, { backgroundColor: colors.background, borderColor: colors.border }]}>
-            <View style={styles.sheetHeader}>
-              <Text style={[styles.cardTitle, { color: colors.foreground }]}>Was the shot on target?</Text>
-              <Pressable
-                accessibilityLabel="Close shot target question"
-                onPress={() => setShotPromptVisible(false)}
-                hitSlop={8}
-              >
-                <Feather name="x" size={20} color={colors.mutedForeground} />
-              </Pressable>
-            </View>
-            <View style={styles.shotAnswerRow}>
-              {[
-                { value: true, label: 'On target' },
-                { value: false, label: 'Off target' },
-              ].map(({ value, label }) => (
-                <Pressable
-                  key={label}
-                  accessibilityRole="button"
-                  onPress={() => {
-                    if (pendingShot) updateOpponentShotTarget(pendingShot.matchId, pendingShot.eventId, value);
-                    setShotPromptVisible(false);
-                    if (value) setShotResolutionSide('them');
-                    else setPendingShot(null);
-                  }}
-                  style={[styles.shotAnswerButton, { backgroundColor: colors.secondary, borderColor: colors.border }]}
-                  testID={`gameday-shot-${value ? 'on-target' : 'off-target'}`}
-                >
-                  <Text style={[styles.actionButtonText, { color: colors.foreground }]}>{label}</Text>
-                </Pressable>
-              ))}
-            </View>
-          </View>
-        </View>
-      </Modal>
+        colors={colors}
+        pendingShot={pendingShot}
+        onClose={() => setShotPromptVisible(false)}
+        onUpdateOpponentShotTarget={updateOpponentShotTarget}
+        onSetShotResolutionSide={setShotResolutionSide}
+        onSetPendingShot={setPendingShot}
+      />
 
-      <Modal
-        visible={shotResolutionSide !== null}
-        transparent
-        animationType="fade"
-        onRequestClose={savePendingShotOnly}
-      >
-        <View style={styles.quickChoiceOverlay}>
-          <View style={[styles.quickChoiceCard, { backgroundColor: colors.background, borderColor: colors.border }]}>
-            <View style={styles.sheetHeader}>
-              <Text style={[styles.cardTitle, { color: colors.foreground }]}>
-                {shotResolutionSide === 'them' ? 'Opponent shot: outcome' : 'Our shot: outcome'}
-              </Text>
-              <Pressable accessibilityLabel="Close shot outcome" onPress={savePendingShotOnly} hitSlop={8}>
-                <Feather name="x" size={20} color={colors.mutedForeground} />
-              </Pressable>
-            </View>
-            <View style={styles.shotAnswerRow}>
-              {[
-                { value: 'goal', label: 'Goal' },
-                { value: 'saved', label: shotResolutionSide === 'them' ? 'Saved by our keeper' : 'Saved by opponent' },
-              ].map(({ value, label }) => (
-                <Pressable
-                  key={value}
-                  accessibilityRole="button"
-                  onPress={() => {
-                    if (shotResolutionSide === 'them' && pendingShot) {
-                      const shotDetails = {
-                        onTarget: true,
-                        playerName: pendingShot.playerName,
-                        notes: pendingShot.notes,
-                      };
-                      recordOpponentEvent(
-                        pendingShot.matchId,
-                        'shot',
-                        pendingShot.recordedAt,
-                        pendingShot.minute,
-                        shotDetails,
-                      );
-                      if (value === 'goal') {
-                        stopMatchClock(pendingShot.matchId, 'goal');
-                        recordOpponentEvent(pendingShot.matchId, 'goal', pendingShot.recordedAt, pendingShot.minute, {
-                          playerName: pendingShot.playerName,
-                        });
-                        setLastShotPlayerId(null);
-                      } else {
-                        setActionRecordedAt(pendingShot.recordedAt);
-                        setActionRecordedMinute(pendingShot.minute);
-                        const shotMatch = matches.find((match) => match.id === pendingShot.matchId);
-                        const shotGoalkeeperId = shotMatch
-                          ? getMatchGoalkeeperAtMoment(shotMatch, {
-                            recordedAt: pendingShot.recordedAt,
-                            minute: pendingShot.minute,
-                          })
-                          : null;
-                        if (shotGoalkeeperId) {
-                          addMatchAction(pendingShot.matchId, {
-                            type: 'good-save',
-                            playerId: shotGoalkeeperId,
-                            saveType: null,
-                            saveStances: [],
-                            notes: '',
-                          }, pendingShot.recordedAt);
-                        } else {
-                          beginOurQuickAction('good-save', {
-                            recordedAt: pendingShot.recordedAt,
-                            minute: pendingShot.minute,
-                          }, { saveAlreadyPaired: true, initialPlayerId: shotGoalkeeperId });
-                        }
-                      }
-                      setPendingShot(null);
-                    } else if (shotResolutionSide === 'us' && pendingTeamShot) {
-                      setLastShotPlayerId(pendingTeamShot.playerId);
-                      if (value === 'goal') {
-                        stopMatchClock(pendingTeamShot.matchId, 'goal');
-                        setGoalRecordedAt(pendingTeamShot.recordedAt);
-                        setGoalScorerDefaultId(pendingTeamShot.playerId);
-                        setGoalModalVisible(true);
-                        setShotResolutionSide(null);
-                        return;
-                      } else {
-                        addMatchAction(pendingTeamShot.matchId, {
-                          type: 'shot',
-                          playerId: pendingTeamShot.playerId,
-                          onTarget: true,
-                          notes: pendingTeamShot.notes,
-                        }, pendingTeamShot.recordedAt);
-                        if (activeMatch?.id === pendingTeamShot.matchId && activeMatch.opponentRoster.length > 0) {
-                          beginOpponentQuickAction('good-save', {
-                            recordedAt: pendingTeamShot.recordedAt,
-                            minute: pendingTeamShot.minute,
-                          }, { saveAlreadyPaired: true });
-                        } else {
-                          recordOpponentEvent(
-                            pendingTeamShot.matchId,
-                            'good-save',
-                            pendingTeamShot.recordedAt,
-                            pendingTeamShot.minute,
-                          );
-                        }
-                      }
-                      setPendingTeamShot(null);
-                    }
-                    setShotResolutionSide(null);
-                  }}
-                  style={[styles.shotAnswerButton, { backgroundColor: colors.secondary, borderColor: colors.border }]}
-                >
-                  <Text style={[styles.actionButtonText, { color: colors.foreground }]}>{label}</Text>
-                </Pressable>
-              ))}
-            </View>
-          </View>
-        </View>
-      </Modal>
+      <ShotOutcomeModal
+        shotResolutionSide={shotResolutionSide}
+        colors={colors}
+        onClose={savePendingShotOnly}
+        pendingShot={pendingShot}
+        pendingTeamShot={pendingTeamShot}
+        matches={matches}
+        activeMatch={activeMatch}
+        recordOpponentEvent={recordOpponentEvent}
+        stopMatchClock={stopMatchClock}
+        addMatchAction={addMatchAction}
+        beginOpponentQuickAction={beginOpponentQuickAction}
+        beginOurQuickAction={beginOurQuickAction}
+        setLastShotPlayerId={setLastShotPlayerId}
+        setActionRecordedAt={setActionRecordedAt}
+        setActionRecordedMinute={setActionRecordedMinute}
+        setPendingShot={setPendingShot}
+        setPendingTeamShot={setPendingTeamShot}
+        setGoalRecordedAt={setGoalRecordedAt}
+        setGoalScorerDefaultId={setGoalScorerDefaultId}
+        setGoalModalVisible={setGoalModalVisible}
+        setShotResolutionSide={setShotResolutionSide}
+      />
 
-      <Modal
+      <ClockPauseModal
         visible={clockPauseModalVisible}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setClockPauseModalVisible(false)}
-      >
-        <View style={styles.modalOverlay}>
-          <Pressable
-            accessibilityLabel="Close clock stop options"
-            onPress={() => setClockPauseModalVisible(false)}
-            style={StyleSheet.absoluteFill}
-          />
-          <View style={[styles.matchSheet, { backgroundColor: colors.background, borderColor: colors.border }]}>
-            <View style={styles.sheetHeader}>
-              <Text style={[styles.cardTitle, { color: colors.foreground }]}>Why stop the clock?</Text>
-              <Pressable accessibilityLabel="Close clock stop options" onPress={() => setClockPauseModalVisible(false)} hitSlop={8}>
-                <Feather name="x" size={20} color={colors.mutedForeground} />
-              </Pressable>
-            </View>
-            {CLOCK_PAUSE_REASONS.map((reason) => (
-              <Pressable
-                key={reason.id}
-                accessibilityRole="button"
-                onPress={() => {
-                  if (activeMatch) stopMatchClock(activeMatch.id, reason.id as ClockPauseReason);
-                  setClockPauseModalVisible(false);
-                }}
-                style={[styles.clockReasonOption, { backgroundColor: colors.card, borderColor: colors.border }]}
-                testID={`gameday-clock-reason-${reason.id}`}
-              >
-                <Text style={[styles.actionButtonText, { color: colors.foreground }]}>{reason.label}</Text>
-              </Pressable>
-            ))}
-          </View>
-        </View>
-      </Modal>
+        colors={colors}
+        activeMatch={activeMatch}
+        onClose={() => setClockPauseModalVisible(false)}
+        onStopMatchClock={stopMatchClock}
+      />
 
       {activeMatch ? (
         <GoalEntryModal
@@ -4665,344 +2979,80 @@ export default function GameDayScreen() {
           onCancel={() => setCaptainPickerVisible(false)}
         />
       ) : null}
-      <Modal
+      <TeamChoiceModal
         visible={teamChoiceVisible}
-        transparent
-        animationType="fade"
-        onRequestClose={() => { setTeamChoiceVisible(false); setPendingSharedAction(null); }}
-      >
-        <View style={styles.quickChoiceOverlay}>
-          <View style={[styles.quickChoiceCard, { backgroundColor: colors.background, borderColor: colors.border }]}>
-            <View style={styles.sheetHeader}>
-              <Text style={[styles.cardTitle, { color: colors.foreground }]}>
-                {pendingSharedAction?.type === 'shot' ? 'Which team took the shot?' : 'Which team made this play?'}
-              </Text>
-              <Pressable accessibilityLabel="Close team selection" onPress={() => { setTeamChoiceVisible(false); setPendingSharedAction(null); }} hitSlop={8}>
-                <Feather name="x" size={20} color={colors.mutedForeground} />
-              </Pressable>
-            </View>
-            <View style={styles.goalSideOptions}>
-              {scoreboardSides.map(({ side, label }) => (
-                <Pressable
-                  key={side}
-                  accessibilityRole="button"
-                  onPress={() => chooseSharedActionTeam(side)}
-                  style={[styles.shotAnswerButton, { backgroundColor: colors.secondary, borderColor: colors.border }]}
-                  testID={`gameday-action-team-${side}`}
-                >
-                  <Text style={[styles.actionButtonText, { color: colors.foreground }]}>{label}</Text>
-                </Pressable>
-              ))}
-            </View>
-          </View>
-        </View>
-      </Modal>
-      <Modal
-        visible={opponentActionVisible}
-        transparent
-        animationType="fade"
-        onRequestClose={closeOpponentAction}
-      >
-        <View style={styles.modalOverlay}>
-          <View style={[styles.matchSheet, { backgroundColor: colors.background, borderColor: colors.border }]}>
-            <View style={styles.sheetHeader}>
-              <Text style={[styles.cardTitle, { color: colors.foreground }]}>
-                Opponent {pendingSharedAction?.type ?? 'event'}
-              </Text>
-              <View style={styles.opponentHeaderActions}>
-                <Pressable accessibilityRole="button" accessibilityLabel="Add opponent event"
-                  disabled={opponentAddDisabled}
-                  onPress={saveOpponentAction}
-                  style={[styles.headerLogButton, { backgroundColor: colors.primary, opacity: opponentAddDisabled ? 0.5 : 1 }]}
-                >
-                  <Text style={[styles.headerAddText, { color: colors.primaryForeground }]}>Add</Text>
-                </Pressable>
-                <Pressable accessibilityLabel="Close opponent event" onPress={closeOpponentAction} hitSlop={8}>
-                  <Feather name="x" size={20} color={colors.mutedForeground} />
-                </Pressable>
-              </View>
-            </View>
-            <EventProgress
-              title={`Opponent ${pendingSharedAction?.type ?? 'event'}`}
-              steps={opponentProgressSteps}
-              activeIndex={opponentProgressIndex}
-            />
-            <ScrollView
-              ref={opponentActionScrollRef}
-              style={styles.opponentActionScroll}
-              contentContainerStyle={styles.opponentActionContent}
-            >
-              <EventSelectionSummary rows={opponentEventSummary} />
-              {pendingSharedAction?.type === 'shot' && !opponentShotPairedToSave ? (
-                <View onLayout={(event) => opponentActionY('shot-target', event.nativeEvent.layout.y)}>
-                  {renderOpponentChoiceMenu(
-                    'shot-target',
-                    'Shot target',
-                    opponentShotTarget === null ? null : opponentShotTarget ? 'on' : 'off',
-                    [
-                      { id: 'on', label: 'On target' },
-                      { id: 'off', label: 'Off target' },
-                    ],
-                    (value) => setOpponentShotTarget((current) => current === (value === 'on') ? null : value === 'on'),
-                    true,
-                    'Optional',
-                  )}
-                </View>
-              ) : null}
-              {pendingSharedAction?.type === 'good-save' ? (
-                <>
-                <View onLayout={(event) => opponentActionY('save-type', event.nativeEvent.layout.y)}>
-                  {renderOpponentChoiceMenu(
-                    'save-type',
-                    'Save technique',
-                    opponentSaveType,
-                    SAVE_TYPE_OPTIONS,
-                    (value) => setOpponentSaveType((current) => current === value ? null : value as SaveType),
-                    true,
-                    'Optional',
-                  )}
-                </View>
-                <View onLayout={(event) => opponentActionY('save-stance', event.nativeEvent.layout.y)}>
-                  {renderOpponentChoiceMenu(
-                    'save-stance',
-                    'Stance / movement',
-                    opponentSaveStances[0] ?? null,
-                    SAVE_STANCE_OPTIONS,
-                    (value) => setOpponentSaveStances((current) =>
-                      current[0] === value ? [] : [value as SaveStance]),
-                    true,
-                    'Optional',
-                  )}
-                </View>
-                </>
-              ) : null}
-              {pendingSharedAction?.type === 'good-tackle' ? (
-                <View onLayout={(event) => opponentActionY('tackle-type', event.nativeEvent.layout.y)}>
-                  {renderOpponentChoiceMenu(
-                    'tackle-type',
-                    'Tackle type',
-                    opponentTackleType,
-                    TACKLE_TYPE_OPTIONS,
-                    (value) => setOpponentTackleType((current) => current === value ? null : value as TackleType),
-                    true,
-                    'Optional',
-                  )}
-                </View>
-              ) : null}
-              {(pendingSharedAction?.type === 'good-tackle' || pendingSharedAction?.type === 'interception') && eligiblePlayers.length ? (
-                renderFoulTeamPlayerMenu(
-                  'turnover-lost',
-                  'Our player who lost possession',
-                  turnoverLostPlayerId,
-                  setTurnoverLostPlayerId,
-                )
-              ) : null}
-              {pendingSharedAction?.type === 'card' ? (
-                <>
-                <View onLayout={(event) => opponentActionY('card-color', event.nativeEvent.layout.y)}>
-                  {renderOpponentChoiceMenu(
-                    'card-color',
-                    'Card color',
-                    opponentCard,
-                    [
-                      { id: 'yellow', label: 'Yellow' },
-                      { id: 'red', label: 'Red' },
-                    ],
-                    (value) => setOpponentCard(value as CardType),
-                  )}
-                </View>
-                <View onLayout={(event) => opponentActionY('card-recipient', event.nativeEvent.layout.y)}>
-                  {renderOpponentChoiceMenu(
-                    'card-recipient',
-                    'Card recipient',
-                    opponentCardRecipientType === 'player' ? 'player' :
-                      opponentCardRecipientType === 'coach' || opponentCardRecipientType === 'assistant-coach' || expandedOpponentCardRecipient === 'coach' ? 'coach' : null,
-                    CARD_RECIPIENT_MENU_OPTIONS,
-                    chooseOpponentCardRecipientOption,
-                    false,
-                    summaryCardRecipientLabel ?? (expandedOpponentCardRecipient === 'coach' ? 'Choose a coach' : 'Choose recipient'),
-                  )}
-                  {showOpponentCoachChoices ? (
-                    <CoachRecipientChoices
-                      selected={opponentCardRecipientType}
-                      side="opponent"
-                      testIDPrefix="opponent-event-card-coach"
-                      onSelect={chooseOpponentStaffRecipient}
-                    />
-                  ) : null}
-                </View>
-                </>
-              ) : null}
-              {pendingSharedAction?.type === 'foul' ? (
-                <>
-                  <View onLayout={(event) => opponentActionY('infraction', event.nativeEvent.layout.y)}>
-                    <FoulInfractionMenu
-                      value={opponentInfraction}
-                      expanded={expandedOpponentChoiceId === 'infraction'}
-                      onToggle={toggleOpponentMenu}
-                      testIDPrefix="opponent-infraction"
-                      onSelect={(value) => {
-                        if (opponentInfraction !== value) setOpponentCard(null);
-                        setOpponentInfraction(value);
-                        setFoulRestartType(getRestartRule(clubRestartRules, activeRoster?.clubId, activeRoster?.ageGroup, value));
-                        setExpandedOpponentChoiceId(value === 'other' ? 'other-description' : 'foul-card');
-                      }}
-                    />
-                  </View>
-                  {opponentInfraction === 'other'
-                    ? renderOpponentTextMenu(
-                        'other-description',
-                        'Description (required)',
-                        opponentInfractionNotes,
-                        'What happened?',
-                        setOpponentInfractionNotes,
-                        'foul-card',
-                        'default',
-                        'opponent-other-description',
-                      )
-                    : null}
-                  <View onLayout={(event) => opponentActionY('foul-card', event.nativeEvent.layout.y)}>
-                    {renderOpponentChoiceMenu(
-                      'foul-card',
-                      'Card',
-                      opponentCard ?? 'none',
-                      [
-                        { id: 'none', label: 'No card' },
-                        { id: 'yellow', label: 'Yellow' },
-                        { id: 'red', label: 'Red' },
-                      ],
-                      (value) => {
-                        const nextCard = value === 'none' ? null : value as CardType;
-                        setOpponentCard(nextCard);
-                        setOpponentCardRecipientType((current) => nextCard ? current ?? 'player' : null);
-                      },
-                      true,
-                    )}
-                  </View>
-                  {opponentCard ? (
-                    <View onLayout={(event) => opponentActionY('foul-card-recipient', event.nativeEvent.layout.y)}>
-                      {renderOpponentChoiceMenu(
-                        'foul-card-recipient',
-                        'Card recipient',
-                        opponentCardRecipientType === 'player' ? 'player' :
-                          opponentCardRecipientType === 'coach' || opponentCardRecipientType === 'assistant-coach' || expandedOpponentCardRecipient === 'coach' ? 'coach' : null,
-                        CARD_RECIPIENT_MENU_OPTIONS,
-                        chooseOpponentCardRecipientOption,
-                        false,
-                        summaryCardRecipientLabel ?? (expandedOpponentCardRecipient === 'coach' ? 'Choose a coach' : 'Choose recipient'),
-                      )}
-                      {showOpponentCoachChoices ? (
-                        <CoachRecipientChoices
-                          selected={opponentCardRecipientType}
-                          side="opponent"
-                          testIDPrefix="opponent-foul-card-coach"
-                          onSelect={chooseOpponentStaffRecipient}
-                        />
-                      ) : null}
-                    </View>
-                  ) : null}
-                  {eligiblePlayers.length ? renderFoulTeamPlayerMenu(
-                    'fouled-player',
-                    'Who was fouled?',
-                    foulVictimPlayerId,
-                    setFoulVictimPlayerId,
-                  ) : null}
-                  <View onLayout={(event) => opponentActionY('restart-awarded', event.nativeEvent.layout.y)}>
-                    {renderOpponentChoiceMenu(
-                      'restart-awarded',
-                      'Restart awarded',
-                      foulRestartType,
-                      RESTART_OPTIONS,
-                      (value) => setFoulRestartType(value as RestartType),
-                    )}
-                  </View>
-                  {eligiblePlayers.length ? (
-                    renderFoulTeamPlayerMenu(
-                      'restart-taker',
-                      'Who will take it?',
-                      foulRestartTakerId,
-                      (value) => { setFoulRestartTakerId(value); setFoulRestartTakerNumber(''); },
-                    )
-                  ) : (
-                    renderOpponentTextMenu(
-                      'restart-number',
-                      'Restart taker number · optional',
-                      foulRestartTakerNumber,
-                      'Player number',
-                      setFoulRestartTakerNumber,
-                      'opponent-player',
-                      'number-pad',
-                      'opponent-restart-taker-number',
-                    )
-                  )}
-                </>
-              ) : null}
-              {!(pendingSharedAction?.type === 'card' && opponentCardRecipientType !== 'player') ? (
-                <View onLayout={(event) => opponentActionY('opponent-player', event.nativeEvent.layout.y)}>
-                  {renderOpponentChoiceMenu(
-                    'opponent-player',
-                    pendingSharedAction?.type === 'card' ? 'Player carded' : 'Player',
-                    opponentActionPlayer ?? 'unassigned',
-                    [
-                      { id: 'unassigned', label: 'Unassigned' },
-                      ...(activeMatch?.opponentRoster ?? []).map((name, index) => ({ id: `${index}:${name}`, label: name })),
-                    ],
-                    (value) => {
-                      if (value === 'unassigned') setOpponentActionPlayer(null);
-                      else {
-                        const name = activeMatch?.opponentRoster[Number(value.slice(0, value.indexOf(':')))];
-                        setOpponentActionPlayer(name ?? null);
-                      }
-                    },
-                    true,
-                  )}
-                </View>
-              ) : null}
-              {opponentFormComplete ? (
-                <View style={styles.optionalEventNotes}>
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityState={{ expanded: opponentNotesExpanded }}
-                    onPress={() => setOpponentNotesExpanded((expanded) => !expanded)}
-                    style={[
-                      styles.notesToggle,
-                      {
-                        backgroundColor: submenuTogglePalette(colors, opponentNotesExpanded).backgroundColor,
-                        borderColor: submenuTogglePalette(colors, opponentNotesExpanded).borderColor,
-                        borderWidth: 1,
-                        borderRadius: 8,
-                        paddingHorizontal: 8,
-                      },
-                    ]}
-                    testID="opponent-event-notes-toggle"
-                  >
-                    <Text style={[styles.optionalNotesLabel, { color: submenuTogglePalette(colors, opponentNotesExpanded).textColor }]}>Add a note · optional</Text>
-                    <Feather
-                      name={opponentNotesExpanded ? 'chevron-up' : 'chevron-down'}
-                      size={16}
-                      color={submenuTogglePalette(colors, opponentNotesExpanded).chevronColor}
-                    />
-                  </Pressable>
-                  {opponentNotesExpanded ? (
-                    <TextInput
-                      value={opponentActionNotes}
-                      onChangeText={setOpponentActionNotes}
-                      placeholder="Add a detail about the play"
-                      placeholderTextColor={colors.mutedForeground}
-                      maxLength={240}
-                      multiline
-                      numberOfLines={3}
-                      textAlignVertical="top"
-                      style={[styles.input, styles.optionalNotesInput, { color: colors.foreground, backgroundColor: colors.card, borderColor: colors.border }]}
-                      testID="opponent-event-notes"
-                    />
-                  ) : null}
-                </View>
-              ) : null}
-            </ScrollView>
-          </View>
-        </View>
-      </Modal>
+        colors={colors}
+        pendingActionType={pendingSharedAction?.type}
+        sides={scoreboardSides}
+        onClose={() => { setTeamChoiceVisible(false); setPendingSharedAction(null); }}
+        onChooseSide={chooseSharedActionTeam}
+      />
+      <OpponentEventModal
+        activeMatch={activeMatch}
+        activeRoster={activeRoster}
+        chooseOpponentCardRecipientOption={chooseOpponentCardRecipientOption}
+        chooseOpponentStaffRecipient={chooseOpponentStaffRecipient}
+        closeOpponentAction={closeOpponentAction}
+        clubRestartRules={clubRestartRules}
+        colors={colors}
+        displayKit={displayKit}
+        eligiblePlayers={eligiblePlayers}
+        expandedOpponentCardRecipient={expandedOpponentCardRecipient}
+        expandedOpponentChoiceId={expandedOpponentChoiceId}
+        foulPlayerBenchExpanded={foulPlayerBenchExpanded}
+        foulRestartTakerId={foulRestartTakerId}
+        foulRestartTakerNumber={foulRestartTakerNumber}
+        foulRestartType={foulRestartType}
+        foulPickerFormation={foulPickerFormation}
+        foulPickerOnField={foulPickerOnField}
+        setExpandedOpponentCardRecipient={setExpandedOpponentCardRecipient}
+        foulVictimPlayerId={foulVictimPlayerId}
+        keeperAtTop={keeperAtTop}
+        lineupDisplay={lineupDisplay}
+        opponentActionNotes={opponentActionNotes}
+        opponentActionPlayer={opponentActionPlayer}
+        opponentActionScrollRef={opponentActionScrollRef}
+        opponentActionVisible={opponentActionVisible}
+        opponentActionY={opponentActionY}
+        opponentAddDisabled={opponentAddDisabled}
+        opponentCard={opponentCard}
+        opponentCardRecipientType={opponentCardRecipientType}
+        opponentEventSummary={opponentEventSummary}
+        opponentFormComplete={opponentFormComplete}
+        opponentInfraction={opponentInfraction}
+        opponentInfractionNotes={opponentInfractionNotes}
+        opponentNotesExpanded={opponentNotesExpanded}
+        opponentProgressIndex={opponentProgressIndex}
+        opponentProgressSteps={opponentProgressSteps}
+        opponentSaveStances={opponentSaveStances}
+        opponentSaveType={opponentSaveType}
+        opponentShotPairedToSave={opponentShotPairedToSave}
+        opponentShotTarget={opponentShotTarget}
+        opponentTackleType={opponentTackleType}
+        pendingSharedAction={pendingSharedAction}
+        saveOpponentAction={saveOpponentAction}
+        setExpandedOpponentChoiceId={setExpandedOpponentChoiceId}
+        setFoulPlayerBenchExpanded={setFoulPlayerBenchExpanded}
+        setFoulRestartTakerId={setFoulRestartTakerId}
+        setFoulRestartTakerNumber={setFoulRestartTakerNumber}
+        setFoulRestartType={setFoulRestartType}
+        setFoulVictimPlayerId={setFoulVictimPlayerId}
+        setOpponentActionNotes={setOpponentActionNotes}
+        setOpponentActionPlayer={setOpponentActionPlayer}
+        setOpponentCard={setOpponentCard}
+        setOpponentCardRecipientType={setOpponentCardRecipientType}
+        setOpponentInfraction={setOpponentInfraction}
+        setOpponentInfractionNotes={setOpponentInfractionNotes}
+        setOpponentNotesExpanded={setOpponentNotesExpanded}
+        setOpponentSaveStances={setOpponentSaveStances}
+        setOpponentSaveType={setOpponentSaveType}
+        setOpponentShotTarget={setOpponentShotTarget}
+        setOpponentTackleType={setOpponentTackleType}
+        setTurnoverLostPlayerId={setTurnoverLostPlayerId}
+        showOpponentCoachChoices={showOpponentCoachChoices}
+        summaryCardRecipientLabel={summaryCardRecipientLabel}
+        turnoverLostPlayerId={turnoverLostPlayerId}
+      />
       {activeMatch ? (
         <MatchActionModal
           key={`action-${activeMatch.id}-${actionType ?? 'closed'}-${ourShotPairedToSave ? 'paired-shot' : 'normal'}`}
@@ -5073,152 +3123,35 @@ export default function GameDayScreen() {
           }}
         />
       ) : null}
-      <Modal
-        visible={clockEditModalVisible && !!activeMatch}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setClockEditModalVisible(false)}
-      >
-        <View style={styles.clockEditOverlay}>
-          <View style={[styles.clockEditSheet, { backgroundColor: colors.background, borderColor: colors.border }]}>
-            <View style={styles.sheetHeader}>
-              <Text style={[styles.cardTitle, { color: colors.foreground }]}>Set match time</Text>
-              <Pressable accessibilityLabel="Close time editor" onPress={() => setClockEditModalVisible(false)} hitSlop={8}>
-                <Feather name="x" size={20} color={colors.mutedForeground} />
-              </Pressable>
-            </View>
-            <View style={styles.clockEditInputs}>
-              <View style={styles.clockEditField}>
-                <Text style={[styles.fieldLabel, { color: colors.mutedForeground }]}>Minutes</Text>
-                <TextInput
-                  value={clockMinutesDraft}
-                  onChangeText={(value) => setClockMinutesDraft(value.replace(/\D/g, '').slice(0, 4))}
-                  keyboardType="number-pad"
-                  maxLength={4}
-                  selectTextOnFocus
-                  style={[styles.clockInput, { color: colors.foreground, backgroundColor: colors.card, borderColor: colors.border }]}
-                  testID="gameday-clock-minutes"
-                />
-              </View>
-              <Text style={[styles.clockSeparator, { color: colors.foreground }]}>:</Text>
-              <View style={styles.clockEditField}>
-                <Text style={[styles.fieldLabel, { color: colors.mutedForeground }]}>Seconds</Text>
-                <TextInput
-                  value={clockSecondsDraft}
-                  onChangeText={(value) => setClockSecondsDraft(value.replace(/\D/g, '').slice(0, 2))}
-                  keyboardType="number-pad"
-                  maxLength={2}
-                  selectTextOnFocus
-                  style={[styles.clockInput, { color: colors.foreground, backgroundColor: colors.card, borderColor: colors.border }]}
-                  testID="gameday-clock-seconds"
-                />
-              </View>
-            </View>
-            {activeMatch?.status !== 'scheduled' && activeMatch ? (
-              <View style={styles.clockPeriodEditor} testID="gameday-clock-period-editor">
-                <Text style={[styles.fieldLabel, { color: colors.foreground }]}>
-                  Match stage
-                </Text>
-                <View style={styles.clockPeriodChoices}>
-                  {matchPeriodChoices(activeMatch.periodFormat, activeMatch.status !== 'ended').map((option) => {
-                    const selected = clockPeriodDraft === option.status;
-                    const palette = submenuChoicePalette(colors, selected);
-                    return (
-                      <Pressable
-                        key={option.status}
-                        accessibilityRole="button"
-                        accessibilityLabel={option.label}
-                        accessibilityState={{ selected }}
-                        onPress={() => {
-                          setClockPeriodDraft(option.status);
-                          if (option.status === 'scheduled') {
-                            setClockMinutesDraft('0');
-                            setClockSecondsDraft('00');
-                          }
-                        }}
-                        style={[
-                          styles.clockPeriodChoice,
-                          { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor },
-                        ]}
-                        testID={`gameday-clock-period-${option.status}`}
-                      >
-                        <Text style={[styles.displayChoiceText, { color: palette.textColor }]}>{option.label}</Text>
-                      </Pressable>
-                    );
-                  })}
-                </View>
-                {clockPeriodDraft === 'scheduled' ? (
-                  <Text
-                    style={[styles.body, { color: colors.mutedForeground }]}
-                    testID="gameday-pregame-reset-hint"
-                  >
-                    Resets the clock to 0:00. Recorded events and the score stay saved.
-                  </Text>
-                ) : suggestedClockPeriod && suggestedClockPeriod !== clockPeriodDraft ? (
-                  <Pressable
-                    accessibilityRole="button"
-                    onPress={() => setClockPeriodDraft(suggestedClockPeriod)}
-                    style={[styles.clockPeriodSuggestion, { backgroundColor: colors.primarySoft, borderColor: colors.primary }]}
-                    testID="gameday-clock-use-suggested-period"
-                  >
-                    <Feather name="corner-down-right" size={14} color={colors.primary} />
-                    <Text style={[styles.displayChoiceText, { color: colors.primary }]}>
-                      Time suggests {matchPeriodOptionLabel(suggestedClockPeriod, activeMatch.periodFormat)} · Use
-                    </Text>
-                  </Pressable>
-                ) : null}
-              </View>
-            ) : activeMatch ? (
-              <Text style={[styles.body, { color: colors.mutedForeground }]}>The period is selected when the match starts.</Text>
-            ) : null}
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => {
-                if (activeMatch) {
-                  const firstPeriod = activeMatch.status === 'scheduled'
-                    ? 'scheduled'
-                    : activeMatch.periodFormat === 'quarters' ? 'first-quarter' : 'first-half';
-                  setMatchClockTimeAndPeriod(activeMatch.id, 0, firstPeriod);
-                  setClockPeriodDraft(firstPeriod);
-                }
-                setClockMinutesDraft('0');
-                setClockSecondsDraft('00');
-                setClockEditModalVisible(false);
-              }}
-              style={[styles.clockResetButton, { backgroundColor: colors.secondary, borderColor: colors.border }]}
-              testID="gameday-clock-reset"
-            >
-              <Feather name="rotate-ccw" size={15} color={colors.foreground} />
-              <Text style={[styles.actionButtonText, { color: colors.foreground }]}>Reset to 0:00</Text>
-            </Pressable>
-            <View style={styles.clockEditActions}>
-              <Pressable
-                accessibilityRole="button"
-                onPress={() => setClockEditModalVisible(false)}
-                style={[styles.periodOption, { backgroundColor: colors.secondary, borderColor: colors.border }]}
-              >
-                <Text style={[styles.periodOptionText, { color: colors.foreground }]}>Cancel</Text>
-              </Pressable>
-              <Pressable
-                accessibilityRole="button"
-                onPress={() => {
-                  if (activeMatch) {
-                    const minutes = Math.max(0, Math.min(1440, Number(clockMinutesDraft) || 0));
-                    const seconds = Math.max(0, Math.min(59, Number(clockSecondsDraft) || 0));
-                    const elapsedSeconds = clockPeriodDraft === 'scheduled' ? 0 : minutes * 60 + seconds;
-                    setMatchClockTimeAndPeriod(activeMatch.id, elapsedSeconds, clockPeriodDraft);
-                  }
-                  setClockEditModalVisible(false);
-                }}
-                style={[styles.periodOption, { backgroundColor: colors.primary, borderColor: colors.primary }]}
-                testID="gameday-clock-save"
-              >
-                <Text style={[styles.periodOptionText, { color: colors.primaryForeground }]}>Save time</Text>
-              </Pressable>
-            </View>
-          </View>
-        </View>
-      </Modal>
+      <ClockEditModal
+        visible={clockEditModalVisible}
+        activeMatch={activeMatch}
+        colors={colors}
+        onClose={() => setClockEditModalVisible(false)}
+        minutesDraft={clockMinutesDraft}
+        onMinutesChange={setClockMinutesDraft}
+        secondsDraft={clockSecondsDraft}
+        onSecondsChange={setClockSecondsDraft}
+        periodDraft={clockPeriodDraft}
+        onPeriodChange={setClockPeriodDraft}
+        suggestedPeriod={suggestedClockPeriod}
+        onReset={() => {
+          if (activeMatch) {
+            const firstPeriod = activeMatch.status === 'scheduled'
+              ? 'scheduled'
+              : activeMatch.periodFormat === 'quarters' ? 'first-quarter' : 'first-half';
+            setMatchClockTimeAndPeriod(activeMatch.id, 0, firstPeriod);
+            setClockPeriodDraft(firstPeriod);
+          }
+          setClockMinutesDraft('0');
+          setClockSecondsDraft('00');
+          setClockEditModalVisible(false);
+        }}
+        onSave={(elapsedSeconds, period) => {
+          if (activeMatch) setMatchClockTimeAndPeriod(activeMatch.id, elapsedSeconds, period);
+          setClockEditModalVisible(false);
+        }}
+      />
       <OpponentManagerModal
         visible={opponentManagerVisible}
         selectedOpponentId={activeMatch?.opponentId ?? null}
@@ -5229,366 +3162,3 @@ export default function GameDayScreen() {
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  screen: { flex: 1 },
-  flex: { flex: 1 },
-  loading: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  content: { width: '100%', alignSelf: 'center', paddingHorizontal: 16, gap: SCREEN_STACK_GAP },
-  matchMenuWorkspace: { width: '100%', gap: SCREEN_STACK_GAP },
-  matchMenuWorkspaceWide: { flexDirection: 'row', alignItems: 'stretch' },
-  matchControlRail: { width: '100%', minWidth: 0, gap: SCREEN_STACK_GAP },
-  matchControlRailWide: { minWidth: 0, maxWidth: 420, flexShrink: 0 },
-  matchMainPane: { width: '100%', minWidth: 0, gap: SCREEN_STACK_GAP },
-  matchMainPaneWide: { flex: 1 },
-  matchWorkspace: { width: '100%', gap: SCREEN_STACK_GAP },
-  matchWorkspaceWide: { gap: 10 },
-  matchWorkspaceColumn: { width: '100%', gap: 9 },
-  matchLandscapePrimary: { width: '100%', gap: 8 },
-  matchLandscapeColumns: { width: '100%', minWidth: 0, flexDirection: 'row', alignItems: 'stretch', gap: 9 },
-  // The sides take a fixed share of the row, so the score column keeps the
-  // rest on every landscape width. The center keeps a readable minimum, and
-  // the sides shrink when the menu rail takes space.
-  matchLandscapeCenter: { flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 300, gap: 8 },
-  matchLandscapeCenterRoomy: { minWidth: 340 },
-  matchLandscapeSecondary: { width: '100%', gap: 9 },
-  headerActions: { flexDirection: 'row', alignItems: 'center', gap: 2 },
-  matchContextRowWide: { alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center', gap: 8 },
-  sectionTitle: { fontFamily: TEXT_ROLE_FONT_FAMILY.heading, fontSize: TEXT_ROLE_SIZE.sectionHeading, fontWeight: TEXT_WEIGHT.bold },
-  matchPickerRow: { width: '100%' },
-  matchPickerRowWide: { width: '29%', minWidth: 220, maxWidth: 320, flexShrink: 1 },
-  matchPicker: { width: '100%', minHeight: 54, borderWidth: 1, borderRadius: 14, paddingVertical: 8, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 10 },
-  matchChip: { minWidth: 116, maxWidth: 180, borderWidth: 1, borderRadius: 14, paddingVertical: 9, paddingHorizontal: 12 },
-  matchChipTitle: { fontSize: TEXT_ROLE_SIZE.choiceLabel, fontWeight: TEXT_WEIGHT.bold },
-  matchChipDate: { fontSize: TEXT_ROLE_SIZE.metadata, marginTop: 2 },
-  scoreboard: { borderWidth: 1, borderRadius: 16, padding: 16, gap: 8 },
-  scoreboardCompact: { padding: 10, gap: 4 },
-  scoreboardLandscapeCompact: { paddingVertical: 6, paddingHorizontal: 10, gap: 3 },
-  scoreboardClockRow: { minHeight: 66, alignItems: 'center', justifyContent: 'center', position: 'relative' },
-  scoreboardClockRowCompact: { minHeight: 54 },
-  scoreboardClockRowLandscape: { flexDirection: 'row', gap: 8 },
-  scoreboardClockRowLandscapeCompact: { minHeight: 48 },
-  scoreboardClock: { alignItems: 'center', gap: 2 },
-  clockActionButton: { minHeight: 36, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, paddingHorizontal: 7, borderRadius: 8 },
-  scoreboardEditButton: { position: 'absolute', right: 0, top: 5, width: 38, height: 38, borderWidth: 1, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
-  scoreboardEditButtonLandscape: { position: 'relative', right: 0, top: 0, width: 34, height: 34, alignSelf: 'center' },
-  matchClock: { fontSize: 36, lineHeight: 42, fontWeight: TEXT_WEIGHT.bold, fontVariant: ['tabular-nums'] },
-  matchClockCompact: { fontSize: 32, lineHeight: 36 },
-  raisedMatchClock: { fontSize: 30, lineHeight: 36 },
-  raisedMatchClockCompact: { fontSize: 26, lineHeight: 30 },
-  raisedMatchClockLandscape: { fontSize: 42, lineHeight: 48 },
-  matchStatusBadge: { minHeight: 20, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, paddingHorizontal: 8, paddingVertical: 2, borderWidth: 1, borderRadius: 999 },
-  matchStatus: { fontSize: 10, fontWeight: TEXT_WEIGHT.bold, letterSpacing: 0.35 },
-  scoreboardScore: { flexDirection: 'row', alignItems: 'center', gap: 0 },
-  scoreboardRaisedRow: { minHeight: 86, flexDirection: 'row', alignItems: 'center', gap: 2 },
-  scoreboardRaisedRowLandscape: { minHeight: 68 },
-  raisedScoreTeam: { flex: 1, minWidth: 0 },
-  raisedScoreNumber: { fontSize: 34, lineHeight: 40 },
-  raisedScoreNumberCompact: { fontSize: 29, lineHeight: 34 },
-  raisedScoreNumberLandscape: { fontSize: 42, lineHeight: 48 },
-  scoreboardRaisedClock: { flex: 1.7, minWidth: 0, alignItems: 'center', position: 'relative' },
-  // The landscape edit button sits at the right edge, so keep the clock clear of it.
-  scoreboardRaisedClockLandscape: { paddingRight: 34 },
-  raisedStatusBadge: { maxWidth: '100%', minHeight: 17, paddingHorizontal: 5, gap: 3 },
-  scoreboardRaisedEditButton: { position: 'absolute', right: 0, top: -2, width: 26, height: 26, borderWidth: 1, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
-  scoreboardRaisedEditButtonLandscape: { position: 'absolute', right: 0, top: 0, width: 34, height: 34, alignSelf: 'center' },
-  scoreTeam: { flex: 1, minWidth: 0, alignItems: 'center', gap: 0 },
-  scoreTeamCompact: { gap: 0 },
-  scoreTeamName: { alignSelf: 'stretch', fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.semibold, textAlign: 'center' },
-  scoreTeamNameLandscape: { fontSize: 14 },
-  scoreNumber: { fontSize: 34, lineHeight: 40, fontWeight: TEXT_WEIGHT.bold, fontVariant: ['tabular-nums'] },
-  scoreNumberCompact: { fontSize: 30, lineHeight: 34 },
-  scorePeriod: { width: 76, alignItems: 'center', justifyContent: 'center' },
-  scorePeriodInline: { marginTop: 5, fontSize: TEXT_SIZE.small, lineHeight: 18, fontWeight: TEXT_WEIGHT.bold, textAlign: 'center' },
-  scorePeriodText: { fontSize: TEXT_SIZE.caption, lineHeight: 16, fontWeight: TEXT_WEIGHT.semibold, textAlign: 'center' },
-  scorePeriodNumber: { fontSize: 20, lineHeight: 24, fontWeight: TEXT_WEIGHT.bold, textAlign: 'center' },
-  scoreboardQuickStats: { marginTop: 1, paddingTop: 1, gap: 0 },
-  scoreboardCaptains: { alignSelf: 'center', maxWidth: '100%', fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.semibold, textAlign: 'center' },
-  scoreboardQuickStatRow: { minHeight: 24, borderTopWidth: StyleSheet.hairlineWidth, flexDirection: 'row', alignItems: 'center', gap: 4 },
-  scoreboardQuickStatRowLandscape: { minHeight: 20 },
-  scoreboardQuickStatLabel: { flex: 1.7, fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.medium, textAlign: 'center' },
-  scoreboardQuickStatValue: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold, fontVariant: ['tabular-nums'] },
-  scoreboardQuickStatSideValue: { flex: 1, textAlign: 'center' },
-  // The row must shrink with the center column, or a long warning pushes the
-  // button under the right team panel on a small landscape screen.
-  requiredSetupCard: { maxWidth: '100%', flexShrink: 1, borderWidth: 1, borderRadius: 12, paddingHorizontal: 10, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 8 },
-  requiredSetupCopy: { flex: 1, minWidth: 0, gap: 2 },
-  requiredSetupTitle: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold },
-  requiredSetupText: { fontSize: TEXT_SIZE.caption, lineHeight: 16 },
-  requiredSetupButton: { minHeight: 36, borderRadius: 9, paddingHorizontal: 8, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 2 },
-  requiredSetupButtonText: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
-  preMatchReadinessCard: { width: '100%', borderWidth: 1, borderRadius: 18, padding: 10, gap: 9 },
-  preMatchReadinessHeader: { minHeight: 28, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  preMatchReadinessTitleGroup: { minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 7 },
-  preMatchReadinessTitle: { fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.bold },
-  preMatchReadinessBadge: { minHeight: 24, borderWidth: 1, borderRadius: 12, paddingHorizontal: 8, flexDirection: 'row', alignItems: 'center', gap: 4 },
-  preMatchReadinessBadgeText: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
-  preMatchReadinessGrid: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'stretch', gap: 7 },
-  preMatchReadinessItem: { flexGrow: 1, flexShrink: 1, flexBasis: '46%', minWidth: 150, minHeight: 70, borderWidth: 1, borderRadius: 10, paddingHorizontal: 8, paddingVertical: 7, gap: 3 },
-  preMatchReadinessItemTopline: { minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 5 },
-  preMatchReadinessLabel: { flex: 1, minWidth: 0, fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.semibold },
-  preMatchReadinessValue: { fontSize: TEXT_SIZE.small, lineHeight: 17, fontWeight: TEXT_WEIGHT.bold },
-  preMatchReadinessMeta: { fontSize: TEXT_SIZE.caption, lineHeight: 14 },
-  preMatchWarmups: { width: '100%', borderWidth: 1, borderRadius: 11, padding: 9, gap: 8 },
-  preMatchWarmupsHeader: { minHeight: 26, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  preMatchWarmupsTitle: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold },
-  preMatchWarmupsEdit: { minHeight: 30, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 2, paddingHorizontal: 4 },
-  preMatchWarmupsEditText: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.semibold },
-  preMatchWarmupSections: { gap: 7 },
-  preMatchWarmupCategory: { gap: 3 },
-  preMatchWarmupCategoryLabel: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
-  preMatchWarmupActivities: { gap: 3 },
-  preMatchWarmupActivity: { flexDirection: 'row', alignItems: 'flex-start', gap: 7 },
-  preMatchWarmupBullet: { width: 5, height: 5, borderRadius: 3, marginTop: 6 },
-  preMatchWarmupActivityText: { flex: 1, fontSize: TEXT_SIZE.small, lineHeight: 18 },
-  preMatchWarmupsEmpty: { fontSize: TEXT_SIZE.caption, lineHeight: 17 },
-  matchMenuContentInset: { width: '100%', paddingVertical: 10, gap: 10 },
-  matchMenuMatchOptions: { gap: 8 },
-  matchMenuSummary: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  matchMenuSummaryTitle: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold },
-  matchMenuSummaryText: { fontSize: TEXT_SIZE.caption, lineHeight: 17, marginTop: 2 },
-  matchMenuEditButton: { minHeight: 36, borderWidth: 1, borderRadius: 10, paddingHorizontal: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 },
-  matchMenuEditText: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
-  matchDisplayOptions: { gap: 8 },
-  displaySection: { gap: 6 },
-  displaySectionTitle: { fontFamily: TEXT_ROLE_FONT_FAMILY.heading, fontSize: TEXT_ROLE_SIZE.sectionHeading, fontWeight: TEXT_WEIGHT.bold, textAlign: 'left' },
-  displayOptionLabel: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.medium, marginTop: 3 },
-  displaySectionContent: { gap: 6 },
-  matchControlRow: { flexDirection: 'row', gap: 6, marginTop: 2 },
-  matchControlButton: { flex: 1, minWidth: 0, minHeight: 38, borderWidth: 1, borderRadius: 10, paddingHorizontal: 5, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 },
-  matchControlText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold },
-  clockMenuContent: { gap: 9 },
-  matchDisplayGroup: { gap: 6 },
-  matchDisplayChoices: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  displayChoice: { flexGrow: 1, flexBasis: 90, minWidth: 0, minHeight: 38, borderWidth: 1, borderRadius: 10, paddingHorizontal: 10, alignItems: 'center', justifyContent: 'center' },
-  matchDisplayChoiceText: { fontSize: TEXT_SIZE.button, fontWeight: TEXT_WEIGHT.medium, textAlign: 'center' },
-  displayChoiceText: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
-  clockPeriodEditor: { gap: 6 },
-  clockPeriodChoices: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  clockPeriodChoice: { minHeight: 38, borderWidth: 1, borderRadius: 10, paddingHorizontal: 9, alignItems: 'center', justifyContent: 'center' },
-  clockPeriodSuggestion: { minHeight: 36, borderWidth: 1, borderRadius: 10, paddingHorizontal: 9, flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start' },
-  eventTrackingContent: { gap: 9, borderWidth: 1, borderRadius: 14, padding: 11 },
-  watchSyncCard: { borderWidth: 1, borderRadius: 14, padding: 10, gap: 5 },
-  watchSyncHeader: { minHeight: 42, flexDirection: 'row', alignItems: 'center', gap: 8 },
-  watchSyncHeaderText: { flex: 1, gap: 2 },
-  watchSyncTitle: { fontSize: TEXT_ROLE_SIZE.choiceLabel, fontWeight: TEXT_WEIGHT.bold },
-  watchSyncHint: { fontSize: TEXT_SIZE.caption, lineHeight: 15 },
-  watchSyncIssues: { gap: 0 },
-  watchSyncIssue: { borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 7, paddingBottom: 5, gap: 2 },
-  watchSyncIssueTitle: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold },
-  watchSyncReason: { fontSize: TEXT_SIZE.caption, lineHeight: 16 },
-  watchSyncMore: { alignSelf: 'flex-start', minHeight: 32, justifyContent: 'center', paddingHorizontal: 4 },
-  watchSyncMoreText: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
-  watchSyncReviewTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  watchSyncSelect: { width: 26, height: 26, borderWidth: 1, borderRadius: 7, alignItems: 'center', justifyContent: 'center' },
-  watchSyncSelectText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold, lineHeight: 18 },
-  watchSyncApprove: { minHeight: 40, borderWidth: 1, borderRadius: 10, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7 },
-  watchSyncDiscard: { backgroundColor: 'transparent' },
-  watchSyncApproveText: { fontSize: TEXT_SIZE.button, fontWeight: TEXT_WEIGHT.bold },
-  eventLogInline: { gap: 8 },
-  eventLogHeading: { flexDirection: 'row', alignItems: 'center' },
-  recentEventCard: { borderWidth: 1, borderRadius: 14, paddingHorizontal: 10, paddingVertical: 7, gap: 3 },
-  recentEventHeading: { minHeight: 22, flexDirection: 'row', alignItems: 'center', gap: 7 },
-  recentEventTitle: { flex: 1, fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
-  recentEventCount: { fontSize: TEXT_SIZE.caption, fontVariant: ['tabular-nums'] },
-  recentEventList: { gap: 0 },
-  recentEventRow: { minHeight: 42, borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 4, paddingBottom: 3, flexDirection: 'row', alignItems: 'center', gap: 8 },
-  recentEventIcon: { width: 28, height: 28, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
-  recentEventCopy: { flex: 1, minWidth: 0, gap: 1 },
-  recentEventName: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
-  recentEventDetail: { fontSize: TEXT_SIZE.caption, lineHeight: 15 },
-  recentEventUndo: { width: 38, height: 38, alignItems: 'center', justifyContent: 'center' },
-  lineupSectionContent: { gap: 10, paddingHorizontal: 2, paddingBottom: 2 },
-  matchCaptainSection: { gap: 0 },
-  matchCaptainButton: { minHeight: 60, width: '100%', borderWidth: 1, borderRadius: 14, paddingHorizontal: 11, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 10 },
-  matchCaptainIcon: { width: 34, height: 34, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
-  matchCaptainIconLetter: { fontSize: 20, lineHeight: 23, fontWeight: '900' },
-  matchCaptainButtonCopy: { flex: 1, minWidth: 0, gap: 2 },
-  matchCaptainButtonTitle: { fontSize: TEXT_SIZE.button, fontWeight: TEXT_WEIGHT.bold },
-  matchCaptainButtonSummary: { fontSize: TEXT_SIZE.caption, lineHeight: 15 },
-  matchCaptainCount: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.semibold, fontVariant: ['tabular-nums'] },
-  liveLineupStatus: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  lineupInfoModeRow: { flexDirection: 'row', gap: 7 },
-  lineupInfoModeButton: { minHeight: 38, flex: 1, borderWidth: 1, borderRadius: 10, paddingHorizontal: 8, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
-  lineupToolsActions: { flexDirection: 'row', gap: 7 },
-  lineupToolsAction: { minHeight: 38, flex: 1, borderWidth: 1, borderRadius: 10, paddingHorizontal: 8, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
-  lineupMinutesRows: { gap: 0 },
-  lineupMinuteRow: { minHeight: 27, borderBottomWidth: StyleSheet.hairlineWidth, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 4 },
-  lineupMinutePosition: { width: 34, fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
-  lineupMinuteNameWrap: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 5 },
-  lineupMinuteName: { flex: 1, fontSize: TEXT_SIZE.caption },
-  captainMark: { minWidth: 17, height: 17, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
-  captainMarkText: { fontSize: 11, lineHeight: 13, fontWeight: '900' },
-  lineupMinuteValue: { width: 34, textAlign: 'right', fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold, fontVariant: ['tabular-nums'] },
-  sideButtons: { flexDirection: 'row', flexWrap: 'wrap', gap: 5 },
-  eventActionRow: { flexDirection: 'row', gap: 7 },
-  // A tighter gap keeps the three center buttons at least 150 wide beside the
-  // fixed 160 team columns.
-  eventActionRowLandscape: { flexWrap: 'wrap', gap: 5 },
-  eventActionButton: { flex: 1, minWidth: 0, minHeight: 46, paddingHorizontal: 4 },
-  eventActionButtonLandscape: { minWidth: 120, minHeight: 46, paddingHorizontal: 10 },
-  eventTeamsRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 9 },
-  eventTeamGroup: { flex: 1, minWidth: 0, gap: 5, marginTop: 2 },
-  // The sides keep a fixed width so the center keeps enough room for two
-  // queued changes, but they can shrink on a small screen.
-  eventTeamGroupLandscape: {
-    width: 160,
-    flexBasis: 160,
-    flexGrow: 0,
-    flexShrink: 1,
-    minWidth: 0,
-    alignSelf: 'flex-start',
-    marginTop: 12,
-    gap: 8,
-    borderWidth: 1,
-    borderRadius: 14,
-    padding: 9,
-  },
-  eventQuickGrid: { gap: 5 },
-  eventQuickGridLandscape: { flexDirection: 'column' },
-  quickEventButton: { width: '100%', minHeight: 38, borderWidth: 1, borderRadius: 10, paddingHorizontal: 7, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 },
-  // The side panels can shrink beside an open menu rail, so keep the label room.
-  quickEventButtonLandscape: { width: '100%', flexBasis: 'auto', flexGrow: 0, minWidth: 0, height: 58, minHeight: 58, paddingHorizontal: 4, gap: 5 },
-  trackingButton: { minWidth: 56, flexGrow: 1, minHeight: 42, borderWidth: 1, borderRadius: 10, paddingHorizontal: 6, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 },
-  goalSideOptions: { flexDirection: 'row', gap: 10, marginTop: 14 },
-  opponentActionScroll: { maxHeight: 690, marginTop: 6 },
-  opponentActionContent: { gap: 7, paddingBottom: 4 },
-  optionalEventNotes: { marginTop: 4, paddingTop: 4 },
-  notesToggle: { minHeight: 30, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 2, paddingHorizontal: 2 },
-  optionalNotesLabel: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.semibold },
-  optionalNotesInput: { minHeight: 58, marginTop: 4 },
-  trackingButtonText: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold, textAlign: 'center' },
-  trackingButtonTextLandscape: { fontSize: 14 },
-  modalOverlay: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    backgroundColor: MODAL_SCRIM_COLOR,
-  },
-  matchSheet: { width: '100%', maxWidth: 480, borderWidth: 1, borderRadius: 22, paddingTop: 10, paddingHorizontal: 14, paddingBottom: 10 },
-  startingLineupPickerSheet: { maxWidth: 420 },
-  quickChoiceOverlay: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 18, backgroundColor: MODAL_SCRIM_COLOR },
-  quickChoiceCard: { width: '100%', maxWidth: 460, borderWidth: 1, borderRadius: 20, paddingTop: 10, paddingHorizontal: 14, paddingBottom: 16 },
-  clockEditOverlay: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 18, backgroundColor: MODAL_SCRIM_COLOR },
-  clockEditSheet: { width: '100%', maxWidth: 420, borderWidth: 1, borderRadius: 20, padding: 16, gap: 12 },
-  clockEditInputs: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'center', gap: 12 },
-  clockEditField: { width: 100, gap: 6 },
-  clockInput: { minHeight: 54, borderWidth: 1, borderRadius: 12, paddingHorizontal: 10, textAlign: 'center', fontSize: 25, fontVariant: ['tabular-nums'], fontWeight: TEXT_WEIGHT.bold },
-  clockSeparator: { paddingBottom: 12, fontSize: 30, fontWeight: TEXT_WEIGHT.bold },
-  clockResetButton: { minHeight: 42, borderWidth: 1, borderRadius: 11, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7 },
-  clockEditActions: { flexDirection: 'row', gap: 8 },
-  sheetHeader: { minHeight: 42, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  opponentHeaderActions: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  headerLogButton: { minHeight: 38, minWidth: 54, borderRadius: 11, paddingHorizontal: 12, alignItems: 'center', justifyContent: 'center' },
-  headerAddText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold },
-  matchOptions: { flexGrow: 0, maxHeight: 420, marginTop: 12 },
-  startingLineupOptionsContent: { gap: 8, paddingBottom: 2 },
-  matchOption: { minHeight: 56, borderWidth: 1, borderRadius: 12, marginBottom: 8, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 10 },
-  manageMatchButton: { minHeight: 44, borderWidth: 1, borderRadius: 12, marginTop: 10, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
-  manageMatchText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold },
-  manageMatchScroll: { flexGrow: 0, marginTop: 6 },
-  manageMatchContent: { gap: 10, paddingBottom: 10 },
-  card: { borderWidth: 1, borderRadius: 18, padding: CARD_SPACING.standard.padding, gap: CARD_SPACING.standard.gap },
-  cardHeader: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 4 },
-  cardTitle: { fontFamily: TEXT_ROLE_FONT_FAMILY.heading, fontSize: TEXT_ROLE_SIZE.sectionHeading, fontWeight: TEXT_WEIGHT.bold },
-  body: { fontSize: TEXT_SIZE.small, lineHeight: 19 },
-  fieldLabel: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold, marginTop: 3 },
-  fieldHeadingRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  opponentsButton: { minHeight: 34, borderWidth: 1, borderRadius: 10, paddingHorizontal: 9, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 },
-  opponentsButtonText: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
-  input: { minHeight: 44, borderWidth: 1, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 9, fontSize: TEXT_SIZE.body },
-  fieldRow: { flexDirection: 'row', gap: 10 },
-  fieldColumn: { gap: 7 },
-  dateColumn: { flex: 1.06, minWidth: 0 },
-  timeColumn: { flex: 0.94, minWidth: 0 },
-  pickerInputRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  pickerTextInput: { flex: 1, minWidth: 0 },
-  locationInputRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  locationInput: { flex: 1, minWidth: 0 },
-  mapLinkButton: { width: 36, height: 34, alignItems: 'center', justifyContent: 'center' },
-  matchRoleAndKit: { flexDirection: 'column', gap: 10, marginTop: 2 },
-  sideColumn: { minWidth: 0, gap: 6 },
-  matchRoleOptions: { flexDirection: 'row', gap: 8 },
-  kitColumn: { minWidth: 0, gap: 6 },
-  periodSetting: { gap: 6, marginTop: 2 },
-  kitChoiceOptions: { flexDirection: 'row', gap: 6, paddingEnd: 4 },
-  kitChoiceOption: { minWidth: 54, minHeight: 42, borderWidth: 1, borderRadius: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 7, gap: 5 },
-  kitColorDot: { width: 11, height: 11, borderRadius: 6 },
-  periodOption: { flex: 1, minHeight: 42, borderWidth: 1, borderRadius: 10, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 10 },
-  periodOptionText: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
-  sectionToggle: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  eventCountRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
-  eventCountLabel: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.semibold },
-  eventList: { maxHeight: 360 },
-  eventListContent: { gap: 4 },
-  doneButton: { minHeight: 38, borderRadius: 10, alignItems: 'center', justifyContent: 'center', marginTop: 4 },
-  formationGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingTop: 5 },
-  formationOption: { borderWidth: 1, borderRadius: 11, paddingHorizontal: 11, paddingVertical: 9 },
-  formationText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },
-  opponentDetailsContent: { gap: 12, marginTop: 2 },
-  opponentDetailGroup: { gap: 6 },
-  opponentRosterGroup: {},
-  addRosterRow: { flexDirection: 'row', gap: 8, alignItems: 'center' },
-  addButton: { width: 44, height: 44, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
-  rosterChips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 2 },
-  rosterChip: { flexDirection: 'row', alignItems: 'center', gap: 7, borderWidth: 1, borderRadius: 30, paddingVertical: 6, paddingHorizontal: 10 },
-  unavailablePlayerChip: { minHeight: 44, borderRadius: 12, paddingVertical: 9, paddingHorizontal: 12 },
-  unavailablePlayerChipText: { fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.semibold },
-  startingLineupCard: { gap: 6 },
-  startingLineupHeaderRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  startingLineupEditButton: { minHeight: 32, borderWidth: 1, borderRadius: 9, paddingHorizontal: 8, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4 },
-  startingLineupEditText: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
-  startingLineupDropdown: { minHeight: 42, borderWidth: 1, borderRadius: 11, paddingHorizontal: 10, paddingVertical: 5, flexDirection: 'row', alignItems: 'center', gap: 8 },
-  startingLineupName: { fontSize: TEXT_SIZE.button, fontWeight: TEXT_WEIGHT.semibold },
-  startingLineupOption: { minHeight: 44, borderWidth: 1, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 5, flexDirection: 'row', alignItems: 'center', gap: 7 },
-  startingLineupOptionName: { fontSize: TEXT_SIZE.button, fontWeight: TEXT_WEIGHT.semibold },
-  starterSlotWrap: { flexDirection: 'row', alignItems: 'center', gap: 2 },
-  clearStarterButton: { width: 30, height: 32, alignItems: 'center', justifyContent: 'center' },
-  rosterChipText: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.medium },
-  emptyRoster: { fontSize: TEXT_SIZE.caption, marginTop: 2 },
-  deleteMatchButton: { minHeight: 40, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, marginBottom: 4 },
-  deleteText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },
-  statsHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
-  goalCount: { fontSize: 34, lineHeight: 40, fontWeight: TEXT_WEIGHT.bold },
-  statsNote: { fontSize: TEXT_SIZE.caption, marginTop: -5 },
-  primaryButton: { minHeight: 44, borderRadius: 13, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
-  actionButtons: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  actionButton: { flexGrow: 1, minWidth: '30%', minHeight: 42, borderWidth: 1, borderRadius: 12, paddingHorizontal: 9, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
-  clockControlRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  shotAnswerRow: { flexDirection: 'row', gap: 10, marginTop: 14 },
-  shotAnswerButton: { flex: 1, minHeight: 48, borderWidth: 1, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
-  clockReasonOption: { minHeight: 46, borderWidth: 1, borderRadius: 12, paddingHorizontal: 14, justifyContent: 'center', marginTop: 8 },
-  foulFormationPitch: { borderWidth: 1, borderRadius: 12, padding: 8, gap: 6 },
-  customFoulFormationPitch: { aspectRatio: PITCH_ASPECT_RATIO, position: 'relative', padding: 0, overflow: 'hidden' },
-  customFoulFormationPlayer: { position: 'absolute', width: 82, marginLeft: -41, marginTop: -25, zIndex: 2 },
-  foulFormationLine: { flexDirection: 'row', justifyContent: 'space-around', gap: 2 },
-  foulFormationPlayer: { flex: 1, minWidth: 0, maxWidth: 96, alignItems: 'center', justifyContent: 'center', paddingVertical: 3 },
-  foulMarkerWrap: { borderWidth: 2, borderColor: 'transparent', borderRadius: 14, padding: 2 },
-  foulFormationPlayerName: { maxWidth: '100%', fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.semibold, textAlign: 'center' },
-  foulFormationBench: { borderWidth: 1, borderRadius: 12, marginTop: 8, paddingHorizontal: 8, paddingVertical: 5 },
-  foulFormationBenchHeader: { minHeight: 32, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 6 },
-  foulFormationBenchLabel: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.semibold },
-  opponentEventRow: { minHeight: 42, flexDirection: 'row', alignItems: 'center', gap: 8, borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 4 },
-  actionButtonText: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
-  actionSummary: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  actionStat: { width: '22%', minHeight: 57, borderWidth: 1, borderRadius: 12, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4, paddingVertical: 7 },
-  actionStatCount: { fontSize: 18, lineHeight: 22, fontWeight: TEXT_WEIGHT.bold },
-  actionStatLabel: { fontSize: TEXT_SIZE.caption, textAlign: 'center' },
-  subheading: { fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.bold, marginTop: 16, marginBottom: 3 },
-  goalList: { gap: 8 },
-  goalRow: { minHeight: 58, borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 8, flexDirection: 'row', alignItems: 'center', gap: 10 },
-  goalNumber: { width: 30, height: 30, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
-  goalNumberText: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
-  goalScorer: { fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.bold },
-  eventMeta: { fontSize: TEXT_SIZE.caption, lineHeight: 16, marginTop: 2 },
-  eventNotes: { fontSize: TEXT_SIZE.caption, lineHeight: 17, marginTop: 4 },
-  goalDelete: { width: 36, height: 40, alignItems: 'center', justifyContent: 'center' },
-  emptyStats: { borderRadius: 12, padding: 12, marginTop: 8 },
-  breakdown: { marginTop: 16 },
-  breakdownRow: { minHeight: 34, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderBottomWidth: StyleSheet.hairlineWidth },
-  breakdownCount: { fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.bold },
-  typeGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  typeCard: { width: '31%', minHeight: 60, borderWidth: 1, borderRadius: 12, padding: 9, alignItems: 'center', justifyContent: 'center', gap: 3 },
-});

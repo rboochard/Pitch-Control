@@ -3067,8 +3067,12 @@ const squadContextSource = fs.readFileSync(
   path.resolve(__dirname, '../store/SquadContext.tsx'),
   'utf8',
 );
-const restoreBlock = squadContextSource.match(
-  /const restoreBackup = \(backup: unknown\) => \{[\s\S]*?setData\(\{([\s\S]*?)\n\s*\}\);/,
+const backupRestoreSource = fs.readFileSync(
+  path.resolve(__dirname, '../store/squadBackupRestore.ts'),
+  'utf8',
+);
+const restoreBlock = backupRestoreSource.match(
+  /data: \{([\s\S]*?)\n\s*\},\n\s*\};/,
 );
 assert.ok(restoreBlock, 'the full backup restore data object is present');
 for (const setting of [

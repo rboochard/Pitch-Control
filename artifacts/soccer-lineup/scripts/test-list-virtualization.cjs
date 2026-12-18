@@ -13,7 +13,9 @@ assert.match(helper, /removeClippedSubviews:\s*Platform\.OS === 'android'/,
   'clipped views detach on Android only');
 
 for (const screen of ['roster', 'gameday', 'stats', 'practices']) {
-  const source = read(`app/(tabs)/${screen}.tsx`);
+  const source = screen === 'gameday'
+    ? read(`app/(tabs)/${screen}.tsx`) + read('components/gameday/StartingLineupPickerModal.tsx')
+    : read(`app/(tabs)/${screen}.tsx`);
   assert.match(source, /import[\s\S]*?\bFlatList\b[\s\S]*?from 'react-native'/,
     `${screen}: uses React Native FlatList for long lists`);
   assert.match(source, /VIRTUALIZED_LIST_PROPS/,
