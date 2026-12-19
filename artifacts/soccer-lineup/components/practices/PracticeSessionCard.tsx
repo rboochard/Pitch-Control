@@ -5,30 +5,27 @@ import { AppPressable as Pressable, AppText as Text } from '@/components/AppCont
 import { formatIsoDate } from '@/data/dateFormat';
 import { skillLabelForPractice, type PracticeSession } from '@/data/practices';
 import { useColors } from '@/hooks/useColors';
-import type { useCompactCardStyle } from '@/hooks/useCompactCardStyle';
+import { useCompactCardStyle } from '@/hooks/useCompactCardStyle';
 import type { useSquad } from '@/store/SquadContext';
 import { attendanceSummary, formatPracticeTime, sessionSkillKeys } from './practicesModel';
 import { styles } from './practicesStyles';
 
-type Colors = ReturnType<typeof useColors>;
 type DateFormat = ReturnType<typeof useSquad>['dateFormat'];
-type CompactCardStyle = ReturnType<typeof useCompactCardStyle>;
 
-export function PracticeSessionCard({
+// Memoized so list rows skip work when the screen re-renders for other state.
+export const PracticeSessionCard = React.memo(function PracticeSessionCard({
   session,
-  colors,
   dateFormat,
-  compactCardStyle,
   onEdit,
   onQuickLog,
 }: {
   session: PracticeSession;
-  colors: Colors;
   dateFormat: DateFormat;
-  compactCardStyle: CompactCardStyle;
   onEdit: (sessionId: string) => void;
   onQuickLog: (sessionId: string) => void;
 }) {
+  const colors = useColors();
+  const compactCardStyle = useCompactCardStyle();
   const skillKeys = sessionSkillKeys(session);
   const attendance = attendanceSummary(session);
   return (
@@ -96,4 +93,4 @@ export function PracticeSessionCard({
       </Pressable>
     </View>
   );
-}
+});

@@ -292,11 +292,7 @@ export function generatePracticeDates(
   return dates;
 }
 
-export function getPracticeSkillHistory(
-  sessions: PracticeSession[],
-  playerId: string,
-  skillKey: AttributeKey,
-): {
+export interface PracticeSkillHistoryEntry {
   sessionId: string;
   observationId: string;
   date: string;
@@ -305,14 +301,22 @@ export function getPracticeSkillHistory(
   notes: string;
   recordedAt: string;
   ratingSuggestionAppliedAt?: string;
-}[] {
+}
+
+/** Groups skill check-ins by player and skill in one pass over the sessions. */
+export function buildPracticeSkillHistoryIndex(
+  sessions: PracticeSession[],
+): Map<string, PracticeSkillHistoryEntry[]> {
   const drillNames = new Map(
     sessions.flatMap((session) => session.drills.map((drill) => [drill.id, drill.name] as const)),
   );
-  return sessions
-    .flatMap((session) => session.observations
-      .filter((observation) => observation.playerId === playerId && observation.skillKey === skillKey)
-      .map((observation) => ({
+  const index = new Map<string, PracticeSkillHistoryEntry[]>();
+  sessions.forEach((session) => {
+    session.observations.forEach((observation) => {
+      if (!observation.skillKey) return;
+      const key = `${observation.playerId}:${observation.skillKey}`;
+      const entries = index.get(key) ?? [];
+      entries.push({
         sessionId: session.id,
         observationId: observation.id,
         date: session.date,
@@ -323,12 +327,26 @@ export function getPracticeSkillHistory(
         ...(observation.ratingSuggestionAppliedAt
           ? { ratingSuggestionAppliedAt: observation.ratingSuggestionAppliedAt }
           : {}),
-      })))
-    .sort((first, second) =>
+      });
+      index.set(key, entries);
+    });
+  });
+  index.forEach((entries) => {
+    entries.sort((first, second) =>
       second.date.localeCompare(first.date) ||
       second.recordedAt.localeCompare(first.recordedAt) ||
       second.sessionId.localeCompare(first.sessionId),
     );
+  });
+  return index;
+}
+
+export function getPracticeSkillHistory(
+  sessions: PracticeSession[],
+  playerId: string,
+  skillKey: AttributeKey,
+): PracticeSkillHistoryEntry[] {
+  return buildPracticeSkillHistoryIndex(sessions).get(`${playerId}:${skillKey}`) ?? [];
 }
 
 export function skillLabelForPractice(skillKey: AttributeKey): string {

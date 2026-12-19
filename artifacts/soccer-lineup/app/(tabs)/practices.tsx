@@ -1,6 +1,6 @@
 import { Feather } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Alert, FlatList, Modal, Platform, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { EmptyStateCard } from '@/components/EmptyStateCard';
@@ -30,10 +30,11 @@ import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
 import { selectableCardPalette, submenuChoicePalette, submenuTogglePalette } from '@/components/submenuChoicePalette';
 import {
   PRACTICE_SKILL_RATINGS,
-  getPracticeSkillHistory,
+  buildPracticeSkillHistoryIndex,
   localPracticeDate,
   skillLabelForPractice,
   type PracticeSession,
+  type PracticeSkillHistoryEntry,
 } from '@/data/practices';
 import type { AttributeKey } from '@/data/squad';
 import { formatIsoDate } from '@/data/dateFormat';
@@ -61,6 +62,10 @@ import {
   type ProgressFilter,
 } from '@/components/practices/practicesModel';
 import { styles } from '@/components/practices/practicesStyles';
+
+const EMPTY_SKILL_HISTORY: PracticeSkillHistoryEntry[] = [];
+const practiceSessionKeyExtractor = (session: PracticeSession) => session.id;
+const skillHistoryKey = (playerId: string, skillKey: AttributeKey) => `${playerId}:${skillKey}`;
 
 export default function PracticesScreen() {
   const colors = useColors();
@@ -160,6 +165,19 @@ export default function PracticesScreen() {
   const practicePlanSession = selectedPractice ??
     (wideLayout && activePracticeMenu === 'sessions' ? focusedPractice : null);
   const practiceDayAttendance = practiceDaySession ? attendanceBreakdown(practiceDaySession) : null;
+  const practiceDayCheckIns = useMemo(
+    () => practiceDaySession
+      ? practiceDaySession.drills.map((drill) => drillCheckIns(practiceDaySession, drill.id))
+      : [],
+    [practiceDaySession],
+  );
+  const practiceDayMoments = useMemo(
+    () => practiceDaySession
+      ? [...practiceDaySession.observations].sort((first, second) =>
+        second.recordedAt.localeCompare(first.recordedAt))
+      : [],
+    [practiceDaySession],
+  );
   const selectedPracticeSkillCount = selectedPractice ? sessionSkillKeys(selectedPractice).length : 0;
   const skillChoices = useMemo(
     () => [...new Set(filteredPracticeSessions.flatMap((session) => [
@@ -193,20 +211,23 @@ export default function PracticesScreen() {
     });
     return [...choices.values()].sort((first, second) => first.name.localeCompare(second.name));
   }, [filteredPracticeSessions, players]);
+  const skillHistoryIndex = useMemo(
+    () => buildPracticeSkillHistoryIndex(filteredPracticeSessions),
+    [filteredPracticeSessions],
+  );
   const playerWithHistory = playerChoices.find((player) =>
-    skillChoices.some((skillKey) =>
-      getPracticeSkillHistory(filteredPracticeSessions, player.id, skillKey).length > 0));
+    skillChoices.some((skillKey) => skillHistoryIndex.has(skillHistoryKey(player.id, skillKey))));
   const effectivePlayerId = playerChoices.some((player) => player.id === selectedPlayerId)
     ? selectedPlayerId
     : playerWithHistory?.id ?? playerChoices[0]?.id ?? '';
   const skillWithHistory = skillChoices.find((skillKey) =>
-    getPracticeSkillHistory(filteredPracticeSessions, effectivePlayerId, skillKey).length > 0);
+    skillHistoryIndex.has(skillHistoryKey(effectivePlayerId, skillKey)));
   const effectiveSkillKey = selectedSkillKey && skillChoices.includes(selectedSkillKey)
     ? selectedSkillKey
     : skillWithHistory ?? skillChoices[0] ?? null;
   const skillHistory = effectivePlayerId && effectiveSkillKey
-    ? getPracticeSkillHistory(filteredPracticeSessions, effectivePlayerId, effectiveSkillKey)
-    : [];
+    ? skillHistoryIndex.get(skillHistoryKey(effectivePlayerId, effectiveSkillKey)) ?? EMPTY_SKILL_HISTORY
+    : EMPTY_SKILL_HISTORY;
   const selectedHistoryIndex = Math.max(
     0,
     selectedHistoryKey
@@ -279,10 +300,10 @@ export default function PracticesScreen() {
     setSelectedSkillKey,
   } as const;
 
-  const openPracticeEditor = (sessionId: string) => {
+  const openPracticeEditor = useCallback((sessionId: string) => {
     setIsNewSession(false);
     setEditingSessionId(sessionId);
-  };
+  }, []);
 
   const recordProgressProps = {
     colors,
@@ -371,19 +392,14 @@ export default function PracticesScreen() {
     ]);
   };
 
-  const renderPracticeSessionCard = (session: PracticeSession) => (
+  const renderPracticeSessionCard = useCallback(({ item }: { item: PracticeSession }) => (
     <PracticeSessionCard
-      session={session}
-      colors={colors}
+      session={item}
       dateFormat={dateFormat}
-      compactCardStyle={compactCardStyle}
-      onEdit={(sessionId) => {
-        setIsNewSession(false);
-        setEditingSessionId(sessionId);
-      }}
+      onEdit={openPracticeEditor}
       onQuickLog={setQuickLogSessionId}
     />
-  );
+  ), [dateFormat, openPracticeEditor]);
 
   const screenHeader = (
     <PracticesHeader
@@ -491,8 +507,8 @@ export default function PracticesScreen() {
                 { maxWidth: MAX_SCREEN_CONTENT_WIDTH, paddingBottom: contentBottomPadding },
               ]}
               data={filteredPracticeSessions}
-              keyExtractor={(session) => session.id}
-              renderItem={({ item }) => renderPracticeSessionCard(item)}
+              keyExtractor={practiceSessionKeyExtractor}
+              renderItem={renderPracticeSessionCard}
               ListHeaderComponent={phoneSessionListHeader}
               testID="practice-session-list"
               showsVerticalScrollIndicator={false}
@@ -835,7 +851,7 @@ export default function PracticesScreen() {
                         </Text>
                       </View>
                       {practiceDaySession.drills.length ? practiceDaySession.drills.map((drill, index) => {
-                        const checkIns = drillCheckIns(practiceDaySession, drill.id);
+                        const checkIns = practiceDayCheckIns[index];
                         return (
                         <View
                           key={drill.id}
@@ -875,8 +891,7 @@ export default function PracticesScreen() {
                         </Text>
                       </View>
                       {practiceDaySession.observations.length ? (
-                        [...practiceDaySession.observations]
-                          .sort((first, second) => second.recordedAt.localeCompare(first.recordedAt))
+                        practiceDayMoments
                           .map((entry) => {
                             const drillName = practiceDaySession.drills.find((drill) => drill.id === entry.drillId)?.name;
                             return (
