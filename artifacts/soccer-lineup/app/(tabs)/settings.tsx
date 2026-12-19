@@ -130,11 +130,19 @@ function stableJson(value: unknown): string {
 const CATEGORY_GAP = 7;
 
 /** Split the category buttons into rows of equal size, so the last row keeps
- * the same button width as the rows above it. */
+ * the same button width as the rows above it. When the last row would hold
+ * only one button, share the last two rows evenly so no button sits alone. */
 function splitRows<T>(items: readonly T[], size: number): T[][] {
   const rows: T[][] = [];
   for (let index = 0; index < items.length; index += size) {
     rows.push(items.slice(index, index + size));
+  }
+  const lastRow = rows[rows.length - 1];
+  const previousRow = rows[rows.length - 2];
+  if (lastRow && previousRow && lastRow.length === 1) {
+    const combined = [...previousRow, ...lastRow];
+    const firstSize = Math.ceil(combined.length / 2);
+    rows.splice(rows.length - 2, 2, combined.slice(0, firstSize), combined.slice(firstSize));
   }
   return rows;
 }
@@ -495,7 +503,13 @@ export default function SettingsScreen() {
                   const expanded = activeSettingsCategory === category.id;
                   const palette = submenuTogglePalette(colors, expanded);
                   return (
-                    <View key={category.id} style={[styles.categoryCell, { width: categoryButtonWidth }]}>
+                    <View
+                      key={category.id}
+                      style={[
+                        styles.categoryCell,
+                        { width: row.length === 1 ? categoryRowWidth : categoryButtonWidth },
+                      ]}
+                    >
                     <TopMenuButton
                       label={category.label}
                       icon={category.icon}
@@ -1230,7 +1244,8 @@ const styles = StyleSheet.create({
   categoryRail: { width: 176, gap: 7 },
   categoryRailButton: { flexGrow: 0, flexShrink: 0, flexBasis: 'auto', width: '100%', minHeight: TOP_MENU_CONTROL_MIN_HEIGHT },
   categoryToolbar: { width: '100%', gap: CATEGORY_GAP },
-  categoryRow: { flexDirection: 'row', gap: CATEGORY_GAP },
+  // Shorter rows stay centered, so the grid has no empty side on the last row.
+  categoryRow: { flexDirection: 'row', justifyContent: 'center', gap: CATEGORY_GAP },
   // The cell holds the exact width. The button fills it, so a scaled or
   // padded button cannot grow past its column.
   categoryCell: { minWidth: 0 },
