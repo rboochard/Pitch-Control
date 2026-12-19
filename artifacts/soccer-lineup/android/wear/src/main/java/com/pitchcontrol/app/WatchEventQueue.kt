@@ -12,6 +12,7 @@ import java.util.UUID
 private const val WATCH_STORE = "pitch_control_watch"
 private const val CONTEXT_KEY = "match_context"
 private const val SELECTED_MATCH_KEY = "selected_match_id"
+private const val SELECTED_PRACTICE_KEY = "selected_practice_id"
 private const val PENDING_IDS_KEY = "pending_event_ids"
 private const val PUBLISHED_IDS_KEY = "published_event_ids"
 private const val OPTIMISTIC_GOAL_IDS_KEY = "optimistic_goal_event_ids"
@@ -51,6 +52,29 @@ data class WatchMatch(
   val players: List<WatchPlayer>,
 )
 
+data class WatchPracticeDrill(
+  val id: String,
+  val name: String,
+  val skillLabels: List<String>,
+  val notes: String,
+)
+
+data class WatchPracticeAttendance(
+  val playerId: String,
+  val playerName: String,
+  val jerseyNumber: String,
+  val status: String?,
+)
+
+data class WatchPracticeSession(
+  val id: String,
+  val date: String,
+  val time: String,
+  val title: String,
+  val drills: List<WatchPracticeDrill>,
+  val attendance: List<WatchPracticeAttendance>,
+)
+
 data class WatchContext(
   val teamName: String,
   val match: WatchMatch?,
@@ -60,6 +84,7 @@ data class WatchContext(
   val scoreboardLabelMode: String = "home-away",
   val ourScoreSide: String = "right",
   val layout: WatchLayout = DEFAULT_WATCH_LAYOUT,
+  val practice: List<WatchPracticeSession> = emptyList(),
 )
 
 data class WatchButtonStyle(
@@ -292,6 +317,48 @@ class WatchEventQueue internal constructor(
 
    private val validActionsInDefaultOrder = listOf("goal", "shot", "save", "tackle")
 
+  private fun parsePracticeSessions(json: JSONObject?): List<WatchPracticeSession> {
+    val array = json?.optJSONArray("sessions") ?: return emptyList()
+    return (0 until array.length()).mapNotNull { index ->
+      val item = array.optJSONObject(index) ?: return@mapNotNull null
+      val id = item.optString("id").takeIf(String::isNotBlank) ?: return@mapNotNull null
+      val drillsJson = item.optJSONArray("drills") ?: JSONArray()
+      val drills = (0 until drillsJson.length()).mapNotNull { drillIndex ->
+        val drill = drillsJson.optJSONObject(drillIndex) ?: return@mapNotNull null
+        val drillId = drill.optString("id").takeIf(String::isNotBlank) ?: return@mapNotNull null
+        val name = drill.optString("name").takeIf(String::isNotBlank) ?: return@mapNotNull null
+        val labelsJson = drill.optJSONArray("skillLabels") ?: JSONArray()
+        WatchPracticeDrill(
+          id = drillId,
+          name = name,
+          skillLabels = (0 until labelsJson.length()).mapNotNull { labelIndex ->
+            labelsJson.optString(labelIndex).takeIf(String::isNotBlank)
+          },
+          notes = drill.optString("notes"),
+        )
+      }
+      val attendanceJson = item.optJSONArray("attendance") ?: JSONArray()
+      val attendance = (0 until attendanceJson.length()).mapNotNull { entryIndex ->
+        val entry = attendanceJson.optJSONObject(entryIndex) ?: return@mapNotNull null
+        val playerId = entry.optString("playerId").takeIf(String::isNotBlank) ?: return@mapNotNull null
+        WatchPracticeAttendance(
+          playerId = playerId,
+          playerName = entry.optString("playerName", "Player"),
+          jerseyNumber = entry.optString("jerseyNumber"),
+          status = entry.optString("status").takeIf { it in setOf("present", "absent", "excused") },
+        )
+      }
+      WatchPracticeSession(
+        id = id,
+        date = item.optString("date"),
+        time = item.optString("time"),
+        title = item.optString("title", "Practice").takeIf(String::isNotBlank) ?: "Practice",
+        drills = drills,
+        attendance = attendance,
+      )
+    }
+  }
+
   fun readContext(): WatchContext? {
     val raw = preferences.getString(CONTEXT_KEY, null) ?: return null
     if (raw.toByteArray(Charsets.UTF_8).size > MAX_CONTEXT_BYTES) return null
@@ -331,6 +398,7 @@ class WatchEventQueue internal constructor(
         ourScoreSide = root.optString("ourScoreSide", "right")
           .takeIf { it == "left" || it == "right" } ?: "right",
         layout = parseLayout(root.optJSONObject("wearableLayout")),
+        practice = parsePracticeSessions(root.optJSONObject("practice")),
       )
     } catch (_: Exception) {
       null
@@ -340,6 +408,46 @@ class WatchEventQueue internal constructor(
   fun selectMatch(matchId: String) {
     if (matchId.isNotBlank()) {
       preferences.edit().putString(SELECTED_MATCH_KEY, matchId).apply()
+    }
+  }
+
+  fun getSelectedPracticeId(): String? =
+    preferences.getString(SELECTED_PRACTICE_KEY, null)?.takeIf(String::isNotBlank)
+
+  fun selectPractice(practiceId: String?) {
+    val editor = preferences.edit()
+    if (practiceId.isNullOrBlank()) {
+      editor.remove(SELECTED_PRACTICE_KEY)
+    } else {
+      editor.putString(SELECTED_PRACTICE_KEY, practiceId)
+    }
+    editor.apply()
+  }
+
+  fun updateLocalPracticeAttendance(practiceId: String, playerId: String, status: String) {
+    val raw = preferences.getString(CONTEXT_KEY, null) ?: return
+    if (raw.toByteArray(Charsets.UTF_8).size > MAX_CONTEXT_BYTES) return
+    try {
+      val root = JSONObject(raw)
+      val sessions = root.optJSONObject("practice")?.optJSONArray("sessions") ?: return
+      var updated = false
+      for (index in 0 until sessions.length()) {
+        val session = sessions.optJSONObject(index) ?: continue
+        if (session.optString("id") != practiceId) continue
+        val attendance = session.optJSONArray("attendance") ?: continue
+        for (entryIndex in 0 until attendance.length()) {
+          val entry = attendance.optJSONObject(entryIndex) ?: continue
+          if (entry.optString("playerId") == playerId) {
+            entry.put("status", status)
+            updated = true
+          }
+        }
+      }
+      if (updated) {
+        preferences.edit().putString(CONTEXT_KEY, root.toString()).apply()
+      }
+    } catch (_: Exception) {
+      // Keep the queued event even if the cached practice context is malformed.
     }
   }
 
@@ -486,6 +594,9 @@ class WatchEventQueue internal constructor(
     saveType: String? = null,
     saveStances: List<String> = emptyList(),
     tackleType: String? = null,
+    practiceId: String? = null,
+    playerId: String? = null,
+    attendanceStatus: String? = null,
   ): String? {
     val id = UUID.randomUUID().toString()
     val event = JSONObject()
@@ -517,6 +628,9 @@ class WatchEventQueue internal constructor(
       event.put("saveStances", JSONArray(saveStances))
     }
     tackleType?.let { event.put("tackleType", it) }
+    practiceId?.let { event.put("practiceId", it) }
+    playerId?.let { event.put("playerId", it) }
+    attendanceStatus?.let { event.put("attendanceStatus", it) }
 
     val rawEvent = event.toString()
     val pendingIds = preferences.getStringSet(PENDING_IDS_KEY, emptySet())?.toMutableSet()

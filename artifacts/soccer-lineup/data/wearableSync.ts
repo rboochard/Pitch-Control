@@ -16,8 +16,10 @@ export type WearableEventKind =
   | 'interception'
   | 'substitution'
   | 'clock'
-  | 'match-selection';
+  | 'match-selection'
+  | 'practice-attendance';
 export type WearableShotOutcome = 'off-target' | 'saved' | 'goal';
+export type WearableAttendanceStatus = 'present' | 'absent' | 'excused';
 
 export interface WearableEvent {
   id: string;
@@ -46,6 +48,9 @@ export interface WearableEvent {
   tackleType: 'standing' | 'sliding' | 'block' | 'poke' | 'other' | null;
   clockAction: 'pause' | 'resume' | null;
   clockReason: 'goal' | 'injury' | 'substitution' | 'other' | null;
+  practiceId: string | null;
+  playerId: string | null;
+  attendanceStatus: WearableAttendanceStatus | null;
 }
 
 export interface WearableSyncIssue {
@@ -89,8 +94,9 @@ export async function applyWearableEventOnce(
 
 const validKinds = new Set<WearableEventKind>([
   'goal', 'shot', 'save', 'tackle', 'card', 'good-pass', 'foul',
-  'interception', 'substitution', 'clock', 'match-selection',
+  'interception', 'substitution', 'clock', 'match-selection', 'practice-attendance',
 ]);
+const validAttendanceStatuses = new Set<WearableAttendanceStatus>(['present', 'absent', 'excused']);
 const validSides = new Set<WearableSide>(['us', 'them']);
 const validInfractionTypes = new Set<FoulInfractionType>(
   [
@@ -138,8 +144,6 @@ export function parseWearableEvent(value: unknown): WearableEvent | null {
   if (
     typeof candidate.id !== 'string' ||
     !SAFE_EVENT_ID.test(candidate.id) ||
-    typeof candidate.matchId !== 'string' ||
-    !candidate.matchId.trim() ||
     typeof candidate.kind !== 'string' ||
     !validKinds.has(candidate.kind as WearableEventKind) ||
     typeof candidate.recordedAt !== 'string' ||
@@ -149,6 +153,15 @@ export function parseWearableEvent(value: unknown): WearableEvent | null {
   }
 
   const kind = candidate.kind as WearableEventKind;
+  const matchId = optionalString(candidate.matchId, 100) ?? '';
+  if (kind !== 'practice-attendance' && !matchId) return null;
+  const practiceId = kind === 'practice-attendance'
+    ? optionalString(candidate.practiceId, 100)
+    : null;
+  const playerId = optionalString(candidate.playerId, 100);
+  const attendanceStatus = validAttendanceStatuses.has(candidate.attendanceStatus as WearableAttendanceStatus)
+    ? candidate.attendanceStatus as WearableAttendanceStatus
+    : null;
   const side = validSides.has(candidate.side as WearableSide)
     ? candidate.side as WearableSide
     : null;
@@ -196,9 +209,10 @@ export function parseWearableEvent(value: unknown): WearableEvent | null {
     : [];
 
   if (
-    (!['clock', 'match-selection', 'substitution'].includes(kind) && !side) ||
+    (!['clock', 'match-selection', 'substitution', 'practice-attendance'].includes(kind) && !side) ||
     (kind === 'clock' && !clockAction)
   ) return null;
+  if (kind === 'practice-attendance' && (!practiceId || !playerId || !attendanceStatus)) return null;
   if (kind === 'shot' && !outcome) return null;
   if (kind === 'card' && !card) return null;
   if (kind === 'good-pass' && (
@@ -219,7 +233,7 @@ export function parseWearableEvent(value: unknown): WearableEvent | null {
 
   return {
     id: candidate.id.trim(),
-    matchId: candidate.matchId.trim(),
+    matchId,
     kind,
     side,
     recordedAt: new Date(candidate.recordedAt).toISOString(),
@@ -246,6 +260,9 @@ export function parseWearableEvent(value: unknown): WearableEvent | null {
     tackleType,
     clockAction,
     clockReason,
+    practiceId,
+    playerId,
+    attendanceStatus,
   };
 }
 
@@ -404,5 +421,7 @@ export function summarizeWearableEvent(
       return `Clock · ${event.clockAction === 'pause' ? 'stopped' : 'started'}`;
     case 'match-selection':
       return 'Match selection';
+    case 'practice-attendance':
+      return `Practice · ${name(event.playerId)} · ${event.attendanceStatus ?? 'unmarked'}`;
   }
 }

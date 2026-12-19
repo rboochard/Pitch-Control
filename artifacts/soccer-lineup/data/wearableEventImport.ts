@@ -12,15 +12,41 @@ export type WearableActionHandlers = Pick<
   | 'resumeMatchClock'
   | 'selectMatch'
   | 'stopMatchClock'
->;
+> & {
+  recordPracticeAttendance?: (
+    sessionId: string,
+    playerId: string,
+    status: 'present' | 'absent' | 'excused',
+    recordedAt: string,
+  ) => void;
+};
 
-export type WearableImportData = Pick<SquadData, 'matches' | 'players'>;
+export type WearableImportData = Pick<SquadData, 'matches' | 'players'> & {
+  practiceSessions?: SquadData['practiceSessions'];
+};
 
 export function importWearableEvent(
   event: WearableEvent,
   data: WearableImportData,
   actionHandlers: WearableActionHandlers,
 ): string | null {
+  if (event.kind === 'practice-attendance') {
+    const session = data.practiceSessions?.find((item) => item.id === event.practiceId);
+    if (!session) {
+      return 'The watch event is waiting for its practice session to be available on this phone.';
+    }
+    if (!event.playerId || !session.attendance.some((entry) => entry.playerId === event.playerId)) {
+      return 'Choose a player from the practice roster in the watch app.';
+    }
+    if (!event.attendanceStatus) return 'Choose attendance in the watch app.';
+    actionHandlers.recordPracticeAttendance?.(
+      session.id,
+      event.playerId,
+      event.attendanceStatus,
+      event.recordedAt,
+    );
+    return null;
+  }
   const match = data.matches.find((item) => item.id === event.matchId);
   if (!match) return 'The watch event is waiting for its match to be available on this phone.';
   const recordedAt = event.recordedAt;

@@ -50,10 +50,13 @@ import { PracticeSessionCard } from '@/components/practices/PracticeSessionCard'
 import { PracticePlanReadiness } from '@/components/practices/PracticePlanReadiness';
 import {
   PRACTICE_VIEWS,
+  attendanceBreakdown,
   attendanceSummary,
+  drillCheckIns,
   formatPracticeTime,
   formatRecordedTime,
   practiceHistoryEntryKey,
+  sessionSkillKeys,
   type PracticeView,
   type ProgressFilter,
 } from '@/components/practices/practicesModel';
@@ -156,6 +159,8 @@ export default function PracticesScreen() {
     null;
   const practicePlanSession = selectedPractice ??
     (wideLayout && activePracticeMenu === 'sessions' ? focusedPractice : null);
+  const practiceDayAttendance = practiceDaySession ? attendanceBreakdown(practiceDaySession) : null;
+  const selectedPracticeSkillCount = selectedPractice ? sessionSkillKeys(selectedPractice).length : 0;
   const skillChoices = useMemo(
     () => [...new Set(filteredPracticeSessions.flatMap((session) => [
       ...session.drills.flatMap((drill) => drill.skillKeys),
@@ -668,12 +673,15 @@ export default function PracticesScreen() {
                       </Text>
                       <Text style={[styles.overviewMeta, { color: colors.mutedForeground }]}>
                         {selectedPractice.drills.length} {selectedPractice.drills.length === 1 ? 'planned drill' : 'planned drills'}
+                        {' · '}{selectedPracticeSkillCount} target {selectedPracticeSkillCount === 1 ? 'skill' : 'skills'}
+                        {' · '}{selectedPractice.observations.length} {selectedPractice.observations.length === 1 ? 'check-in' : 'check-ins'}
                       </Text>
                     </View>
                     {selectedPractice.drills.length ? (
                       <View style={styles.drillSetupList}>
                         {selectedPractice.drills.map((drill, index) => {
                           const selected = (selectedDrillId ?? selectedPractice.drills[0]?.id) === drill.id;
+                          const checkIns = drillCheckIns(selectedPractice, drill.id);
                           return (
                             <Pressable
                               key={drill.id}
@@ -701,8 +709,30 @@ export default function PracticesScreen() {
                                     ? drill.skillKeys.map(skillLabelForPractice).join(' · ')
                                     : 'No target skills'}
                                 </Text>
+                                {checkIns.count ? (
+                                  <Text style={[styles.overviewMeta, { color: colors.primary }]}>
+                                    {checkIns.count} {checkIns.count === 1 ? 'check-in' : 'check-ins'}
+                                    {checkIns.averageRating !== null ? ` · average ${checkIns.averageRating.toFixed(1)}/5` : ''}
+                                  </Text>
+                                ) : null}
                                 {selected && drill.notes ? (
                                   <Text style={[styles.helperText, { color: colors.mutedForeground }]}>{drill.notes}</Text>
+                                ) : null}
+                                {selected && checkIns.entries.length ? (
+                                  <View style={styles.drillCheckIns} testID={`practice-drill-checkins-${drill.id}`}>
+                                    {checkIns.entries.slice(0, 3).map((entry) => (
+                                      <Text
+                                        key={entry.id}
+                                        numberOfLines={1}
+                                        style={[styles.drillCheckInRow, { color: colors.mutedForeground }]}
+                                      >
+                                        {entry.playerName}
+                                        {entry.skillKey ? ` · ${skillLabelForPractice(entry.skillKey)}` : ''}
+                                        {entry.rating !== null ? ` · ${entry.rating}/5` : ''}
+                                        {entry.notes ? ` · ${entry.notes}` : ''}
+                                      </Text>
+                                    ))}
+                                  </View>
                                 ) : null}
                               </View>
                               {selected ? <Feather name="check-circle" size={17} color={colors.primary} /> : null}
@@ -760,6 +790,13 @@ export default function PracticesScreen() {
                       <Text style={[styles.overviewMeta, { color: colors.mutedForeground }]}>
                         {attendanceSummary(practiceDaySession)}
                       </Text>
+                      {practiceDayAttendance ? (
+                        <Text style={[styles.overviewMeta, { color: colors.mutedForeground }]}>
+                          Present {practiceDayAttendance.present} · Absent {practiceDayAttendance.absent}
+                          {practiceDayAttendance.excused ? ` · Excused ${practiceDayAttendance.excused}` : ''}
+                          {practiceDayAttendance.unmarked ? ` · Not marked ${practiceDayAttendance.unmarked}` : ''}
+                        </Text>
+                      ) : null}
                       <View style={styles.sessionMetadata}>
                         <Text style={[styles.metadataChip, { backgroundColor: colors.secondary, color: colors.foreground }]}>
                           {practiceDaySession.drills.length} {practiceDaySession.drills.length === 1 ? 'drill' : 'drills'}
@@ -797,7 +834,9 @@ export default function PracticesScreen() {
                           {practiceDaySession.drills.length}
                         </Text>
                       </View>
-                      {practiceDaySession.drills.length ? practiceDaySession.drills.map((drill, index) => (
+                      {practiceDaySession.drills.length ? practiceDaySession.drills.map((drill, index) => {
+                        const checkIns = drillCheckIns(practiceDaySession, drill.id);
+                        return (
                         <View
                           key={drill.id}
                           style={[styles.practiceDayListItem, { backgroundColor: colors.card, borderColor: colors.border }]}
@@ -811,10 +850,17 @@ export default function PracticesScreen() {
                               {drill.skillKeys.length
                                 ? drill.skillKeys.map(skillLabelForPractice).join(' · ')
                                 : 'No target skills'}
+                              {checkIns.count
+                                ? ` · ${checkIns.count} ${checkIns.count === 1 ? 'check-in' : 'check-ins'}`
+                                : ''}
                             </Text>
+                            {drill.notes ? (
+                              <Text style={[styles.helperText, { color: colors.mutedForeground }]}>{drill.notes}</Text>
+                            ) : null}
                           </View>
                         </View>
-                      )) : (
+                        );
+                      }) : (
                         <Text style={[styles.overviewMeta, { color: colors.mutedForeground }]}>
                           No drills planned. Add them from the Drills area.
                         </Text>

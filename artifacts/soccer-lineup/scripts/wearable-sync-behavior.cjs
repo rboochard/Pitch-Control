@@ -279,9 +279,34 @@ const watchMatches = [
   makeWatchMatch({ id: "m4", status: "second-half", opponentName: "Current" }),
 ];
 
+function makeWatchPracticeSession(overrides = {}) {
+  return {
+    id: "pr1",
+    date: "2026-10-26",
+    time: "17:30",
+    title: "Touch and turn",
+    notes: "",
+    createdAt: "2026-10-20T10:00:00.000Z",
+    updatedAt: "2026-10-20T10:00:00.000Z",
+    drills: [
+      { id: "d1", name: "Gates and turns", notes: "Use both feet.", skillKeys: ["firstTouch", "ballControl"] },
+    ],
+    attendance: [
+      { playerId: "p1", playerName: "Alex", jerseyNumber: "8", status: "present" },
+      { playerId: "p2", playerName: "Jordan", jerseyNumber: "12", status: null },
+    ],
+    observations: [],
+    ...overrides,
+  };
+}
+
 function testWatchContext() {
   const { buildWearableContextJson } = loadBehaviorModule("data/wearableContext.ts");
   const layout = { screenMode: "round", actionOrder: { us: ["goal"], them: ["shot"] } };
+  const practiceSessions = [
+    makeWatchPracticeSession(),
+    makeWatchPracticeSession({ id: "pr2", date: "2026-11-02", time: null, title: "  " }),
+  ];
   const parsed = JSON.parse(buildWearableContextJson({
     teamName: "Northstar",
     teamAbbreviation: "NSC",
@@ -291,6 +316,7 @@ function testWatchContext() {
     activeMatchId: "m1",
     players: watchPlayers,
     matches: watchMatches,
+    practiceSessions,
   }));
   assert.deepEqual(parsed.wearableLayout, layout, "the watch context carries the selected wearable layout");
   assert.equal(parsed.teamName, "Northstar");
@@ -312,7 +338,20 @@ function testWatchContext() {
   assert.equal(parsed.players[0].isGoalkeeper, true);
   assert.equal(parsed.players[0].isOnField, true);
   assert.equal(parsed.match.goalEventIds.includes("os1"), false);
-  console.log("PASS: the watch context includes the layout, available players, and goal event ids.");
+  assert.equal(parsed.version, 4, "the watch context includes practice sessions");
+  assert.deepEqual(parsed.practice.sessions.map((session) => session.id), ["pr2", "pr1"],
+    "practice sessions reach the watch ordered by date");
+  assert.equal(parsed.practice.sessions[0].title, "Practice",
+    "untitled practices get a readable watch title");
+  assert.equal(parsed.practice.sessions[1].title, "Touch and turn");
+  assert.equal(parsed.practice.sessions[1].time, "17:30");
+  assert.deepEqual(parsed.practice.sessions[1].drills[0].skillLabels, ["First touch", "Ball control"],
+    "drill target skills are sent to the watch as labels");
+  assert.equal(parsed.practice.sessions[1].drills[0].notes, "Use both feet.");
+  assert.equal(parsed.practice.sessions[1].attendance[0].status, "present");
+  assert.equal(parsed.practice.sessions[1].attendance[1].status, "",
+    "unmarked practice attendance is normalized for the watch");
+  console.log("PASS: the watch context includes the layout, available players, goal event ids, and practice sessions.");
 }
 
 function testWearableEventImport() {
@@ -844,7 +883,140 @@ function testWatchSyncPanelsRender() {
   const text = collectElementText(panel);
   assert.match(text, /Watch Sync · 1 need attention/);
   assert.match(text, /Key pass/);
-  console.log("PASS: the Game Day watch sync panel renders its issue list and test target.");
+  const practiceIssue = {
+    key: "e2",
+    eventId: "e2",
+    kind: "practice-attendance",
+    matchId: null,
+    practiceId: "pr1",
+    recordedAt: null,
+    reason: "The watch event is waiting for its practice session to be available on this phone.",
+    summary: "Practice · Alex · present",
+    canImport: true,
+  };
+  const practicePanel = panelModule.WatchSyncIssuesPanel({
+    ...baseProps,
+    wearableSyncIssues: [issue, practiceIssue],
+  });
+  const practiceText = collectElementText(practicePanel);
+  assert.match(practiceText, /Watch Sync · 2 need attention/);
+  assert.match(practiceText, /Practice attendance/);
+  assert.match(practiceText, /For: Practice session/);
+  assert.match(practiceText, /The watch event is waiting for its practice session to be available on this phone\./);
+  assert.doesNotMatch(practiceText, /Match not identified/);
+  console.log("PASS: the Game Day watch sync panel renders its issue list, practice attendance labels, and test target.");
+}
+
+async function testWatchPracticeAttendance() {
+  const { parseWearableEvent, summarizeWearableEvent } = loadBehaviorModule("data/wearableSync.ts");
+  const { importWearableEvent } = loadBehaviorModule("data/wearableEventImport.ts");
+  const practiceSessions = [makeWatchPracticeSession()];
+  const practicePayload = {
+    id: "practice-1",
+    kind: "practice-attendance",
+    recordedAt: "2026-10-26T17:30:00.000Z",
+    practiceId: "pr1",
+    playerId: "p1",
+    attendanceStatus: "present",
+  };
+  const event = parseWearableEvent(practicePayload);
+  assert.ok(event, "practice attendance events are valid without a match");
+  assert.equal(event.matchId, "");
+  assert.equal(event.practiceId, "pr1");
+  assert.equal(event.playerId, "p1");
+  assert.equal(event.attendanceStatus, "present");
+  assert.equal(summarizeWearableEvent(event, (id) => (id === "p1" ? "Alex" : id)),
+    "Practice · Alex · present", "practice attendance events summarize clearly");
+  assert.equal(parseWearableEvent({ ...practicePayload, attendanceStatus: undefined }), null,
+    "practice attendance requires a status");
+  assert.equal(parseWearableEvent({ ...practicePayload, attendanceStatus: "late" }), null,
+    "practice attendance rejects unknown statuses");
+  assert.equal(parseWearableEvent({ ...practicePayload, practiceId: undefined }), null,
+    "practice attendance requires a practice session");
+  assert.equal(parseWearableEvent({ ...practicePayload, playerId: undefined }), null,
+    "practice attendance requires a player");
+
+  const log = [];
+  const handlers = {
+    ...createWatchHandlers(log),
+    recordPracticeAttendance: (...args) => log.push(["recordPracticeAttendance", ...args]),
+  };
+  const data = { players: watchPlayers, matches: [], practiceSessions };
+  assert.equal(importWearableEvent(event, data, handlers), null);
+  assert.deepEqual(log.pop(), [
+    "recordPracticeAttendance", "pr1", "p1", "present", "2026-10-26T17:30:00.000Z",
+  ], "practice attendance imports into the matching practice session");
+  assert.equal(
+    importWearableEvent(parseWearableEvent({ ...practicePayload, id: "practice-missing", practiceId: "missing" }), data, handlers),
+    "The watch event is waiting for its practice session to be available on this phone.",
+  );
+  assert.equal(
+    importWearableEvent(parseWearableEvent({ ...practicePayload, id: "practice-player", playerId: "p9" }), data, handlers),
+    "Choose a player from the practice roster in the watch app.",
+  );
+  assert.equal(
+    importWearableEvent(
+      parseWearableEvent({ ...practicePayload, id: "practice-unsupported", attendanceStatus: "absent" }),
+      { players: watchPlayers, matches: [] },
+      handlers,
+    ),
+    "The watch event is waiting for its practice session to be available on this phone.",
+    "practice events stay queued when practice data is not loaded",
+  );
+
+  const performance = { performanceNow: () => 1, recordWearablePoll: () => {} };
+  const reviewBridge = {
+    async syncContext() {},
+    async getPendingEvents() { return nativeInboxPayload([practicePayload]); },
+    async acknowledgeEvent() { throw new Error("should not acknowledge before review"); },
+  };
+  const reviewEnv = makeReactNativeEnv({ bridge: reviewBridge });
+  const review = createSyncHarness({
+    env: reviewEnv,
+    storage: makeAsyncStorage(),
+    data,
+    handlers,
+    reviewAccepted: false,
+    performance,
+  });
+  const stopReview = review.modules.startWearableWatchSync(review.options);
+  await flushAsyncWork();
+  assert.equal(review.state.reviewRequired, true);
+  assert.equal(review.state.reviewItems.length, 1);
+  assert.equal(review.state.reviewItems[0].kind, "practice-attendance");
+  assert.equal(review.state.reviewItems[0].matchId, null);
+  assert.equal(review.state.reviewItems[0].reason, "Ready to import after review.");
+  stopReview();
+
+  const acceptedLog = [];
+  const ackCalls = [];
+  const acceptedHandlers = {
+    ...createWatchHandlers(acceptedLog),
+    recordPracticeAttendance: (...args) => acceptedLog.push(["recordPracticeAttendance", ...args]),
+  };
+  const acceptedEnv = makeReactNativeEnv({
+    bridge: {
+      async syncContext() {},
+      async getPendingEvents() { return nativeInboxPayload([practicePayload]); },
+      async acknowledgeEvent(eventId) { ackCalls.push(eventId); return 1; },
+    },
+  });
+  const accepted = createSyncHarness({
+    env: acceptedEnv,
+    storage: makeAsyncStorage(),
+    data,
+    handlers: acceptedHandlers,
+    performance,
+  });
+  const stopAccepted = accepted.modules.startWearableWatchSync(accepted.options);
+  await flushAsyncWork();
+  assert.deepEqual(acceptedLog, [[
+    "recordPracticeAttendance", "pr1", "p1", "present", "2026-10-26T17:30:00.000Z",
+  ]], "accepted practice attendance syncs from the watch and applies once");
+  assert.deepEqual(ackCalls, ["practice-1"]);
+  assert.deepEqual(accepted.state.issues, []);
+  stopAccepted();
+  console.log("PASS: watch practice attendance events validate, wait for review, and update the practice roster.");
 }
 
 async function runWatchSyncBehaviorChecks() {
@@ -857,6 +1029,7 @@ async function runWatchSyncBehaviorChecks() {
   await testWatchSyncAckRetry();
   await testWatchSyncCancellationStopsEventLoop();
   await testWatchSyncReviewActions();
+  await testWatchPracticeAttendance();
   testWatchSyncPanelsRender();
 }
 

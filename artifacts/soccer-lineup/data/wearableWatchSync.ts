@@ -262,6 +262,21 @@ export function startWearableWatchSync(options: WearableWatchSyncOptions): (() =
       const reviewItems = [
         ...parsedInbox.issues.map((issue) => ({ ...issue, canImport: false })),
         ...parsedInbox.events.map((event): WearableSyncIssue => {
+          if (event.kind === 'practice-attendance') {
+            const practice = dataRef.current.practiceSessions.find((item) => item.id === event.practiceId);
+            return {
+              key: event.id,
+              eventId: event.id,
+              kind: event.kind,
+              matchId: null,
+              recordedAt: event.recordedAt,
+              reason: practice
+                ? 'Ready to import after review.'
+                : 'This event’s practice is not available on the phone.',
+              canImport: true,
+              summary: summarizeEvent(event),
+            };
+          }
           const match = dataRef.current.matches.find((item) => item.id === event.matchId);
           const needsStartedMatch = event.kind !== 'clock' && event.kind !== 'match-selection';
           const reason = !match
@@ -301,7 +316,7 @@ export function startWearableWatchSync(options: WearableWatchSyncOptions): (() =
           key: event.id,
           eventId: event.id,
           kind: event.kind,
-          matchId: event.matchId,
+          matchId: event.kind === 'practice-attendance' ? null : event.matchId,
           recordedAt: event.recordedAt,
           reason: 'Left queued during review. Select it if you want to import it.',
           canImport: true,

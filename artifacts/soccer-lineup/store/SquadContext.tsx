@@ -7,7 +7,7 @@ import { FORMATIONS, getCustomFormations, normalizeCustomFormations, registerCus
 import { normalizeLineup, normalizeSavedLineups, pruneSavedLineups, type SavedLineup } from '@/data/lineups';
 import { getKitForChoice } from '@/data/kit';
 import { getMatchElapsedSeconds, getMatchOnField, isMatchInProgress, type GameDayMatch, type NewMatchAction, type OpponentMatchEvent, type SaveStance } from '@/data/gameday';
-import { createPracticeSession as makePracticeSession, mergePracticeSessions as mergePracticeSessionRecords, normalizePracticeSessions, type PracticeSession } from '@/data/practices';
+import { createPracticeSession as makePracticeSession, mergePracticeSessions as mergePracticeSessionRecords, normalizePracticeSessions, type PracticeAttendanceStatus, type PracticeSession } from '@/data/practices';
 import { activeTeamSnapshot, copyMatchForSnapshot } from '@/data/teamSnapshot';
 import { DEFAULT_APP_BUTTON_SPACING, DEFAULT_APP_BUTTON_OUTLINE, DEFAULT_APP_BUTTON_SHAPE, DEFAULT_APP_BUTTON_TEXTURE, DEFAULT_APP_TEXT_SIZE, DEFAULT_INTERFACE_SCALE, DEFAULT_TAB_BAR_SPACING } from '@/constants/uiPreferences';
 import { type WearableSyncIssue } from '@/data/wearableSync';
@@ -568,6 +568,27 @@ export function SquadProvider({ children }: { children: ReactNode }) {
       ...previous,
       practiceSessions: previous.practiceSessions.filter((session) => session.id !== sessionId),
     }));
+  const recordPracticeAttendance = (
+    sessionId: string,
+    playerId: string,
+    status: PracticeAttendanceStatus,
+    recordedAt: string,
+  ) => updateSquad((previous) => {
+    const session = previous.practiceSessions.find((item) => item.id === sessionId);
+    if (!session || !session.attendance.some((entry) => entry.playerId === playerId)) return previous;
+    return {
+      ...previous,
+      practiceSessions: normalizePracticeSessions(previous.practiceSessions.map((item) =>
+        item.id === sessionId
+          ? {
+            ...item,
+            attendance: item.attendance.map((entry) =>
+              entry.playerId === playerId ? { ...entry, status } : entry),
+            updatedAt: recordedAt,
+          }
+          : item)),
+    };
+  });
 
   const wearableActionHandlersRef = useRef({
     addGoal,
@@ -577,6 +598,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
     resumeMatchClock,
     selectMatch,
     stopMatchClock,
+    recordPracticeAttendance,
   });
   wearableActionHandlersRef.current = {
     addGoal,
@@ -586,6 +608,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
     resumeMatchClock,
     selectMatch,
     stopMatchClock,
+    recordPracticeAttendance,
   };
 
   const watchSavedTeamName = data.savedTeams.find((item) =>
@@ -604,10 +627,12 @@ export function SquadProvider({ children }: { children: ReactNode }) {
     activeMatchId: data.activeMatchId,
     players: data.players,
     matches: data.matches,
+    practiceSessions: data.practiceSessions,
   }), [
     data.matches,
     data.activeMatchId,
     data.players,
+    data.practiceSessions,
     data.scoreboardLabelMode,
     data.ourScoreSide,
     data.wearableLayout,

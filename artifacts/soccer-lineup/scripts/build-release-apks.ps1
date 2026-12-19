@@ -8,7 +8,14 @@ $debugKeystore = Join-Path $androidRoot 'app\debug.keystore'
 if (-not (Get-Command java -ErrorAction SilentlyContinue)) {
   throw 'Java is required. Install JDK 21 (preferred) or JDK 17, then reopen PowerShell.'
 }
-$javaVersion = (& java -version 2>&1 | Out-String)
+# java -version writes to stderr. Keep that output from stopping the script.
+$previousErrorActionPreference = $ErrorActionPreference
+$ErrorActionPreference = 'Continue'
+try {
+  $javaVersion = (& java -version 2>&1 | Out-String)
+} finally {
+  $ErrorActionPreference = $previousErrorActionPreference
+}
 if ($javaVersion -notmatch 'version "?(17|21)(\.|")') {
   throw "Use JDK 17 or 21 for this Android build. Detected: $($javaVersion.Trim())"
 }

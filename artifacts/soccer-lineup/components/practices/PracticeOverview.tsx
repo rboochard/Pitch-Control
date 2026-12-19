@@ -7,8 +7,73 @@ import { formatIsoDate } from '@/data/dateFormat';
 import { localPracticeDate, PRACTICE_SKILL_RATINGS, skillLabelForPractice, type PracticeSession } from '@/data/practices';
 import { useColors } from '@/hooks/useColors';
 import { useSquad } from '@/store/SquadContext';
-import { attendanceSummary, formatPracticeTime, recentPracticeChecks } from './practicesModel';
+import { attendanceSummary, formatPracticeTime, practiceInsights, recentPracticeChecks, sessionSkillKeys } from './practicesModel';
 import { styles } from './practicesStyles';
+
+function PracticeInsightsCard({ sessions }: { sessions: PracticeSession[] }) {
+  const colors = useColors();
+  const insights = useMemo(() => practiceInsights(sessions), [sessions]);
+  if (!sessions.length) return null;
+  const tiles = [
+    {
+      label: 'Practices',
+      value: String(insights.sessions),
+      detail: insights.upcoming
+        ? `${insights.upcoming} upcoming`
+        : 'No upcoming sessions',
+    },
+    {
+      label: 'Attendance',
+      value: insights.attendanceRate === null ? '—' : `${insights.attendanceRate}%`,
+      detail: insights.markedAttendance
+        ? `${insights.present}/${insights.markedAttendance} marked present`
+        : 'No attendance marked yet',
+    },
+    {
+      label: 'Drills',
+      value: String(insights.drills),
+      detail: `${insights.targetSkills} target ${insights.targetSkills === 1 ? 'skill' : 'skills'}`,
+    },
+    {
+      label: 'Skill checks',
+      value: String(insights.checkIns),
+      detail: insights.averageRating === null
+        ? 'No ratings yet'
+        : `Average ${insights.averageRating.toFixed(1)}/5 from ${insights.ratedCheckIns}`,
+    },
+  ];
+  return (
+    <View
+      style={[styles.overviewSkillCard, { backgroundColor: colors.card, borderColor: colors.border }]}
+      testID="practice-insights"
+    >
+      <View style={styles.overviewCardHeading}>
+        <View style={styles.overviewSkillHeadingCopy}>
+          <Text style={[styles.overviewCardLabel, { color: colors.foreground }]}>Practice insights</Text>
+          <Text style={[styles.overviewMeta, { color: colors.mutedForeground }]}>
+            Attendance, drills, and check-ins across your practices
+          </Text>
+        </View>
+        <Feather name="bar-chart-2" size={17} color={colors.primary} />
+      </View>
+      <View style={styles.insightsGrid}>
+        {tiles.map((tile) => (
+          <View
+            key={tile.label}
+            style={[styles.insightsTile, { backgroundColor: colors.secondary, borderColor: colors.border }]}
+            testID={`practice-insight-${tile.label.toLowerCase().replaceAll(' ', '-')}`}
+          >
+            <Text style={[styles.insightsLabel, { color: colors.mutedForeground }]}>{tile.label}</Text>
+            <Text style={[styles.insightsValue, { color: colors.foreground }]}>{tile.value}</Text>
+            <Text numberOfLines={2} style={[styles.insightsDetail, { color: colors.mutedForeground }]}>
+              {tile.detail}
+            </Text>
+          </View>
+        ))}
+      </View>
+    </View>
+  );
+}
 
 export function OverviewPracticeCard({
   label,
@@ -168,13 +233,7 @@ export function PracticeOverview({
     .sort((first, second) => second.date.localeCompare(first.date) || (second.time ?? '').localeCompare(first.time ?? ''))[0] ?? null;
   const checks = useMemo(() => recentPracticeChecks(sessions), [sessions]);
   const latestCheck = checks[0] ?? null;
-  const selectedSkills = selectedSession
-    ? [...new Set([
-      ...selectedSession.drills.flatMap((drill) => drill.skillKeys),
-      ...selectedSession.observations.flatMap((observation) =>
-        observation.skillKey ? [observation.skillKey] : []),
-    ])]
-    : [];
+  const selectedSkills = selectedSession ? sessionSkillKeys(selectedSession) : [];
 
   return (
     <View style={styles.practiceOverview} testID="practice-overview">
@@ -223,6 +282,12 @@ export function PracticeOverview({
             <Text style={[styles.overviewMeta, { color: colors.mutedForeground }]}>
               {attendanceSummary(selectedSession)} · {selectedSession.drills.length} {selectedSession.drills.length === 1 ? 'drill' : 'drills'} · {selectedSession.observations.length} {selectedSession.observations.length === 1 ? 'log entry' : 'log entries'}
             </Text>
+            {selectedSkills.length ? (
+              <Text numberOfLines={1} style={[styles.sessionSkills, { color: colors.primary }]}>
+                Focus: {selectedSkills.slice(0, 3).map(skillLabelForPractice).join(' · ')}
+                {selectedSkills.length > 3 ? ` +${selectedSkills.length - 3}` : ''}
+              </Text>
+            ) : null}
           </Pressable>
           <Pressable
             accessibilityRole="button"
@@ -255,6 +320,7 @@ export function PracticeOverview({
               testID="practice-overview-compact-recent"
             />
           </View>
+          <PracticeInsightsCard sessions={sessions} />
           {latestCheck ? (
             <Pressable
               accessibilityRole="button"
@@ -315,6 +381,11 @@ export function PracticeOverview({
                 No skills are linked to this practice yet.
               </Text>
             )}
+            <Text style={[styles.overviewMeta, { color: colors.mutedForeground }]}>
+              {attendanceSummary(selectedSession)} · {selectedSession.observations.length}{' '}
+              {selectedSession.observations.length === 1 ? 'check-in' : 'check-ins'}{' '}
+              {selectedSession.drills.length} {selectedSession.drills.length === 1 ? 'drill' : 'drills'}
+            </Text>
             <Pressable
               accessibilityRole="button"
               onPress={() => onQuickLog(selectedSession.id)}
@@ -355,6 +426,7 @@ export function PracticeOverview({
               onPress={onOpenSession}
             />
           </View>
+          <PracticeInsightsCard sessions={sessions} />
           <View style={[styles.overviewSkillCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
             <View style={styles.overviewCardHeading}>
               <View style={styles.overviewSkillHeadingCopy}>

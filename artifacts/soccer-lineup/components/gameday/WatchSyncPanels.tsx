@@ -69,14 +69,18 @@ export function WatchSyncIssuesPanel({
             const issueMatch = issue.matchId
               ? matches.find((match) => match.id === issue.matchId)
               : null;
-            const matchLabel = issueMatch
-              ? `${issueMatch.opponentName.trim() || 'Opponent'} · ${issueMatch.status.replace(/-/g, ' ')}`
-              : issue.matchId
-                ? `Match not found on phone · ${issue.matchId.slice(0, 8)}`
-                : 'Match not identified';
+            const matchLabel = issue.kind === 'practice-attendance'
+              ? 'Practice session'
+              : issueMatch
+                ? `${issueMatch.opponentName.trim() || 'Opponent'} · ${issueMatch.status.replace(/-/g, ' ')}`
+                : issue.matchId
+                  ? `Match not found on phone · ${issue.matchId.slice(0, 8)}`
+                  : 'Match not identified';
             const eventLabel = issue.kind === 'good-pass'
               ? 'Key pass'
-              : issue.kind.replace(/-/g, ' ');
+              : issue.kind === 'practice-attendance'
+                ? 'Practice attendance'
+                : issue.kind.replace(/-/g, ' ');
             const eventTime = issue.recordedAt && Number.isFinite(Date.parse(issue.recordedAt))
               ? formatDateTime(issue.recordedAt, dateFormat)
               : null;

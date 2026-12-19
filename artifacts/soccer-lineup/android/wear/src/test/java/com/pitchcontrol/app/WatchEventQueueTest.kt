@@ -222,6 +222,69 @@ class WatchEventQueueTest {
     )
   }
 
+  @Test
+  fun `readContext parses practice sessions and stores practice attendance events`() {
+    val attendance = JSONArray(listOf(
+      JSONObject().put("playerId", "p1").put("playerName", "Alex")
+        .put("jerseyNumber", "8").put("status", JSONObject.NULL),
+    ))
+    val drills = JSONArray(listOf(
+      JSONObject().put("id", "d1").put("name", "Gates and turns").put("notes", "Use both feet.")
+        .put("skillLabels", JSONArray(listOf("First touch", "Ball control"))),
+    ))
+    val practice = JSONObject().put("sessions", JSONArray(listOf(
+      JSONObject()
+        .put("id", "pr1")
+        .put("date", "2026-10-26")
+        .put("time", "17:30")
+        .put("title", "Touch and turn")
+        .put("drills", drills)
+        .put("attendance", attendance),
+      JSONObject().put("id", "").put("date", "2026-10-27"),
+    )))
+    val raw = JSONObject()
+      .put("version", 4)
+      .put("teamName", "Northstar")
+      .put("matches", JSONArray())
+      .put("practice", practice)
+      .toString()
+    prefs.edit().putString(WatchEventQueue.contextPreferenceKey, raw).apply()
+
+    val queue = WatchEventQueue(context)
+    val parsed = queue.readContext()!!
+    assertEquals(listOf("pr1"), parsed.practice.map { it.id })
+    val session = parsed.practice[0]
+    assertEquals("Touch and turn", session.title)
+    assertEquals("2026-10-26", session.date)
+    assertEquals("17:30", session.time)
+    assertEquals("Gates and turns", session.drills[0].name)
+    assertEquals(listOf("First touch", "Ball control"), session.drills[0].skillLabels)
+    assertEquals("Use both feet.", session.drills[0].notes)
+    assertNull(session.attendance[0].status)
+
+    queue.selectPractice("pr1")
+    assertEquals("pr1", queue.getSelectedPracticeId())
+    queue.updateLocalPracticeAttendance("pr1", "p1", "present")
+    assertEquals("present", queue.readContext()!!.practice[0].attendance[0].status)
+    queue.selectPractice(null)
+    assertNull(queue.getSelectedPracticeId())
+
+    val id = queue.queueEvent(
+      matchId = "pr1",
+      kind = "practice-attendance",
+      recordedAt = "2026-10-26T17:30:00.000Z",
+      practiceId = "pr1",
+      playerId = "p1",
+      attendanceStatus = "present",
+    )
+    assertNotNull(id)
+    val stored = JSONObject(prefs.getString(id, null)!!)
+    assertEquals("practice-attendance", stored.getString("kind"))
+    assertEquals("pr1", stored.getString("practiceId"))
+    assertEquals("p1", stored.getString("playerId"))
+    assertEquals("present", stored.getString("attendanceStatus"))
+  }
+
   private class FakePublisher(
     private val succeed: Boolean = true,
   ) : WatchEventPublisher {

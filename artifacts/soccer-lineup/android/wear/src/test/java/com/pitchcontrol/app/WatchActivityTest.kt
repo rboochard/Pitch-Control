@@ -96,14 +96,45 @@ class WatchActivityTest {
       .put("them", JSONArray(listOf("goal", "shot", "save", "tackle"))))
     .put("buttonStyles", buttonStyles)
 
+  private fun practiceJson(
+    id: String = "pr1",
+    title: String = "Touch and turn",
+    date: String = "2026-10-26",
+    time: String = "17:30",
+    drills: List<Pair<String, String>> = listOf("d1" to "Gates and turns"),
+    attendance: List<Triple<String, String, String?>> = listOf(
+      Triple("p1", "Alex", "present"),
+      Triple("p2", "Jordan", null),
+    ),
+  ) = JSONObject()
+    .put("id", id)
+    .put("date", date)
+    .put("time", time)
+    .put("title", title)
+    .put("drills", JSONArray(drills.map { (drillId, name) ->
+      JSONObject()
+        .put("id", drillId)
+        .put("name", name)
+        .put("notes", "Use both feet.")
+        .put("skillLabels", JSONArray(listOf("First touch", "Ball control")))
+    }))
+    .put("attendance", JSONArray(attendance.map { (playerId, playerName, status) ->
+      JSONObject()
+        .put("playerId", playerId)
+        .put("playerName", playerName)
+        .put("jerseyNumber", "8")
+        .put("status", status ?: JSONObject.NULL)
+    }))
+
   private fun seedContext(
     layout: JSONObject = layoutJson(),
     matches: List<JSONObject> = listOf(matchJson()),
     activeMatchId: String = "m1",
     scoreboardLabelMode: String = "us-them",
+    practice: JSONObject? = null,
   ) {
     val json = JSONObject()
-      .put("version", 3)
+      .put("version", 4)
       .put("teamName", "Northstar")
       .put("teamAbbreviation", "NSC")
       .put("scoreboardLabelMode", scoreboardLabelMode)
@@ -113,6 +144,7 @@ class WatchActivityTest {
       .put("match", matches.firstOrNull { it.getString("id") == activeMatchId })
       .put("wearableLayout", layout)
       .put("players", JSONArray(listOf(player("p1", "Alex"), player("p2", "Jordan"))))
+    if (practice != null) json.put("practice", practice)
     prefs.edit().putString(WatchEventQueue.contextPreferenceKey, json.toString()).apply()
   }
 
@@ -334,6 +366,8 @@ class WatchActivityTest {
     val options = dialogViews().filterIsInstance<TextView>().map { it.text.toString() }
     assertTrue(options.contains("Game 4 · Riverside\n2026-10-26 · 09:30 · Scheduled"))
     assertTrue("Blank match times are omitted from picker details", options.contains("Lakeside\n2026-10-27 · Scheduled"))
+    assertFalse("Practice entries only appear when the phone sends practice sessions",
+      options.any { it.startsWith("Practice · ") })
 
     click(dialogViews().filterIsInstance<TextView>().first { it.text == "Lakeside\n2026-10-27 · Scheduled" })
     val pendingIds = prefs.getStringSet(WatchEventQueue.pendingIdsPreferenceKey, emptySet()).orEmpty()
@@ -411,6 +445,49 @@ class WatchActivityTest {
     assertNotNull(pass)
     assertEquals("p1", pass!!.getString("fromPlayerId"))
     assertEquals("p2", pass.getString("toPlayerId"))
+  }
+
+  @Test
+  fun `match picker lists practice sessions and queues practice attendance`() {
+    seedContext(
+      layout = layoutJson(screenMode = "scroll"),
+      practice = JSONObject().put("sessions", JSONArray(listOf(practiceJson()))),
+    )
+    val activity = launch()
+    click(findText(rootViews(activity), "Game 4 · Riverside · 2026-10-26"))
+    val practiceOption = "Practice · Touch and turn\n2026-10-26 · 17:30 · 1 drill"
+    val options = dialogViews().filterIsInstance<TextView>().map { it.text.toString() }
+    assertTrue("Practice sessions are listed before matches: $options", options.contains(practiceOption))
+    click(dialogViews().filterIsInstance<TextView>().first { it.text == practiceOption })
+
+    val views = rootViews(activity)
+    assertNotNull("Practice screen shows its heading", findText(views, "PRACTICE"))
+    assertNotNull(findText(views, "Touch and turn"))
+    assertNotNull(findText(views, "2026-10-26 · 17:30"))
+    assertNotNull(findText(views, "1. Gates and turns"))
+    assertNotNull(findText(views, "First touch · Ball control"))
+    assertNotNull(findText(views, "Use both feet."))
+    assertNotNull(findText(views, "#8 Alex · Present"))
+    assertNotNull(findText(views, "#8 Jordan · Not marked"))
+
+    click(findTag(views, "practice_drill_d1"))
+    assertTrue(dialogViews().filterIsInstance<TextView>().map { it.text.toString() }
+      .contains("Skills: First touch · Ball control"))
+    ShadowDialog.reset()
+
+    click(findTag(rootViews(activity), "practice_player_p2"))
+    click(dialogViews().filterIsInstance<TextView>().first { it.text == "Absent" })
+    val pendingIds = prefs.getStringSet(WatchEventQueue.pendingIdsPreferenceKey, emptySet()).orEmpty()
+    val event = pendingIds.mapNotNull { id -> prefs.getString(id, null)?.let { JSONObject(it) } }
+      .firstOrNull { it.optString("kind") == "practice-attendance" }
+    assertNotNull("Choosing attendance queues a practice event", event)
+    assertEquals("pr1", event!!.getString("practiceId"))
+    assertEquals("p2", event.getString("playerId"))
+    assertEquals("absent", event.getString("attendanceStatus"))
+    assertNotNull(findText(rootViews(activity), "#8 Jordan · Absent"))
+
+    click(findTag(rootViews(activity), "practice_back"))
+    assertNotNull("Back to match restores the match controls", findTag(rootViews(activity), "us_goal"))
   }
 
   @Test

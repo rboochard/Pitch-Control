@@ -39,6 +39,12 @@ const {
   mergePracticeSessions,
   normalizePracticeSessions,
 } = loadTypeScript('data/practices.ts');
+const {
+  attendanceBreakdown,
+  drillCheckIns,
+  practiceInsights,
+  sessionSkillKeys,
+} = loadTypeScript('components/practices/practicesModel.ts');
 const { normalizeOrganizationData } = loadTypeScript('data/organizations.ts');
 const clubDemoArchive = require('../test-data/pitch-control-club-demo.json');
 const {
@@ -151,6 +157,43 @@ assert.equal(
   null,
   'a general practice note does not need a skill assignment',
 );
+
+const breakdown = attendanceBreakdown(normalized[1]);
+assert.deepEqual(
+  JSON.parse(JSON.stringify(breakdown)),
+  { present: 1, absent: 0, excused: 1, unmarked: 0, marked: 2, total: 2 },
+  'attendance breakdown counts present, absent, excused, and unmarked players',
+);
+assert.deepEqual(
+  JSON.parse(JSON.stringify(sessionSkillKeys(normalized[1]))),
+  ['firstTouch', 'ballControl'],
+  'session skills combine drill targets and logged check-ins without duplicates',
+);
+const drillSummary = drillCheckIns(normalized[1], 'drill-first-touch');
+assert.equal(drillSummary.count, 2, 'drill check-ins count only observations linked to the drill');
+assert.equal(drillSummary.ratedCount, 2, 'drill check-ins count only rated observations');
+assert.equal(drillSummary.averageRating, 2.5, 'drill check-ins average their ratings');
+assert.equal(drillCheckIns(normalized[1], 'missing-drill').count, 0, 'missing drills have no check-ins');
+const insights = practiceInsights([normalized[0], normalized[1]], '2026-11-20');
+assert.deepEqual(
+  JSON.parse(JSON.stringify(insights)),
+  {
+    sessions: 2,
+    upcoming: 1,
+    markedAttendance: 2,
+    present: 1,
+    attendanceRate: 50,
+    drills: 2,
+    targetSkills: 2,
+    checkIns: 4,
+    ratedCheckIns: 3,
+    averageRating: 3,
+  },
+  'practice insights summarize attendance, drills, skills, and check-ins across sessions',
+);
+const unmarkedInsights = practiceInsights([secondSession], '2026-11-20');
+assert.equal(unmarkedInsights.attendanceRate, null, 'attendance rate is null until attendance is marked');
+assert.equal(unmarkedInsights.averageRating, 4, 'average rating ignores note-only observations');
 
 const rosterA = {
   id: 'roster-a',
@@ -302,6 +345,13 @@ assert.ok(demoSessions.some((session) => session.date === '2026-11-26'), 'demo i
 const upcomingDemoPractice = demoSessions.find((session) => session.date === '2026-11-28');
 assert.equal(upcomingDemoPractice?.time, '10:00', 'demo includes a timed upcoming session');
 assert.ok(upcomingDemoPractice?.attendance.every((entry) => entry.status === null), 'upcoming session attendance is unmarked');
+const demoInsights = practiceInsights(demoSessions, '2026-11-26');
+assert.ok(demoInsights.attendanceRate !== null && demoInsights.attendanceRate > 0,
+  'demo practices report a real attendance rate');
+assert.ok(demoInsights.drills > 0 && demoInsights.targetSkills > 0,
+  'demo practices report drills and target skills');
+assert.ok(demoInsights.ratedCheckIns > 0 && demoInsights.averageRating !== null,
+  'demo practices report rated skill check-ins');
 const firstTouchHistory = getPracticeSkillHistory(demoSessions, 'pc-demo-player-02', 'firstTouch');
 assert.ok([2, 3, 4].every((rating) => firstTouchHistory.some((entry) => entry.rating === rating)),
   'demo data shows player skill progress over multiple practices');

@@ -101,6 +101,7 @@ class WatchActivity : Activity() {
   private var matchContext: WatchContext? = null
   private var renderedLayout: WatchLayout = DEFAULT_WATCH_LAYOUT
   private var roundScreenInsets = false
+  private var practiceScreenActive = false
   private val availableStemCodes: List<Int> by lazy {
     listOf(KeyEvent.KEYCODE_STEM_1, KeyEvent.KEYCODE_STEM_2).filter { keyCode ->
       runCatching { WearableButtons.getButtonInfo(this, keyCode) != null }.getOrDefault(false)
@@ -737,8 +738,19 @@ class WatchActivity : Activity() {
     queue.retryPendingEvents()
     val nextContext = queue.readContext()
     matchContext = nextContext
+    val selectedPractice = queue.getSelectedPracticeId()?.let { practiceId ->
+      nextContext?.practice?.firstOrNull { it.id == practiceId }
+    }
+    if (selectedPractice != null) {
+      practiceScreenActive = true
+      renderPracticeScreen(selectedPractice)
+      return
+    }
+    if (queue.getSelectedPracticeId() != null) queue.selectPractice(null)
+    val wasPracticeScreen = practiceScreenActive
+    practiceScreenActive = false
     val nextLayout = nextContext?.layout ?: DEFAULT_WATCH_LAYOUT
-    if (nextLayout != renderedLayout) renderLayout(nextLayout)
+    if (wasPracticeScreen || nextLayout != renderedLayout) renderLayout(nextLayout)
     val context = matchContext
     val match = context?.match
     if (roundFaceActive) {
@@ -802,6 +814,7 @@ class WatchActivity : Activity() {
   }
 
   private fun refreshCachedClock() {
+    if (practiceScreenActive) return
     val context = matchContext
     val match = context?.match
     if (roundFaceActive) {
@@ -885,12 +898,21 @@ class WatchActivity : Activity() {
   }
 
   private fun showMatchPicker() {
+    val practices = matchContext?.practice.orEmpty()
     val matches = matchContext?.matches.orEmpty()
-    if (matches.isEmpty()) {
+    if (practices.isEmpty() && matches.isEmpty()) {
       toast("Open Pitch Control on your phone to load matches")
       return
     }
-    val options = matches.map { match ->
+    val practiceOptions = practices.map { practice ->
+      val details = listOfNotNull(
+        practice.date.takeIf(String::isNotBlank)?.take(10),
+        practice.time.takeIf(String::isNotBlank),
+        "${practice.drills.size} drill${if (practice.drills.size == 1) "" else "s"}",
+      ).joinToString(" · ")
+      "Practice · ${practice.title}\n$details"
+    }
+    val matchOptions = matches.map { match ->
       val number = if (match.gameNumber > 0) "Game ${match.gameNumber} · " else ""
       val status = when {
         match.isInProgress -> "In progress"
@@ -904,8 +926,15 @@ class WatchActivity : Activity() {
       ).joinToString(" · ")
       "$number${match.opponentName}\n$details"
     }
-    chooseItem("Select match", options) { index ->
-      val selected = matches[index]
+    chooseItem("Select match or practice", practiceOptions + matchOptions) { index ->
+      if (index < practiceOptions.size) {
+        val selected = practices[index]
+        queue.selectPractice(selected.id)
+        refreshContext()
+        toast("Practice selected")
+        return@chooseItem
+      }
+      val selected = matches[index - practiceOptions.size]
       queue.selectMatch(selected.id)
       val eventId = queue.queueEvent(
         matchId = selected.id,
@@ -918,6 +947,144 @@ class WatchActivity : Activity() {
       }
       refreshContext()
       toast("Match selected")
+    }
+  }
+
+  private fun renderPracticeScreen(practice: WatchPracticeSession) {
+    roundFaceActive = false
+    eventButtons.clear()
+    root.removeAllViews()
+    applyContentInsets()
+    root.addView(label("PRACTICE", 11, GREEN, true, Gravity.CENTER), matchParentWrap())
+    root.addView(space(4))
+    val titleView = label(practice.title.ifBlank { "Practice" }, 16, TEXT, true, Gravity.CENTER).apply {
+      maxLines = 2
+    }
+    root.addView(titleView, matchParentWrap())
+    val dateLine = listOfNotNull(
+      practice.date.takeIf(String::isNotBlank),
+      practice.time.takeIf(String::isNotBlank),
+    ).joinToString(" · ")
+    if (dateLine.isNotBlank()) {
+      root.addView(label(dateLine, 11, MUTED, false, Gravity.CENTER), matchParentWrap())
+    }
+    root.addView(space(5))
+    root.addView(label("DRILLS · ${practice.drills.size}", 11, GREEN, true, Gravity.START), matchParentWrap())
+    root.addView(space(2))
+    if (practice.drills.isEmpty()) {
+      root.addView(label("No drills planned", 11, MUTED, false, Gravity.START), matchParentWrap())
+    } else {
+      practice.drills.forEachIndexed { index, drill ->
+        val detail = drill.skillLabels.takeIf { it.isNotEmpty() }?.joinToString(" · ") ?: "No target skills"
+        val drillButton = actionButton(
+          "${index + 1}. ${drill.name}",
+          WatchButtonStyle("rounded", "compact"),
+        ) { showDrillDetails(drill) }
+        drillButton.tag = "practice_drill_${drill.id}"
+        root.addView(drillButton, matchParentWrap())
+        root.addView(label(detail, 10, MUTED, false, Gravity.START), matchParentWrap())
+        if (drill.notes.isNotBlank()) {
+          val notesView = label(drill.notes, 10, MUTED, false, Gravity.START).apply {
+            maxLines = 2
+          }
+          root.addView(notesView, matchParentWrap())
+        }
+        root.addView(space(3))
+      }
+    }
+    root.addView(space(2))
+    val marked = practice.attendance.count { it.status != null }
+    root.addView(
+      label("ATTENDANCE · $marked/${practice.attendance.size}", 11, GREEN, true, Gravity.START),
+      matchParentWrap(),
+    )
+    root.addView(space(2))
+    if (practice.attendance.isEmpty()) {
+      root.addView(label("No players on this roster", 11, MUTED, false, Gravity.START), matchParentWrap())
+    } else {
+      practice.attendance.forEach { entry ->
+        val statusLabel = when (entry.status) {
+          "present" -> "Present"
+          "absent" -> "Absent"
+          "excused" -> "Excused"
+          else -> "Not marked"
+        }
+        val name = if (entry.jerseyNumber.isNotBlank()) {
+          "#${entry.jerseyNumber} ${entry.playerName}"
+        } else {
+          entry.playerName
+        }
+        val playerButton = actionButton(
+          "$name · $statusLabel",
+          WatchButtonStyle("rounded", "compact"),
+        ) { choosePracticeAttendance(practice, entry) }
+        playerButton.tag = "practice_player_${entry.playerId}"
+        root.addView(playerButton, matchParentWrap())
+        root.addView(space(2))
+      }
+    }
+    root.addView(space(4))
+    val pending = queue.pendingCount()
+    root.addView(
+      label(
+        if (pending == 0) {
+          "No events waiting to sync"
+        } else {
+          "$pending event${if (pending == 1) "" else "s"} waiting for phone sync"
+        },
+        10,
+        MUTED,
+        false,
+        Gravity.CENTER,
+      ),
+      matchParentWrap(),
+    )
+    root.addView(space(4))
+    val changeButton = actionButton("Change practice", WatchButtonStyle("pill", "compact")) {
+      showMatchPicker()
+    }
+    changeButton.tag = "practice_change"
+    root.addView(changeButton, matchParentWrap())
+    root.addView(space(3))
+    val backButton = actionButton("Back to match", WatchButtonStyle("pill", "compact")) {
+      queue.selectPractice(null)
+      refreshContext()
+    }
+    backButton.tag = "practice_back"
+    root.addView(backButton, matchParentWrap())
+  }
+
+  private fun showDrillDetails(drill: WatchPracticeDrill) {
+    val lines = mutableListOf(
+      if (drill.skillLabels.isEmpty()) "No target skills" else "Skills: ${drill.skillLabels.joinToString(" · ")}",
+      if (drill.notes.isBlank()) "No notes" else drill.notes,
+    )
+    chooseItem(drill.name, lines) {}
+  }
+
+  private fun choosePracticeAttendance(
+    practice: WatchPracticeSession,
+    entry: WatchPracticeAttendance,
+  ) {
+    val labels = listOf("Present", "Absent", "Excused")
+    val values = listOf("present", "absent", "excused")
+    chooseItem("Attendance · ${entry.playerName}", labels) { index ->
+      val status = values[index]
+      val eventId = queue.queueEvent(
+        matchId = practice.id,
+        kind = "practice-attendance",
+        recordedAt = Instant.now().toString(),
+        practiceId = practice.id,
+        playerId = entry.playerId,
+        attendanceStatus = status,
+      )
+      if (eventId == null) {
+        toast("Watch queue full · Open Pitch Control on your phone to sync")
+        return@chooseItem
+      }
+      queue.updateLocalPracticeAttendance(practice.id, entry.playerId, status)
+      refreshContext()
+      toast("Attendance saved on watch")
     }
   }
 

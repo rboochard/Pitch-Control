@@ -5,7 +5,7 @@ import { AppPressable as Pressable, AppText as Text } from '@/components/AppCont
 import { formatIsoDate } from '@/data/dateFormat';
 import type { PracticeSession } from '@/data/practices';
 import { useColors } from '@/hooks/useColors';
-import { attendanceSummary, formatPracticeTime } from './practicesModel';
+import { attendanceSummary, formatPracticeTime, sessionSkillKeys } from './practicesModel';
 import { styles } from './practicesStyles';
 
 type Colors = ReturnType<typeof useColors>;
@@ -53,6 +53,7 @@ export function PracticeSessionOptions({
         <View style={styles.sessionMenuList} testID="practice-session-list">
           {filteredPracticeSessions.map((session) => {
             const selected = focusedPractice?.id === session.id;
+            const skillCount = sessionSkillKeys(session).length;
             return (
               <View key={session.id}>
                 <Pressable
@@ -81,6 +82,7 @@ export function PracticeSessionOptions({
                   </View>
                   <Text numberOfLines={2} style={[styles.sessionSummary, { color: colors.mutedForeground }]}>
                     {attendanceSummary(session)} · {session.drills.length} {session.drills.length === 1 ? 'drill' : 'drills'}
+                    {skillCount ? ` · ${skillCount} ${skillCount === 1 ? 'skill' : 'skills'}` : ''}
                   </Text>
                   <Feather
                     name={selected ? 'check-circle' : 'chevron-right'}
@@ -130,6 +132,7 @@ export function DrillPracticeOptions({
         <View style={styles.sessionMenuList}>
           {practiceSessions.map((session) => {
             const selected = selectedPracticeId === session.id;
+            const skillCount = sessionSkillKeys(session).length;
             return (
               <Pressable
                 key={session.id}
@@ -157,6 +160,8 @@ export function DrillPracticeOptions({
                   </Text>
                   <Text style={[styles.helperText, { color: colors.mutedForeground }]}>
                     {session.drills.length} {session.drills.length === 1 ? 'drill' : 'drills'}
+                    {skillCount ? ` · ${skillCount} ${skillCount === 1 ? 'skill' : 'skills'}` : ''}
+                    {' · '}{session.observations.length} {session.observations.length === 1 ? 'check-in' : 'check-ins'}
                   </Text>
                 </View>
                 {selected ? <Feather name="check-circle" size={17} color={colors.primary} /> : null}

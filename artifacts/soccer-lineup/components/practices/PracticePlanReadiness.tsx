@@ -5,6 +5,7 @@ import { AppPressable as Pressable, AppText as Text } from '@/components/AppCont
 import { TEXT_WEIGHT } from '@/constants/typography';
 import type { PracticeSession } from '@/data/practices';
 import { useColors } from '@/hooks/useColors';
+import { attendanceBreakdown, sessionSkillKeys } from './practicesModel';
 import { styles } from './practicesStyles';
 
 export function PracticePlanReadiness({
@@ -15,6 +16,27 @@ export function PracticePlanReadiness({
   onEdit: (sessionId: string) => void;
 }) {
   const colors = useColors();
+  const attendance = attendanceBreakdown(practicePlanSession);
+  const skills = sessionSkillKeys(practicePlanSession);
+  const items = [
+    { label: 'Scheduled', complete: Boolean(practicePlanSession.date) },
+    {
+      label: attendance.marked
+        ? `Attendance marked ${attendance.marked}/${attendance.total}`
+        : `Attendance marked 0/${attendance.total}`,
+      complete: attendance.marked > 0,
+    },
+    {
+      label: `Drills planned · ${practicePlanSession.drills.length}`,
+      complete: practicePlanSession.drills.length > 0,
+    },
+    { label: `Target skills · ${skills.length}`, complete: skills.length > 0 },
+    {
+      label: `Check-ins logged · ${practicePlanSession.observations.length}`,
+      complete: practicePlanSession.observations.length > 0,
+    },
+  ];
+  const readyCount = items.filter((item) => item.complete).length;
   return (
     <View
       style={[styles.planReadinessCard, { backgroundColor: colors.card, borderColor: colors.border }]}
@@ -28,16 +50,11 @@ export function PracticePlanReadiness({
           </Text>
         </View>
         <Text style={[styles.helperText, { color: colors.primary, fontWeight: TEXT_WEIGHT.bold }]}>
-          {[practicePlanSession.date, practicePlanSession.attendance.length, practicePlanSession.drills.length]
-            .filter(Boolean).length}/3 ready
+          {readyCount}/{items.length} ready
         </Text>
       </View>
       <View style={styles.planReadinessItems}>
-        {[
-          { label: 'Scheduled', complete: Boolean(practicePlanSession.date) },
-          { label: 'Players on roster', complete: practicePlanSession.attendance.length > 0 },
-          { label: 'Drills planned', complete: practicePlanSession.drills.length > 0 },
-        ].map((item) => (
+        {items.map((item) => (
           <View key={item.label} style={styles.planReadinessItem}>
             <Feather
               name={item.complete ? 'check-circle' : 'circle'}

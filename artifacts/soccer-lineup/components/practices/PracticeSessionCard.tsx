@@ -3,11 +3,11 @@ import React from 'react';
 import { View } from 'react-native';
 import { AppPressable as Pressable, AppText as Text } from '@/components/AppControls';
 import { formatIsoDate } from '@/data/dateFormat';
-import type { PracticeSession } from '@/data/practices';
+import { skillLabelForPractice, type PracticeSession } from '@/data/practices';
 import { useColors } from '@/hooks/useColors';
 import type { useCompactCardStyle } from '@/hooks/useCompactCardStyle';
 import type { useSquad } from '@/store/SquadContext';
-import { attendanceSummary, formatPracticeTime } from './practicesModel';
+import { attendanceSummary, formatPracticeTime, sessionSkillKeys } from './practicesModel';
 import { styles } from './practicesStyles';
 
 type Colors = ReturnType<typeof useColors>;
@@ -29,6 +29,8 @@ export function PracticeSessionCard({
   onEdit: (sessionId: string) => void;
   onQuickLog: (sessionId: string) => void;
 }) {
+  const skillKeys = sessionSkillKeys(session);
+  const attendance = attendanceSummary(session);
   return (
     <View
       style={[
@@ -58,8 +60,14 @@ export function PracticeSessionCard({
           <Feather name="chevron-right" size={19} color={colors.mutedForeground} />
         </View>
         <Text style={[styles.sessionSummary, { color: colors.mutedForeground }]}>
-          {attendanceSummary(session)}
+          {attendance}
         </Text>
+        {skillKeys.length ? (
+          <Text numberOfLines={1} style={[styles.sessionSkills, { color: colors.primary }]}>
+            Focus: {skillKeys.slice(0, 3).map(skillLabelForPractice).join(' · ')}
+            {skillKeys.length > 3 ? ` +${skillKeys.length - 3}` : ''}
+          </Text>
+        ) : null}
         <View style={styles.sessionMetadata}>
           {session.drills.length ? (
             <Text style={[styles.metadataChip, { backgroundColor: colors.secondary, color: colors.foreground }]}>

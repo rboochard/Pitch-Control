@@ -273,12 +273,16 @@ async function runBrowserTest(origin) {
 
   const firstPlayer = roster.players[0];
   const secondPlayer = roster.players[1];
+  const markedAttendanceCount = roster.players.length;
+  const presentAttendanceCount = markedAttendanceCount - 1;
+  const expectedAttendanceRate = Math.round((presentAttendanceCount * 100) / markedAttendanceCount);
   await clickTestId('practice-new');
   await waitFor('the new practice editor', `!!document.querySelector('[data-testid="practice-editor"]')`);
   await clickTestId('practice-mark-all-present');
   await clickTestId(`practice-attendance-absent-${playerTestSlug(secondPlayer)}`);
   await clickTestId('practice-add-drill');
   await setInput('practice-drill-name-0', 'First-touch gates');
+  await setInput('practice-drill-notes-0', 'Set the gates two steps apart.');
   await clickTestId('practice-drill-skill-0-firstTouch');
   await clickTestId(`practice-progress-player-${firstPlayer.id}`);
   await clickTestId('practice-progress-skill-firstTouch');
@@ -306,10 +310,34 @@ async function runBrowserTest(origin) {
   await clickTestId('practice-view-sessions');
   await waitFor('the all-practices overview', `document.querySelector('[data-testid="practice-overview"]')
     ?.innerText.includes('Practice Overview')`);
+  const overviewInsights = await waitFor('the practice insights card', `(() => {
+    const text = (testId) => document.querySelector('[data-testid="' + testId + '"]')
+      ?.innerText.replace(/\\s+/g, ' ').trim() ?? '';
+    const tiles = {
+      practices: text('practice-insight-practices'),
+      attendance: text('practice-insight-attendance'),
+      drills: text('practice-insight-drills'),
+      skillChecks: text('practice-insight-skill-checks'),
+    };
+    return Object.values(tiles).every(Boolean) ? tiles : null;
+  })()`);
+  assert.ok(overviewInsights.practices.includes('1 upcoming') ||
+    overviewInsights.practices.includes('No upcoming sessions'),
+  `the insights card counts the saved practice (${overviewInsights.practices})`);
+  assert.ok(overviewInsights.attendance.includes(`${expectedAttendanceRate}%`) &&
+    overviewInsights.attendance.includes(`${presentAttendanceCount}/${markedAttendanceCount} marked present`),
+  `the insights card shows the attendance rate (${overviewInsights.attendance})`);
+  assert.ok(overviewInsights.drills.includes('1') && overviewInsights.drills.includes('1 target skill'),
+    `the insights card counts planned drills and target skills (${overviewInsights.drills})`);
+  assert.ok(overviewInsights.skillChecks.includes('1') &&
+    overviewInsights.skillChecks.includes('Average 4.0/5 from 1'),
+  `the insights card summarizes check-ins and ratings (${overviewInsights.skillChecks})`);
   await saveVisualCheck('overview-phone');
   await selectPracticeView('sessions');
   assert.ok(await evaluate(`!!document.querySelector('[data-testid="practice-overview-compact-all"]')`),
     'the all-practices overview stays visible above Sessions');
+  assert.ok(await evaluate(`!!document.querySelector('[data-testid="practice-overview-compact-all"] [data-testid="practice-insights"]')`),
+    'the compact all-practices overview shows the practice insights card');
   await clickTestId(`practice-session-quick-log-${firstSavedPractice.id}`);
   await waitFor('quick log directly from the practice list',
     `!!document.querySelector('[data-testid="practice-quick-log-modal"]')`);
@@ -326,23 +354,90 @@ async function runBrowserTest(origin) {
       });
     return cards.length === 1 && cards[0].getAttribute('data-testid') === ${JSON.stringify(`practice-session-${firstSavedPractice.id}`)};
   })()`);
+  const selectedCompact = await waitFor('the selected practice compact summary', `(() => {
+    const card = document.querySelector('[data-testid="practice-overview-compact-selected"]');
+    const text = card?.innerText.replace(/\\s+/g, ' ').trim() ?? '';
+    return text.includes('Focus: First touch') ? text : null;
+  })()`);
+  assert.ok(selectedCompact.includes(`${presentAttendanceCount} present · 1 absent`) &&
+    selectedCompact.includes('1 drill') && selectedCompact.includes('1 log entry'),
+  `the compact selected practice shows attendance, drills, and focus skills (${selectedCompact})`);
+  const planReadiness = await waitFor('the selected practice readiness card', `(() => {
+    const card = document.querySelector('[data-testid="practice-plan-readiness"]');
+    const text = card?.innerText.replace(/\\s+/g, ' ').trim() ?? '';
+    return text.includes('5/5 ready') ? text : null;
+  })()`);
+  assert.ok(planReadiness.includes(`Attendance marked ${markedAttendanceCount}/${markedAttendanceCount}`) &&
+    planReadiness.includes('Drills planned · 1') &&
+    planReadiness.includes('Target skills · 1') &&
+    planReadiness.includes('Check-ins logged · 1'),
+  `the selected practice readiness lists each setup check (${planReadiness})`);
   await saveVisualCheck('plan-setup-phone');
   await selectPracticeView('drills');
   await waitFor('the selected practice drill setup', `!!document.querySelector('[data-testid="practice-drills"]') &&
     document.querySelector('[data-testid="practice-drill-summary-${firstSavedPractice.drills[0].id}"]')
       ?.innerText.includes('First-touch gates') &&
     !!document.querySelector('[data-testid="practice-drill-edit"]')`);
+  const drillCheckInView = await waitFor('the selected drill check-ins', `(() => {
+    const view = document.querySelector('[data-testid="practice-drills"]');
+    const summary = document.querySelector('[data-testid="practice-drill-summary-${firstSavedPractice.drills[0].id}"]');
+    const checkIns = document.querySelector('[data-testid="practice-drill-checkins-${firstSavedPractice.drills[0].id}"]');
+    if (!view || !summary || !checkIns) return null;
+    const summaryText = summary.innerText.replace(/\\s+/g, ' ').trim();
+    const checkInText = checkIns.innerText.replace(/\\s+/g, ' ').trim();
+    const viewText = view.innerText.replace(/\\s+/g, ' ').trim();
+    return summaryText.includes('1 check-in · average 4.0/5')
+      ? { summaryText, checkInText, viewText }
+      : null;
+  })()`);
+  assert.ok(drillCheckInView.viewText.includes('1 planned drill · 1 target skill · 1 check-in'),
+    `the Drill view summarizes the practice plan (${drillCheckInView.viewText})`);
+  assert.ok(drillCheckInView.summaryText.includes('First touch') &&
+    drillCheckInView.summaryText.includes('1 check-in · average 4.0/5') &&
+    drillCheckInView.summaryText.includes('Set the gates two steps apart.'),
+  `the Drill view shows drill skills, check-in average, and notes (${drillCheckInView.summaryText})`);
+  assert.ok(drillCheckInView.checkInText.includes(playerDisplayName(firstPlayer)) &&
+    drillCheckInView.checkInText.includes('First touch') &&
+    drillCheckInView.checkInText.includes('4/5') &&
+    drillCheckInView.checkInText.includes('Controlled touch under pressure'),
+  `the Drill view lists check-ins for the selected drill (${drillCheckInView.checkInText})`);
   await saveVisualCheck('drill-setup-phone');
   await selectPracticeView('day');
   await waitFor('the selected practice day view', `!!document.querySelector('[data-testid="practice-day-view"]') &&
     !!document.querySelector('[data-testid="practice-day-quick-log"]') &&
     !!document.querySelector('[data-testid^="practice-day-log-"]')`);
+  const dayViewText = await waitFor('the day attendance breakdown', `(() => {
+    const view = document.querySelector('[data-testid="practice-day-view"]');
+    const text = view?.innerText.replace(/\\s+/g, ' ').trim() ?? '';
+    return text.includes('Present ${presentAttendanceCount} · Absent 1') &&
+      text.includes('Controlled touch under pressure') ? text : null;
+  })()`);
+  assert.ok(dayViewText.includes(`${presentAttendanceCount} present · 1 absent`) &&
+    dayViewText.includes('1 drill') &&
+    dayViewText.includes('1 log entry'),
+  `the Day view sums marked attendance (${dayViewText})`);
+  assert.ok(dayViewText.includes('First-touch gates') &&
+    dayViewText.includes('First touch · 1 check-in') &&
+    dayViewText.includes('Set the gates two steps apart.'),
+  `the Day view lists drills with check-in counts and notes (${dayViewText})`);
+  assert.ok(dayViewText.includes(playerDisplayName(firstPlayer)) &&
+    dayViewText.includes('First touch · 4/5 · First-touch gates') &&
+    dayViewText.includes('Controlled touch under pressure'),
+  `the Day view lists player moments with skill, rating, drill, and notes (${dayViewText})`);
   await saveVisualCheck('practice-day-phone');
   await selectPracticeView('sessions');
   await clickTestId('practice-view-sessions');
   await waitFor('the selected practice overview',
     `document.querySelector('[data-testid="practice-overview"]')?.innerText.includes('Selected Practice') &&
     !!document.querySelector('[data-testid="practice-overview-practice-details"]')`);
+  const selectedSkillsCard = await waitFor('the selected practice skills card', `(() => {
+    const card = document.querySelector('[data-testid="practice-overview-skills-card"]');
+    const text = card?.innerText.replace(/\\s+/g, ' ').trim() ?? '';
+    return text.includes('First touch') && text.includes('1 check-in') ? text : null;
+  })()`);
+  assert.ok(selectedSkillsCard.includes(`${presentAttendanceCount} present · 1 absent`) &&
+    selectedSkillsCard.includes('1 check-in 1 drill'),
+  `the selected practice skills card shows attendance, check-ins, and drills (${selectedSkillsCard})`);
   await saveVisualCheck('overview-selected-phone');
   await clickTestId('practice-overview-quick-log');
   await waitFor('quick log from the selected practice overview',

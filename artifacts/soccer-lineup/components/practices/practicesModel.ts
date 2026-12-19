@@ -1,5 +1,5 @@
 import type { AttributeKey } from '@/data/squad';
-import type { PracticeSession } from '@/data/practices';
+import { localPracticeDate, type PracticeSession } from '@/data/practices';
 
 export type PracticeView = 'sessions' | 'drills' | 'day' | 'progress';
 export type ProgressFilter = 'player' | 'skill';
@@ -32,16 +32,121 @@ export function formatRecordedTime(recordedAt: string): string {
     : parsed.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
 }
 
-export function attendanceSummary(session: PracticeSession): string {
-  const counts = {
-    present: session.attendance.filter((entry) => entry.status === 'present').length,
-    absent: session.attendance.filter((entry) => entry.status === 'absent').length,
-    excused: session.attendance.filter((entry) => entry.status === 'excused').length,
+export interface AttendanceBreakdown {
+  present: number;
+  absent: number;
+  excused: number;
+  unmarked: number;
+  marked: number;
+  total: number;
+}
+
+export function attendanceBreakdown(session: PracticeSession): AttendanceBreakdown {
+  const breakdown: AttendanceBreakdown = {
+    present: 0,
+    absent: 0,
+    excused: 0,
+    unmarked: 0,
+    marked: 0,
+    total: session.attendance.length,
   };
-  const marked = counts.present + counts.absent + counts.excused;
-  return marked
-    ? `${counts.present} present · ${counts.absent} absent${counts.excused ? ` · ${counts.excused} excused` : ''}`
+  session.attendance.forEach((entry) => {
+    if (entry.status === 'present') breakdown.present += 1;
+    else if (entry.status === 'absent') breakdown.absent += 1;
+    else if (entry.status === 'excused') breakdown.excused += 1;
+    else breakdown.unmarked += 1;
+  });
+  breakdown.marked = breakdown.total - breakdown.unmarked;
+  return breakdown;
+}
+
+export function attendanceSummary(session: PracticeSession): string {
+  const breakdown = attendanceBreakdown(session);
+  return breakdown.marked
+    ? `${breakdown.present} present · ${breakdown.absent} absent${breakdown.excused ? ` · ${breakdown.excused} excused` : ''}`
     : `${session.attendance.length} players · attendance not marked`;
+}
+
+export function sessionSkillKeys(session: PracticeSession): AttributeKey[] {
+  return [...new Set([
+    ...session.drills.flatMap((drill) => drill.skillKeys),
+    ...session.observations.flatMap((observation) =>
+      observation.skillKey ? [observation.skillKey] : []),
+  ])];
+}
+
+export interface PracticeInsights {
+  sessions: number;
+  upcoming: number;
+  markedAttendance: number;
+  present: number;
+  attendanceRate: number | null;
+  drills: number;
+  targetSkills: number;
+  checkIns: number;
+  ratedCheckIns: number;
+  averageRating: number | null;
+}
+
+export function practiceInsights(
+  sessions: PracticeSession[],
+  today = localPracticeDate(),
+): PracticeInsights {
+  let markedAttendance = 0;
+  let present = 0;
+  let drills = 0;
+  let checkIns = 0;
+  let ratedCheckIns = 0;
+  let ratingTotal = 0;
+  const skills = new Set<AttributeKey>();
+  sessions.forEach((session) => {
+    const breakdown = attendanceBreakdown(session);
+    markedAttendance += breakdown.marked;
+    present += breakdown.present;
+    drills += session.drills.length;
+    sessionSkillKeys(session).forEach((skillKey) => skills.add(skillKey));
+    session.observations.forEach((observation) => {
+      checkIns += 1;
+      if (observation.rating !== null) {
+        ratedCheckIns += 1;
+        ratingTotal += observation.rating;
+      }
+    });
+  });
+  return {
+    sessions: sessions.length,
+    upcoming: sessions.filter((session) => session.date >= today).length,
+    markedAttendance,
+    present,
+    attendanceRate: markedAttendance ? Math.round((present * 100) / markedAttendance) : null,
+    drills,
+    targetSkills: skills.size,
+    checkIns,
+    ratedCheckIns,
+    averageRating: ratedCheckIns
+      ? Math.round((ratingTotal / ratedCheckIns) * 10) / 10
+      : null,
+  };
+}
+
+export interface DrillCheckInSummary {
+  entries: PracticeSession['observations'];
+  count: number;
+  ratedCount: number;
+  averageRating: number | null;
+}
+
+export function drillCheckIns(session: PracticeSession, drillId: string): DrillCheckInSummary {
+  const entries = session.observations.filter((observation) => observation.drillId === drillId);
+  const rated = entries.filter((observation) => observation.rating !== null);
+  return {
+    entries,
+    count: entries.length,
+    ratedCount: rated.length,
+    averageRating: rated.length
+      ? Math.round((rated.reduce((total, observation) => total + (observation.rating ?? 0), 0) / rated.length) * 10) / 10
+      : null,
+  };
 }
 
 export type PracticeOverviewCheck = {
