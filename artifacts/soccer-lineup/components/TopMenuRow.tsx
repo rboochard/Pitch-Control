@@ -38,6 +38,7 @@ export function TopMenuButton({
   labelTestID,
   chevronProgress,
   chevronOpen,
+  compact = false,
 }: {
   label: string;
   icon: ComponentProps<typeof Feather>['name'];
@@ -58,6 +59,8 @@ export function TopMenuButton({
   chevronProgress?: SharedValue<number>;
   /** When set, the chevron turns toward up while this is true. */
   chevronOpen?: boolean;
+  /** Tighter padding and gaps, so four short buttons fit on one phone row. */
+  compact?: boolean;
 }) {
   const chevronTurned = chevronOpen ?? expanded;
   const chevronStyle = useAnimatedStyle(() => {
@@ -78,6 +81,7 @@ export function TopMenuButton({
       onPress={onPress}
       style={[
         styles.button,
+        compact && styles.compactButton,
         style,
         {
           backgroundColor: palette.backgroundColor,
@@ -89,15 +93,15 @@ export function TopMenuButton({
     >
       <View style={styles.buttonContent}>
         <View style={styles.titleSlot}>
-          <View style={styles.titleGroup} testID={titleGroupTestID}>
+          <View style={[styles.titleGroup, compact && styles.compactTitleGroup]} testID={titleGroupTestID}>
             {leadingAccessory}
-            <Feather name={icon} size={15} color={palette.iconColor} testID={iconTestID} />
+            <Feather name={icon} size={compact ? 14 : 15} color={palette.iconColor} testID={iconTestID} />
             <Text numberOfLines={1} style={[styles.buttonLabel, { color: palette.textColor }]} testID={labelTestID}>
               {label}
             </Text>
           </View>
         </View>
-        <Animated.View style={[styles.chevronSlot, chevronStyle]}>
+        <Animated.View style={[styles.chevronSlot, compact && styles.compactChevronSlot, chevronStyle]}>
           <Feather name="chevron-down" size={14} color={palette.chevronColor} />
         </Animated.View>
       </View>
@@ -136,9 +140,12 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
     justifyContent: 'center',
   },
+  compactButton: { paddingHorizontal: 3 },
   buttonContent: { width: '100%', flexDirection: 'row', alignItems: 'center' },
   titleSlot: { flex: 1, minWidth: 0, alignItems: 'center', justifyContent: 'center' },
   titleGroup: { maxWidth: '100%', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 },
+  compactTitleGroup: { gap: 3 },
   buttonLabel: { flexShrink: 1, fontSize: TEXT_ROLE_SIZE.controlLabel, lineHeight: 16, fontWeight: TEXT_WEIGHT.bold, textAlign: 'center' },
   chevronSlot: { width: 16, alignItems: 'flex-end', justifyContent: 'center' },
+  compactChevronSlot: { width: 12 },
 });

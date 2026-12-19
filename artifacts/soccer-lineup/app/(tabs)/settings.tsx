@@ -147,6 +147,14 @@ function splitRows<T>(items: readonly T[], size: number): T[][] {
   return rows;
 }
 
+/** Phone rows: four short labels on the first row, three on the second row.
+ * Very narrow screens keep the plain wrapped grid. */
+function buildPhoneCategoryRows<T>(items: readonly T[], columns: number, viewportWidth: number): T[][] {
+  if (viewportWidth < 360) return splitRows(items, columns);
+  if (items.length === 7) return [items.slice(0, 4), items.slice(4)];
+  return splitRows(items, columns);
+}
+
 const SETTINGS_CATEGORIES = [
   { id: 'theme', label: 'Theme', icon: APP_ICON_REGISTRY.settingsCategories.theme },
   { id: 'layout', label: 'Layout', icon: APP_ICON_REGISTRY.settingsCategories.layout },
@@ -183,18 +191,16 @@ export default function SettingsScreen() {
   const { width: viewportWidth } = useWindowDimensions();
   const narrowScreen = viewportWidth < 360;
   const wideSettings = viewportWidth >= SETTINGS_SPLIT_LAYOUT_MIN_WIDTH;
-  // One column count for every row: the wrapped grid then keeps one button
-  // width across all rows, including a last row that is not full.
+  // How many 112px menu buttons fit across the screen. Wider screens use
+  // that many columns; phones split the categories into 4 + 3 rows.
   const categoryColumns = Math.max(1, Math.min(5, Math.floor(
     (viewportWidth - 32 + CATEGORY_GAP) / (TOP_MENU_CONTROL_MIN_WIDTH + CATEGORY_GAP),
   )));
-  const categoryRows = splitRows(SETTINGS_CATEGORIES, categoryColumns);
-  // One width for every category button, so a short last row keeps the same
-  // size as the rows above it.
-  const categoryRowWidth = Math.min(viewportWidth, MAX_SCREEN_CONTENT_WIDTH) - 32;
-  const categoryButtonWidth = Math.floor(
-    (categoryRowWidth - (categoryColumns - 1) * CATEGORY_GAP) / categoryColumns,
-  );
+  // Five columns fit on wider screens. Phones use a 4 + 3 split that fills
+  // both rows. Very narrow screens keep the plain wrapped grid.
+  const categoryRows = categoryColumns >= 5
+    ? splitRows(SETTINGS_CATEGORIES, categoryColumns)
+    : buildPhoneCategoryRows(SETTINGS_CATEGORIES, categoryColumns, viewportWidth);
   const { expand, returnTo } = useLocalSearchParams<{ expand?: string; returnTo?: string }>();
   const shouldExpandData = expand === 'data';
   const {
@@ -497,7 +503,12 @@ export default function SettingsScreen() {
           // Wrap the categories onto more rows instead of scrolling sideways,
           // so every category stays visible on a narrow screen.
           <View style={styles.categoryToolbar} testID="settings-categories">
-            {categoryRows.map((row, rowIndex) => (
+            {categoryRows.map((row, rowIndex) => {
+              const categoryRowWidth = Math.min(viewportWidth, MAX_SCREEN_CONTENT_WIDTH) - 32;
+              const categoryButtonWidth = Math.floor(
+                (categoryRowWidth - (row.length - 1) * CATEGORY_GAP) / row.length,
+              );
+              return (
               <View key={`settings-category-row-${rowIndex}`} style={styles.categoryRow}>
                 {row.map((category) => {
                   const expanded = activeSettingsCategory === category.id;
@@ -505,16 +516,14 @@ export default function SettingsScreen() {
                   return (
                     <View
                       key={category.id}
-                      style={[
-                        styles.categoryCell,
-                        { width: row.length === 1 ? categoryRowWidth : categoryButtonWidth },
-                      ]}
+                      style={[styles.categoryCell, { width: categoryButtonWidth }]}
                     >
                     <TopMenuButton
                       label={category.label}
                       icon={category.icon}
                       expanded={expanded}
                       selected={expanded}
+                      compact
                       palette={palette}
                       onPress={() => setActiveSettingsCategory((current) =>
                         current === category.id ? null : category.id,
@@ -529,7 +538,8 @@ export default function SettingsScreen() {
                   );
                 })}
               </View>
-            ))}
+              );
+            })}
           </View>
         )}
 
