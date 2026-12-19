@@ -1312,6 +1312,46 @@ const shape433HoldingBlock = getPhasePositions(holding433, 'defense',
   { attack: 'balanced', defense: 'mid-block' }, baseTactics, false);
 assert.ok(coordsBySlot(shape433HoldingBlock, 'cdm').longitudinal < coordsBySlot(shape433HoldingBlock, 'lcm').longitudinal,
   '4-3-3 Holding keeps its pivot behind the two central midfielders in a block');
+for (const formation433 of [flat433, attack433, holding433]) {
+  for (const phase of ['attack', 'defense'])
+    for (const attack of ATTACK_SHAPES)
+      for (const transition of TRANSITION_STYLES)
+        for (const defense of DEFENSE_STYLES) {
+          const tag = `${formation433.id} ${phase} ${attack.id}/${transition.id}/${defense.id}`;
+          const diagram = getPhasePositions(
+            formation433,
+            phase,
+            { attackShape: attack.id, transition: transition.id, defense: defense.id },
+            { ...baseTactics, highPressing: defense.id === 'high-press' },
+            false,
+          );
+          const points = diagram.map(({ slot, longitudinal, lateral }) => ({
+            slotId: slot.id, longitudinal, lateral,
+          }));
+          const bySlot = Object.fromEntries(points.map((point) => [point.slotId, point]));
+          for (const slotId of ['lb', 'lcb', 'lcm', 'lw']) {
+            assert.ok(bySlot[slotId].lateral < 30, `${tag}: ${slotId} stays in the left lane`);
+          }
+          for (const slotId of ['rb', 'rcb', 'rcm', 'rw']) {
+            assert.ok(bySlot[slotId].lateral > 30, `${tag}: ${slotId} stays in the right lane`);
+          }
+          for (const slotId of ['gk', 'st', 'cm', 'cam', 'cdm']) {
+            if (bySlot[slotId]) assert.equal(bySlot[slotId].lateral, 30, `${tag}: ${slotId} stays in the central lane`);
+          }
+          // Check marker and name spacing at a 360px phone pitch width (328px field).
+          const referenceWidth = 328;
+          const referenceHeight = referenceWidth * 105 / 68;
+          for (let left = 0; left < points.length; left++) {
+            for (let right = left + 1; right < points.length; right++) {
+              const dx = Math.abs(points[left].lateral - points[right].lateral) / 60 * referenceWidth;
+              const dy = Math.abs(points[left].longitudinal - points[right].longitudinal) / 100 * referenceHeight;
+              assert.ok(dx < 44 ? dy >= 46 : Math.hypot(dx, dy) >= 46,
+                `${tag}: ${points[left].slotId} and ${points[right].slotId} markers and names stay apart ` +
+                `(dx ${dx.toFixed(1)}px, dy ${dy.toFixed(1)}px)`);
+            }
+          }
+        }
+}
 const shape4231NarrowBlock = getPhasePositions(FORMATIONS.find((item) => item.id === '4-2-3-1-narrow'), 'defense',
   { attack: 'balanced', defense: 'mid-block' }, baseTactics, false);
 assert.ok(coordsBySlot(shape4231NarrowBlock, 'lcam').lateral < coordsBySlot(shape4231NarrowBlock, 'ldm').lateral,
