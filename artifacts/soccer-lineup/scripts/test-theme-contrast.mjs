@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { COLOR_THEME_OPTIONS, getThemePalette, MODAL_SCRIM_COLOR } from '../constants/colors.ts';
 import { contentCardPalette, insetSurfacePalette } from '../components/surfacePalette.ts';
 import {
@@ -92,11 +95,172 @@ for (const theme of COLOR_THEME_OPTIONS) {
 }
 
 assert.equal(MODAL_SCRIM_COLOR, 'rgba(0, 0, 0, 0.58)', 'Keep all popout overlays on the shared scrim token.');
-const wearEditorSource = readFileSync(new URL('../components/WearLayoutEditor.tsx', import.meta.url), 'utf8');
-assert.doesNotMatch(
-  wearEditorSource,
-  /#[0-9a-f]{3,8}\b|rgba\(/i,
-  'Keep Wear OS preview colors connected to the active theme palette.',
-);
+
+const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const require = createRequire(import.meta.url);
+const ts = require('typescript');
+
+function loadTsxModule(relativePath, mocks) {
+  const cache = new Map();
+  function resolveFile(request, fromFile) {
+    let base;
+    if (request.startsWith('@/')) base = path.join(projectRoot, request.slice(2));
+    else if (request.startsWith('.')) base = path.resolve(path.dirname(fromFile), request);
+    else throw new Error(`Unexpected import: ${request} (from ${path.relative(projectRoot, fromFile)})`);
+    for (const candidate of [
+      base,
+      `${base}.ts`,
+      `${base}.tsx`,
+      path.join(base, 'index.ts'),
+      path.join(base, 'index.tsx'),
+    ]) {
+      if (existsSync(candidate) && statSync(candidate).isFile()) return candidate;
+    }
+    throw new Error(`Cannot resolve ${request} from ${fromFile}`);
+  }
+  function loadFile(file) {
+    if (cache.has(file)) return cache.get(file).exports;
+    const module = { exports: {} };
+    cache.set(file, module);
+    const outputText = ts.transpileModule(readFileSync(file, 'utf8'), {
+      compilerOptions: {
+        module: ts.ModuleKind.CommonJS,
+        target: ts.ScriptTarget.ES2022,
+        esModuleInterop: true,
+        allowSyntheticDefaultImports: true,
+        jsx: ts.JsxEmit.ReactJSX,
+      },
+    }).outputText;
+    const localRequire = (request) => {
+      if (Object.prototype.hasOwnProperty.call(mocks, request)) return mocks[request];
+      return loadFile(resolveFile(request, file));
+    };
+    new Function('exports', 'require', 'module', '__filename', '__dirname', outputText)(
+      module.exports,
+      localRequire,
+      module,
+      file,
+      path.dirname(file),
+    );
+    return module.exports;
+  }
+  return loadFile(path.join(projectRoot, relativePath));
+}
+
+function collectRenderedColors(node, found) {
+  if (node == null || typeof node === 'boolean') return;
+  if (Array.isArray(node)) {
+    for (const child of node) collectRenderedColors(child, found);
+    return;
+  }
+  if (typeof node !== 'object' || !('props' in node)) return;
+  const props = node.props ?? {};
+  for (const [key, value] of Object.entries(props)) {
+    if (key === 'children') continue;
+    if (key === 'color' && typeof value === 'string') found.push(value);
+    if (key !== 'style') continue;
+    const styles = Array.isArray(value) ? value.flat(Infinity) : [value];
+    for (const style of styles) {
+      if (!style || typeof style !== 'object') continue;
+      for (const [styleKey, styleValue] of Object.entries(style)) {
+        if (/color/i.test(styleKey) && typeof styleValue === 'string') found.push(styleValue);
+      }
+    }
+  }
+  collectRenderedColors(props.children, found);
+}
+
+function checkWearEditorPreviewColors() {
+  const renderState = { palette: null, selected: null };
+  const react = {
+    useState(initial) {
+      const value = renderState.selected && typeof initial === 'object' && initial !== null && 'kind' in initial
+        ? renderState.selected
+        : (typeof initial === 'function' ? initial() : initial);
+      return [value, () => {}];
+    },
+    useRef(initial) {
+      return { current: initial };
+    },
+    useEffect() {},
+    default: { createElement: () => null },
+  };
+  const jsx = (type, props) => ({ type, props: props ?? {} });
+  const wearEditor = loadTsxModule('components/WearLayoutEditor.tsx', {
+    react,
+    'react/jsx-runtime': { jsx, jsxs: jsx, Fragment: 'Fragment' },
+    'react-native': {
+      PanResponder: { create: () => ({ panHandlers: {} }) },
+      ScrollView: 'ScrollView',
+      StyleSheet: { create: (styles) => styles },
+      View: 'View',
+      useWindowDimensions: () => ({ width: 390 }),
+    },
+    '@expo/vector-icons': { Feather: 'Feather' },
+    '@/components/AppControls': { AppPressable: 'Pressable', AppText: 'Text' },
+    '@/hooks/useColors': { useColors: () => ({ radius: 16, isDarkMode: false, ...renderState.palette }) },
+  });
+  const baseLayout = {
+    screenMode: 'scroll',
+    sectionOrder: [
+      'match', 'scoreboard', 'clock', 'match-controls',
+      'us-actions', 'them-actions', 'quick-actions', 'sync-status', 'button-mapping',
+    ],
+    hiddenSections: [],
+    actionOrder: {
+      us: ['goal', 'shot', 'save', 'tackle'],
+      them: ['goal', 'shot', 'save', 'tackle'],
+    },
+    buttonStyles: {},
+  };
+  const selections = [
+    { kind: 'section', id: 'match' },
+    { kind: 'action', id: 'us_goal' },
+  ];
+
+  function checkPalette(palette, label) {
+    const paletteColors = new Set(Object.values(palette));
+    renderState.palette = palette;
+    for (const screenMode of ['scroll', 'round']) {
+      for (const selected of selections) {
+        renderState.selected = selected;
+        const tree = wearEditor.WearLayoutEditor({
+          value: { ...baseLayout, screenMode },
+          onChange: () => {},
+          wideLayout: true,
+          scoreboardLabelMode: 'abbreviation',
+          ourScoreSide: 'left',
+          teamAbbreviation: 'NSC',
+          opponentAbbreviation: 'RIV',
+        });
+        const renderedColors = [];
+        collectRenderedColors(tree, renderedColors);
+        assert.ok(renderedColors.length > 0,
+          `${label} ${screenMode} preview renders theme colors (${selected.id})`);
+        for (const color of renderedColors) {
+          assert.ok(
+            paletteColors.has(color),
+            `${label} ${screenMode} preview color ${color} comes from the active theme palette (${selected.id})`,
+          );
+        }
+      }
+    }
+  }
+
+  for (const theme of COLOR_THEME_OPTIONS) {
+    for (const darkMode of [false, true]) {
+      const palette = getThemePalette(theme.id, darkMode);
+      checkPalette(palette, `${theme.label} ${darkMode ? 'dark' : 'light'}`);
+    }
+  }
+  const basePalette = getThemePalette('field', false);
+  const syntheticPalette = Object.fromEntries(
+    Object.keys(basePalette).map((key) => [key, `palette-token-${key}`]),
+  );
+  checkPalette(syntheticPalette, 'Synthetic tokens');
+}
+
+checkWearEditorPreviewColors();
 assert.deepEqual(failures, [], `Theme contrast below 4.5:1:\n${failures.join('\n')}`);
 console.log(`Theme contrast passed for ${COLOR_THEME_OPTIONS.length} themes in light and dark modes.`);
+console.log('PASS: Wear OS layout preview colors come from the active theme palette in scroll and round modes.');
