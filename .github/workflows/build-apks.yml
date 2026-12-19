@@ -35,6 +35,13 @@ jobs:
       - name: Get the code
         uses: actions/checkout@v4
 
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+
       - name: Set up pnpm
         uses: pnpm/action-setup@v4
         with:
@@ -72,20 +79,41 @@ jobs:
         run: pnpm run typecheck
 
       - name: Run unit tests
+        # The watch and phone tests run Gradle, which downloads files on a new
+        # runner. A short network fault there can stop the step. Stop at the
+        # first failed test, then try the set again with a growing wait:
+        # 30, 60, and 120 seconds. Every test must pass on one attempt.
         working-directory: artifacts/soccer-lineup
         run: |
-          pnpm run test:practices
-          pnpm run test:lineups
-          pnpm run test:local-data-migration
-          pnpm run test:local-data-encryption
-          pnpm run test:team-snapshot
-          pnpm run test:backup-reminder
-          pnpm run test:list-virtualization
-          pnpm run test:match-captains
-          pnpm run test:bundle-serving
-          pnpm run test:wear-sync
-          pnpm run test:performance-diagnostics
-          pnpm run test:theme-contrast
+          run_unit_tests() {
+            pnpm run test:practices || return 1
+            pnpm run test:lineups || return 1
+            pnpm run test:local-data-migration || return 1
+            pnpm run test:local-data-encryption || return 1
+            pnpm run test:team-snapshot || return 1
+            pnpm run test:backup-reminder || return 1
+            pnpm run test:list-virtualization || return 1
+            pnpm run test:match-captains || return 1
+            pnpm run test:bundle-serving || return 1
+            pnpm run test:wear-sync || return 1
+            pnpm run test:performance-diagnostics || return 1
+            pnpm run test:theme-contrast || return 1
+          }
+          MAX_ATTEMPTS=4
+          DELAY=30
+          for attempt in $(seq 1 "$MAX_ATTEMPTS"); do
+            echo "Unit test attempt $attempt of $MAX_ATTEMPTS."
+            if run_unit_tests; then
+              exit 0
+            fi
+            if [ "$attempt" = "$MAX_ATTEMPTS" ]; then
+              echo "The unit tests failed after $MAX_ATTEMPTS attempts. Stop here."
+              exit 1
+            fi
+            echo "The unit tests failed. Try again in $DELAY seconds."
+            sleep "$DELAY"
+            DELAY=$((DELAY * 2))
+          done
 
       - name: Find the browser for the browser tests
         run: |
