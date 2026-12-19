@@ -132,9 +132,11 @@ class WatchActivityTest {
     activeMatchId: String = "m1",
     scoreboardLabelMode: String = "us-them",
     practice: JSONObject? = null,
+    today: String = "2026-10-26",
   ) {
     val json = JSONObject()
       .put("version", 4)
+      .put("today", today)
       .put("teamName", "Northstar")
       .put("teamAbbreviation", "NSC")
       .put("scoreboardLabelMode", scoreboardLabelMode)
@@ -363,13 +365,20 @@ class WatchActivityTest {
     val selector = findDesc(rootViews(activity), "Choose match") { it is TextView && it.text == "US ▾" }
     click(selector)
 
-    val options = dialogViews().filterIsInstance<TextView>().map { it.text.toString() }
+    var options = dialogViews().filterIsInstance<TextView>().map { it.text.toString() }
+    assertTrue(options.contains("Today"))
     assertTrue(options.contains("Game 4 · Riverside\n2026-10-26 · 09:30 · Scheduled"))
-    assertTrue("Blank match times are omitted from picker details", options.contains("Lakeside\n2026-10-27 · Scheduled"))
+    assertFalse("Other days are left out of the default picker",
+      options.any { it.contains("Lakeside") })
     assertFalse("Practice entries only appear when the phone sends practice sessions",
       options.any { it.startsWith("Practice · ") })
+    assertTrue(options.contains("Other days…"))
 
-    click(dialogViews().filterIsInstance<TextView>().first { it.text == "Lakeside\n2026-10-27 · Scheduled" })
+    click(dialogViews().filterIsInstance<TextView>().first { it.text == "Other days…" })
+    options = dialogViews().filterIsInstance<TextView>().map { it.text.toString() }
+    val otherMatch = "Lakeside\n2026-10-27 · Scheduled"
+    assertTrue("Blank match times are omitted from picker details", options.contains(otherMatch))
+    click(dialogViews().filterIsInstance<TextView>().first { it.text == otherMatch })
     val pendingIds = prefs.getStringSet(WatchEventQueue.pendingIdsPreferenceKey, emptySet()).orEmpty()
     val payload = pendingIds.map { prefs.getString(it, null) }.filterNotNull()
       .map { JSONObject(it) }
@@ -448,16 +457,123 @@ class WatchActivityTest {
   }
 
   @Test
+  fun `live match picker hides practice sessions so goal controls stay active`() {
+    seedContext(
+      layout = layoutJson(screenMode = "scroll"),
+      matches = listOf(
+        matchJson(status = "first-half", isInProgress = true),
+        matchJson(
+          id = "m2", gameNumber = 0, opponentName = "Lakeside", date = "2026-10-20",
+          time = "", status = "scheduled", isInProgress = false,
+        ),
+      ),
+      practice = JSONObject().put("sessions", JSONArray(listOf(
+        practiceJson(),
+        practiceJson(id = "pr2", title = "Old session", date = "2026-10-20"),
+      ))),
+    )
+    val activity = launch()
+    click(findText(rootViews(activity), "Game 4 · Riverside · 2026-10-26"))
+    var options = dialogViews().filterIsInstance<TextView>().map { it.text.toString() }
+    assertTrue("The live picker shows the live match: $options",
+      options.contains("Game 4 · Riverside\n2026-10-26 · 09:30 · In progress"))
+    assertTrue("The live picker title marks the live match", options.contains("Today · Live match"))
+    assertFalse("Practice sessions are hidden during a live match: $options",
+      options.any { it.startsWith("Practice · ") })
+    assertTrue(options.contains("Other days…"))
+
+    click(dialogViews().filterIsInstance<TextView>().first { it.text == "Other days…" })
+    options = dialogViews().filterIsInstance<TextView>().map { it.text.toString() }
+    assertFalse("Other days does not offer practices during a live match: $options",
+      options.any { it.contains("Practice") })
+    assertTrue("Other days lists only the other match: $options",
+      options.contains("Lakeside\n2026-10-20 · Scheduled"))
+
+    click(dialogViews().filterIsInstance<TextView>().first { it.text == "Lakeside\n2026-10-20 · Scheduled" })
+    assertNotNull("Goal controls stay on screen", findTag(rootViews(activity), "us_goal"))
+    assertNull("The watch does not open a practice screen", findText(rootViews(activity), "PRACTICE"))
+  }
+
+  @Test
+  fun `today picker keeps older practices and matches under Other days`() {
+    seedContext(
+      layout = layoutJson(screenMode = "scroll"),
+      matches = listOf(
+        matchJson(status = "scheduled", isInProgress = false),
+        matchJson(
+          id = "m2", gameNumber = 0, opponentName = "Lakeside", date = "2026-10-20",
+          time = "", status = "scheduled", isInProgress = false,
+        ),
+      ),
+      practice = JSONObject().put("sessions", JSONArray(listOf(
+        practiceJson(id = "pr1", title = "Today session", date = "2026-10-26"),
+        practiceJson(id = "pr2", title = "Old session", date = "2026-10-20"),
+      ))),
+    )
+    val activity = launch()
+    click(findText(rootViews(activity), "Game 4 · Riverside · 2026-10-26"))
+    var options = dialogViews().filterIsInstance<TextView>().map { it.text.toString() }
+    val todayPractice = "Practice · Today session\n2026-10-26 · 17:30 · 1 drill"
+    val todayMatch = "Game 4 · Riverside\n2026-10-26 · 09:30 · Scheduled"
+    assertTrue("The default picker title is Today", options.contains("Today"))
+    assertTrue("Today's practice is listed: $options", options.contains(todayPractice))
+    assertTrue("Today's match is listed: $options", options.contains(todayMatch))
+    assertTrue("Today's practice comes before today's match",
+      options.indexOf(todayPractice) < options.indexOf(todayMatch))
+    assertFalse("Older practices stay out of the default list: $options",
+      options.any { it.contains("Old session") })
+    assertFalse("Older matches stay out of the default list: $options",
+      options.any { it.contains("Lakeside") })
+    assertTrue(options.contains("Other days…"))
+
+    click(dialogViews().filterIsInstance<TextView>().first { it.text == "Other days…" })
+    options = dialogViews().filterIsInstance<TextView>().map { it.text.toString() }
+    assertTrue(options.contains("Other days"))
+    assertTrue(options.contains("Practices · 1"))
+    assertTrue(options.contains("Matches · 1"))
+    click(dialogViews().filterIsInstance<TextView>().first { it.text == "Practices · 1" })
+    options = dialogViews().filterIsInstance<TextView>().map { it.text.toString() }
+    assertTrue(options.contains("Other days · Practices"))
+    val oldPractice = "Practice · Old session\n2026-10-20 · 17:30 · 1 drill"
+    assertTrue("Other days lists the older practice: $options", options.contains(oldPractice))
+    click(dialogViews().filterIsInstance<TextView>().first { it.text == oldPractice })
+    val views = rootViews(activity)
+    assertNotNull(findText(views, "PRACTICE"))
+    assertNotNull(findText(views, "Old session"))
+  }
+
+  @Test
+  fun `practice-only context opens the today picker from the match button`() {
+    seedContext(
+      layout = layoutJson(screenMode = "scroll"),
+      matches = emptyList(),
+      activeMatchId = "",
+      practice = JSONObject().put("sessions", JSONArray(listOf(practiceJson()))),
+    )
+    val activity = launch()
+    val pickerButton = findText(rootViews(activity), "Choose a match")
+    assertNotNull("Practice-only context keeps the picker button enabled", pickerButton)
+    click(pickerButton)
+    val options = dialogViews().filterIsInstance<TextView>().map { it.text.toString() }
+    assertTrue(options.contains("Today"))
+    assertTrue(options.contains("Practice · Touch and turn\n2026-10-26 · 17:30 · 1 drill"))
+  }
+
+  @Test
   fun `match picker lists practice sessions and queues practice attendance`() {
     seedContext(
       layout = layoutJson(screenMode = "scroll"),
+      matches = listOf(matchJson(status = "scheduled", isInProgress = false)),
       practice = JSONObject().put("sessions", JSONArray(listOf(practiceJson()))),
     )
     val activity = launch()
     click(findText(rootViews(activity), "Game 4 · Riverside · 2026-10-26"))
     val practiceOption = "Practice · Touch and turn\n2026-10-26 · 17:30 · 1 drill"
+    val todayMatch = "Game 4 · Riverside\n2026-10-26 · 09:30 · Scheduled"
     val options = dialogViews().filterIsInstance<TextView>().map { it.text.toString() }
     assertTrue("Practice sessions are listed before matches: $options", options.contains(practiceOption))
+    assertTrue(options.indexOf(practiceOption) < options.indexOf(todayMatch))
+    assertFalse("Other days is hidden when everything is today", options.contains("Other days…"))
     click(dialogViews().filterIsInstance<TextView>().first { it.text == practiceOption })
 
     val views = rootViews(activity)

@@ -1,5 +1,5 @@
 import { getMatchOnField, isMatchInProgress, type GameDayMatch } from '@/data/gameday';
-import { skillLabelForPractice, type PracticeSession } from '@/data/practices';
+import { localPracticeDate, skillLabelForPractice, type PracticeSession } from '@/data/practices';
 import type { Player } from '@/data/squad';
 import type { WearableLayout } from '@/data/wearableLayout';
 
@@ -86,6 +86,7 @@ export function buildWearableContextJson(data: WearableContextInput): string {
     }));
   return JSON.stringify({
     version: 4,
+    today: localPracticeDate(),
     teamName: data.teamName,
     teamAbbreviation: data.teamAbbreviation,
     scoreboardLabelMode: data.scoreboardLabelMode,

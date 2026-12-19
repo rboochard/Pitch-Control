@@ -7,6 +7,7 @@ import com.google.android.gms.wearable.Wearable
 import org.json.JSONArray
 import org.json.JSONObject
 import java.time.Instant
+import java.time.LocalDate
 import java.util.UUID
 
 private const val WATCH_STORE = "pitch_control_watch"
@@ -85,6 +86,7 @@ data class WatchContext(
   val ourScoreSide: String = "right",
   val layout: WatchLayout = DEFAULT_WATCH_LAYOUT,
   val practice: List<WatchPracticeSession> = emptyList(),
+  val today: String = "",
 )
 
 data class WatchButtonStyle(
@@ -399,6 +401,7 @@ class WatchEventQueue internal constructor(
           .takeIf { it == "left" || it == "right" } ?: "right",
         layout = parseLayout(root.optJSONObject("wearableLayout")),
         practice = parsePracticeSessions(root.optJSONObject("practice")),
+        today = root.optString("today").takeIf(String::isNotBlank) ?: LocalDate.now().toString(),
       )
     } catch (_: Exception) {
       null

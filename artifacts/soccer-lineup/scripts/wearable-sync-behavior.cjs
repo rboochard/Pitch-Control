@@ -339,6 +339,8 @@ function testWatchContext() {
   assert.equal(parsed.players[0].isOnField, true);
   assert.equal(parsed.match.goalEventIds.includes("os1"), false);
   assert.equal(parsed.version, 4, "the watch context includes practice sessions");
+  assert.match(parsed.today, /^\d{4}-\d{2}-\d{2}$/,
+    "the watch context sends the phone's local date for the today-first picker");
   assert.deepEqual(parsed.practice.sessions.map((session) => session.id), ["pr2", "pr1"],
     "practice sessions reach the watch ordered by date");
   assert.equal(parsed.practice.sessions[0].title, "Practice",

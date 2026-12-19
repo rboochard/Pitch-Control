@@ -244,6 +244,7 @@ class WatchEventQueueTest {
     )))
     val raw = JSONObject()
       .put("version", 4)
+      .put("today", "2026-10-26")
       .put("teamName", "Northstar")
       .put("matches", JSONArray())
       .put("practice", practice)
@@ -252,6 +253,7 @@ class WatchEventQueueTest {
 
     val queue = WatchEventQueue(context)
     val parsed = queue.readContext()!!
+    assertEquals("2026-10-26", parsed.today)
     assertEquals(listOf("pr1"), parsed.practice.map { it.id })
     val session = parsed.practice[0]
     assertEquals("Touch and turn", session.title)

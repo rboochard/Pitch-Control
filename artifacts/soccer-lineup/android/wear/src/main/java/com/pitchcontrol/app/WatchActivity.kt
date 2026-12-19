@@ -759,12 +759,13 @@ class WatchActivity : Activity() {
     }
     teamNameView.text = context?.teamName ?: "Pitch Control"
     opponentNameView.text = match?.opponentName ?: "No active match"
+    val hasChoices = !context?.matches.isNullOrEmpty() || !context?.practice.isNullOrEmpty()
     matchPickerButton.text = match?.let {
       val game = if (it.gameNumber > 0) "Game ${it.gameNumber} · " else ""
       val date = it.date.takeIf(String::isNotBlank)?.let { value -> " · ${value.take(10)}" } ?: ""
       "$game${it.opponentName}$date"
-    } ?: if (context?.matches.isNullOrEmpty()) "No matches synced" else "Choose a match"
-    matchPickerButton.isEnabled = !context?.matches.isNullOrEmpty()
+    } ?: if (hasChoices) "Choose a match" else "No matches synced"
+    matchPickerButton.isEnabled = hasChoices
     matchPickerButton.alpha = if (matchPickerButton.isEnabled) 1f else 0.6f
     scoreView.text = match?.let { "${it.ourScore}  :  ${it.theirScore}" } ?: "— : —"
     periodView.text = match?.let { statusText(it.status, it.periodFormat) }
@@ -829,7 +830,7 @@ class WatchActivity : Activity() {
     roundThemScoreLabelView.text = labelForSide("them", context, match)
     roundUsActionLabelView.text = "${roundUsScoreLabelView.text} ▾"
     roundThemActionLabelView.text = "${roundThemScoreLabelView.text} ▾"
-    val canChooseMatch = !context?.matches.isNullOrEmpty()
+    val canChooseMatch = !context?.matches.isNullOrEmpty() || !context?.practice.isNullOrEmpty()
     listOf(roundUsActionLabelView, roundThemActionLabelView).forEach { selector ->
       selector.isEnabled = canChooseMatch
       selector.alpha = if (canChooseMatch) 1f else 0.55f
@@ -897,56 +898,130 @@ class WatchActivity : Activity() {
     substitutionButton.alpha = if (canSubstitute) 1f else 0.45f
   }
 
+  private fun liveMatchActive(context: WatchContext?): Boolean =
+    context?.match?.isInProgress == true || context?.matches?.any { it.isInProgress } == true
+
+  private fun practiceOptionLabel(practice: WatchPracticeSession): String {
+    val details = listOfNotNull(
+      practice.date.takeIf(String::isNotBlank)?.take(10),
+      practice.time.takeIf(String::isNotBlank),
+      "${practice.drills.size} drill${if (practice.drills.size == 1) "" else "s"}",
+    ).joinToString(" · ")
+    return "Practice · ${practice.title}\n$details"
+  }
+
+  private fun matchOptionLabel(match: WatchMatch): String {
+    val number = if (match.gameNumber > 0) "Game ${match.gameNumber} · " else ""
+    val status = when {
+      match.isInProgress -> "In progress"
+      match.status == "ended" -> "Ended"
+      else -> "Scheduled"
+    }
+    val details = listOfNotNull(
+      match.date.takeIf(String::isNotBlank)?.take(10),
+      match.time.takeIf(String::isNotBlank),
+      status,
+    ).joinToString(" · ")
+    return "$number${match.opponentName}\n$details"
+  }
+
+  private fun openPractice(practice: WatchPracticeSession) {
+    if (liveMatchActive(matchContext)) {
+      toast("Match in progress · Finish the match to open practice")
+      return
+    }
+    queue.selectPractice(practice.id)
+    refreshContext()
+    toast("Practice selected")
+  }
+
+  private fun openMatch(selected: WatchMatch) {
+    queue.selectMatch(selected.id)
+    val eventId = queue.queueEvent(
+      matchId = selected.id,
+      kind = "match-selection",
+      recordedAt = Instant.now().toString(),
+    )
+    if (eventId == null) {
+      toast("Watch queue full · Open Pitch Control on your phone to sync")
+      return
+    }
+    refreshContext()
+    toast("Match selected")
+  }
+
   private fun showMatchPicker() {
-    val practices = matchContext?.practice.orEmpty()
-    val matches = matchContext?.matches.orEmpty()
+    val context = matchContext
+    val practices = context?.practice.orEmpty()
+    val matches = context?.matches.orEmpty()
     if (practices.isEmpty() && matches.isEmpty()) {
       toast("Open Pitch Control on your phone to load matches")
       return
     }
-    val practiceOptions = practices.map { practice ->
-      val details = listOfNotNull(
-        practice.date.takeIf(String::isNotBlank)?.take(10),
-        practice.time.takeIf(String::isNotBlank),
-        "${practice.drills.size} drill${if (practice.drills.size == 1) "" else "s"}",
-      ).joinToString(" · ")
-      "Practice · ${practice.title}\n$details"
+    val today = context?.today.orEmpty()
+    val matchInProgress = liveMatchActive(context)
+    // A live match owns the watch screen. Hide practice while a match runs so
+    // a stray tap on the score label cannot replace the goal buttons.
+    val todayPractices = if (matchInProgress) emptyList() else practices.filter { it.date == today }
+    val todayMatches = matches.filter { it.isInProgress || it.date == today }
+    val options = mutableListOf<String>()
+    val actions = mutableListOf<() -> Unit>()
+    todayPractices.forEach { practice ->
+      options.add(practiceOptionLabel(practice))
+      actions.add { openPractice(practice) }
     }
-    val matchOptions = matches.map { match ->
-      val number = if (match.gameNumber > 0) "Game ${match.gameNumber} · " else ""
-      val status = when {
-        match.isInProgress -> "In progress"
-        match.status == "ended" -> "Ended"
-        else -> "Scheduled"
-      }
-      val details = listOfNotNull(
-        match.date.takeIf(String::isNotBlank)?.take(10),
-        match.time.takeIf(String::isNotBlank),
-        status,
-      ).joinToString(" · ")
-      "$number${match.opponentName}\n$details"
+    todayMatches.forEach { match ->
+      options.add(matchOptionLabel(match))
+      actions.add { openMatch(match) }
     }
-    chooseItem("Select match or practice", practiceOptions + matchOptions) { index ->
-      if (index < practiceOptions.size) {
-        val selected = practices[index]
-        queue.selectPractice(selected.id)
-        refreshContext()
-        toast("Practice selected")
-        return@chooseItem
-      }
-      val selected = matches[index - practiceOptions.size]
-      queue.selectMatch(selected.id)
-      val eventId = queue.queueEvent(
-        matchId = selected.id,
-        kind = "match-selection",
-        recordedAt = Instant.now().toString(),
-      )
-      if (eventId == null) {
-        toast("Watch queue full · Open Pitch Control on your phone to sync")
-        return@chooseItem
-      }
-      refreshContext()
-      toast("Match selected")
+    if (options.isEmpty()) {
+      showOtherDaysPicker()
+      return
+    }
+    val otherCount = (if (matchInProgress) 0 else practices.count { it.date != today }) +
+      matches.count { !it.isInProgress && it.date != today }
+    if (otherCount > 0) options.add("Other days…")
+    chooseItem(if (matchInProgress) "Today · Live match" else "Today", options) { index ->
+      if (index < actions.size) actions[index]() else showOtherDaysPicker()
+    }
+  }
+
+  private fun showOtherDaysPicker() {
+    val context = matchContext
+    val today = context?.today.orEmpty()
+    val matchInProgress = liveMatchActive(context)
+    val practices = if (matchInProgress) {
+      emptyList()
+    } else {
+      context?.practice.orEmpty().filter { it.date != today }
+    }
+    val matches = context?.matches.orEmpty().filter { !it.isInProgress && it.date != today }
+    if (practices.isEmpty() && matches.isEmpty()) {
+      toast("No other days to choose")
+      return
+    }
+    if (practices.isEmpty()) {
+      showOtherMatchList(matches)
+      return
+    }
+    if (matches.isEmpty()) {
+      showOtherPracticeList(practices)
+      return
+    }
+    chooseItem("Other days", listOf("Practices · ${practices.size}", "Matches · ${matches.size}")) { index ->
+      if (index == 0) showOtherPracticeList(practices) else showOtherMatchList(matches)
+    }
+  }
+
+  private fun showOtherPracticeList(practices: List<WatchPracticeSession>) {
+    chooseItem("Other days · Practices", practices.map(::practiceOptionLabel)) { index ->
+      practices.getOrNull(index)?.let(::openPractice)
+    }
+  }
+
+  private fun showOtherMatchList(matches: List<WatchMatch>) {
+    chooseItem("Other days · Matches", matches.map(::matchOptionLabel)) { index ->
+      matches.getOrNull(index)?.let(::openMatch)
     }
   }
 
