@@ -521,6 +521,10 @@ export default function LineupScreen() {
     </View>
   ) : null;
 
+  // Android can keep an animated width from the wide layout after a rotation.
+  // Use a plain View in portrait, so the pitch column always fits the screen.
+  const PitchWorkspaceContainer: React.ElementType = wideWorkspace ? Animated.View : View;
+
   if (!ready) {
     return (
       <View style={[styles.loadingScreen, { backgroundColor: colors.background }]}>
@@ -693,11 +697,13 @@ export default function LineupScreen() {
             </View>
           )}
 
-          <Animated.View
+          <PitchWorkspaceContainer
             style={[
               styles.pitchWorkspace,
               // The pitch column takes what the menu leaves. It reads the same
               // progress as the menu pane, so both edges move at one speed.
+              // Only the wide layout gets the animated width. A plain View in
+              // portrait cannot keep an old wide width when the screen rotates.
               wideWorkspace && pitchColumnStyle,
               wideWorkspace && {
                 flexGrow: 0,
@@ -706,7 +712,7 @@ export default function LineupScreen() {
                 alignItems: 'center',
               },
             ]}
-            onLayout={(event) => {
+            onLayout={(event: { nativeEvent: { layout: { width: number } } }) => {
               const nextWidth = event.nativeEvent.layout.width;
               setMeasuredPitchWorkspaceWidth((current) =>
                 current !== null && Math.abs(current - nextWidth) < 1 ? current : nextWidth,
@@ -747,7 +753,7 @@ export default function LineupScreen() {
         {!wideWorkspace ? openSlotsHint : null}
         {!wideWorkspace ? autoFillButton : null}
         {!wideWorkspace ? addPlayersLink : null}
-          </Animated.View>
+          </PitchWorkspaceContainer>
         </View>
       </ScrollView>
 
