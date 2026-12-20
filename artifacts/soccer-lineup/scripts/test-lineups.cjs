@@ -1594,6 +1594,26 @@ assert.ok(coordsBySlot(highPressShape, 'st').longitudinal - coordsBySlot(highPre
   'high press keeps the front and midfield lines within a compact reference distance');
 assert.ok(coordsBySlot(highPressShape, 'lcm').longitudinal - coordsBySlot(highPressShape, 'lcb').longitudinal <= 20,
   'high press keeps midfield connected to the stepped-up defensive line');
+assert.equal(normalizePhases({ defense: 'high-press' }, baseTactics).defense, 'high-press',
+  'an explicit high press block stays high press when the team tactic is not high press');
+assert.equal(normalizePhases({ defense: 'mid-block' }, { ...baseTactics, highPressing: true }).defense, 'mid-block',
+  'an explicit defensive block is not replaced by the team tactic flag');
+const editorHighPress4231 = getPhasePositions(FORMATIONS.find((item) => item.id === '4-2-3-1'), 'defense',
+  { attackShape: 'balanced', transition: 'hold-shape', defense: 'high-press' }, baseTactics, false);
+assert.equal(coordsBySlot(editorHighPress4231, 'lcb').longitudinal, 48,
+  'the 4-2-3-1 high press tab shows the high press back line without the team high press flag');
+assert.equal(coordsBySlot(editorHighPress4231, 'st').longitudinal, 84,
+  'the 4-2-3-1 high press tab shows the high press striker line without the team high press flag');
+const editorLowBlock4231 = getPhasePositions(FORMATIONS.find((item) => item.id === '4-2-3-1'), 'defense',
+  { attackShape: 'balanced', transition: 'hold-shape', defense: 'low-block' }, baseTactics, false);
+assert.ok(Math.abs(coordsBySlot(editorLowBlock4231, 'ldm').lateral - 24.56) < 0.01,
+  'the 4-2-3-1 low block tab uses the built-in grid lane, not the generic fallback');
+const editorHighPressDiamond = getPhasePositions(FORMATIONS.find((item) => item.id === '4-4-2-diamond'), 'defense',
+  { attackShape: 'balanced', transition: 'hold-shape', defense: 'high-press' }, baseTactics, false);
+assert.equal(coordsBySlot(editorHighPressDiamond, 'lcb').longitudinal, 48,
+  'the diamond high press tab shows the high press back line without the team high press flag');
+assert.equal(coordsBySlot(editorHighPressDiamond, 'lst').longitudinal, 84,
+  'the diamond high press tab shows the high press striker line without the team high press flag');
 const invertedShape = getPhasePositions(baseForTacticalComparison, 'attack',
   { attack: 'balanced', defense: 'mid-block' }, { ...baseTactics, invertedFullbacks: true }, false);
 function changesPlayerLocations(a, b) {

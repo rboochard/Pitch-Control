@@ -156,18 +156,23 @@ export function FormationEditorModal({
   };
   const blockFallback = useMemo(() => {
     if (editorPhase === 'attack') return new Map<string, { x: number; y: number }>();
+    // A built-in base formation keeps its own block grid. The draft is marked
+    // custom so edits stay local, but the grid lookup needs the source id.
+    const gridFormation: Formation = source.custom
+      ? draft
+      : { ...draft, id: source.id, custom: false };
     const positions = getPhasePositions(
-      draft,
+      gridFormation,
       'defense',
       { ...teamPhases, attackShape: 'balanced', transition: 'hold-shape', defense: editorPhase },
-      teamTactics,
+      { ...teamTactics, highPressing: editorPhase === 'high-press' },
       false,
     );
     return new Map<string, { x: number; y: number }>(positions.map(({ slot, longitudinal, lateral }) => {
       const point = toLegacyCustomScreenPoint({ longitudinal, lateral });
       return [slot.id, { x: point.left, y: point.top }];
     }));
-  }, [draft, editorPhase, teamPhases, teamTactics]);
+  }, [draft, editorPhase, source, teamPhases, teamTactics]);
   const slotPoint = (slot: FormationSlot): { x: number; y: number } => {
     if (editorPhase === 'attack') return { x: slot.x ?? 50, y: slot.y ?? 50 };
     return slot.defense?.[editorPhase] ?? blockFallback.get(slot.id) ?? { x: 50, y: 50 };

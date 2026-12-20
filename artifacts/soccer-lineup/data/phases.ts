@@ -59,7 +59,9 @@ export function normalizePhases(value: unknown, tactics?: TacticalSettings): Pha
     transition: TRANSITION_STYLES.some((item) => item.id === record.transition)
       ? record.transition!
       : legacyAttack === 'counter' ? 'quick-counter' : 'hold-shape',
-    defense: tactics?.highPressing ? 'high-press' : record.defense === 'low-block' ? 'low-block' : 'mid-block',
+    defense: DEFENSE_STYLES.some((item) => item.id === record.defense)
+      ? record.defense!
+      : tactics?.highPressing ? 'high-press' : 'mid-block',
   };
 }
 export interface PhasePosition {
