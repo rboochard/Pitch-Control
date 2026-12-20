@@ -101,7 +101,7 @@ export function TopMenuButton({
             </Text>
           </View>
         </View>
-        <Animated.View style={[styles.chevronSlot, compact && styles.compactChevronSlot, chevronStyle]}>
+        <Animated.View style={[styles.chevronSlot, chevronStyle]}>
           <Feather name="chevron-down" size={14} color={palette.chevronColor} />
         </Animated.View>
       </View>
@@ -140,12 +140,13 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
     justifyContent: 'center',
   },
-  compactButton: { paddingHorizontal: 3 },
+  // Narrower side padding keeps the icon and label at the same 8px offset
+  // before the full-width chevron slot as the standard button.
+  compactButton: { paddingHorizontal: 1 },
   buttonContent: { width: '100%', flexDirection: 'row', alignItems: 'center' },
   titleSlot: { flex: 1, minWidth: 0, alignItems: 'center', justifyContent: 'center' },
   titleGroup: { maxWidth: '100%', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 },
-  compactTitleGroup: { gap: 3 },
+  compactTitleGroup: { gap: 2 },
   buttonLabel: { flexShrink: 1, fontSize: TEXT_ROLE_SIZE.controlLabel, lineHeight: 16, fontWeight: TEXT_WEIGHT.bold, textAlign: 'center' },
   chevronSlot: { width: 16, alignItems: 'flex-end', justifyContent: 'center' },
-  compactChevronSlot: { width: 12 },
 });
