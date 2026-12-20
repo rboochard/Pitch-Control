@@ -1,7 +1,12 @@
 import type { Formation, FormationSlot, PositionCode } from './squad';
 import type { TacticalSettings } from './tactics';
 import type { TacticalAgeGroup } from './weightProfiles';
-import { getFormationSlotCoordinates, type FormationCoordinate } from './formationLayout';
+import {
+  fromLegacyCustomScreenPoint,
+  getFormationSlotCoordinates,
+  type FormationCoordinate,
+} from './formationLayout';
+
 export type PlayPhase = 'attack' | 'defense';
 export interface PhaseSettings {
   attackShape: 'narrow' | 'balanced' | 'wide';
@@ -21,6 +26,29 @@ export const TRANSITION_STYLES = [
 /** @deprecated Kept as an alias for callers that only need the attacking-shape choices. */
 export const ATTACK_STYLES = ATTACK_SHAPES;
 export const DEFENSE_STYLES = [{ id: 'mid-block', label: 'Mid block' }, { id: 'low-block', label: 'Low block' }, { id: 'high-press', label: 'High press' }] as const;
+
+/** One line that tells a coach what each choice changes on the pitch. */
+export const TACTIC_CHANGE_SUMMARIES: {
+  attackShape: Record<PhaseSettings['attackShape'], string>;
+  transition: Record<PhaseSettings['transition'], string>;
+  defense: Record<PhaseSettings['defense'], string>;
+} = {
+  attackShape: {
+    narrow: 'Narrow: wide players move inside, and center backs and central midfielders stay closer together.',
+    balanced: 'Balanced: standard spacing across the pitch.',
+    wide: 'Wide: wide players stretch to the touchlines, and center backs and central midfielders spread apart.',
+  },
+  transition: {
+    'hold-shape': 'Keep shape: when the ball is won, players keep their attacking positions.',
+    'quick-counter': 'Quick counter: forwards and midfielders push forward, while center backs drop deeper to cover.',
+  },
+  defense: {
+    'mid-block': 'Mid block: the team defends around the halfway line in a compact shape.',
+    'low-block': 'Low block: the team drops deep and narrows to protect the penalty area.',
+    'high-press': 'High press: the team steps up together to press near the halfway line.',
+  },
+};
+
 export function normalizePhases(value: unknown, tactics?: TacticalSettings): PhaseSettings {
   const record = (value && typeof value === 'object' ? value : {}) as Partial<PhaseSettings> & { attack?: unknown };
   const legacyAttack = record.attack;
@@ -54,7 +82,7 @@ const MID_BLOCK_PROGRESS: Record<PositionCode, number> = {
 const LOW_BLOCK_PROGRESS: Record<PositionCode, number> = {
   GK: 7, CB: 18, LB: 18, RB: 18, LWB: 18, RWB: 18,
   CDM: 25, CM: 27, CAM: 31, LM: 25, RM: 25,
-  LW: 27, RW: 27, ST: 40, CF: 35,
+  LW: 27, RW: 27, ST: 46, CF: 40,
 };
 const HIGH_PRESS_PROGRESS: Record<PositionCode, number> = {
   GK: 12, CB: 48, LB: 48, RB: 48, LWB: 51, RWB: 51,
@@ -62,61 +90,127 @@ const HIGH_PRESS_PROGRESS: Record<PositionCode, number> = {
   LW: 82, RW: 82, ST: 84, CF: 78,
 };
 
-/** Per-slot defensive grid for the three 4-3-3 variations, keyed by slot ID.
- * Each block has one point for every role, so players keep their lane and
- * never take a second position table from their position name. */
-const DEFENSE_433_GRID: Record<string, Record<PhaseSettings['defense'], Record<string, readonly [number, number]>>> = {
-  '4-3-3': {
-    'mid-block': {
-      gk: [8, 30], lb: [33, 5], lcb: [33, 20], rcb: [33, 40], rb: [33, 55],
-      lcm: [44, 20], cm: [44, 30], rcm: [44, 40],
-      lw: [48, 8], st: [55, 30], rw: [48, 52],
-    },
-    'low-block': {
-      gk: [7, 30], lb: [18, 10], lcb: [18, 21], rcb: [18, 39], rb: [18, 50],
-      lcm: [29, 20], cm: [29, 30], rcm: [29, 40],
-      lw: [32, 11], st: [40, 30], rw: [32, 49],
-    },
-    'high-press': {
-      gk: [12, 30], lb: [48, 6], lcb: [48, 20], rcb: [48, 40], rb: [48, 54],
-      lcm: [64, 20], cm: [64, 30], rcm: [64, 40],
-      lw: [78, 8], st: [84, 30], rw: [78, 52],
-    },
-  },
-  '4-3-3-attack': {
-    'mid-block': {
-      gk: [8, 30], lb: [33, 5], lcb: [33, 20], rcb: [33, 40], rb: [33, 55],
-      lcm: [44, 20], cam: [46, 30], rcm: [44, 40],
-      lw: [44, 8], st: [57, 30], rw: [44, 52],
-    },
-    'low-block': {
-      gk: [7, 30], lb: [18, 10], lcb: [18, 21], rcb: [18, 39], rb: [18, 50],
-      lcm: [29, 20], cam: [35, 30], rcm: [29, 40],
-      lw: [29, 11], st: [46, 30], rw: [29, 49],
-    },
-    'high-press': {
-      gk: [12, 30], lb: [48, 6], lcb: [48, 20], rcb: [48, 40], rb: [48, 54],
-      lcm: [62, 20], cam: [72, 30], rcm: [62, 40],
-      lw: [78, 8], st: [86, 30], rw: [78, 52],
-    },
-  },
-  '4-3-3-holding': {
-    'mid-block': {
-      gk: [8, 30], lb: [33, 5], lcb: [33, 20], rcb: [33, 40], rb: [33, 55],
-      lcm: [44, 20], cdm: [39, 30], rcm: [44, 40],
-      lw: [48, 8], st: [55, 30], rw: [48, 52],
-    },
-    'low-block': {
-      gk: [7, 30], lb: [18, 10], lcb: [18, 21], rcb: [18, 39], rb: [18, 50],
-      lcm: [29, 20], cdm: [25, 30], rcm: [29, 40],
-      lw: [32, 11], st: [40, 30], rw: [32, 49],
-    },
-    'high-press': {
-      gk: [12, 30], lb: [48, 6], lcb: [48, 20], rcb: [48, 40], rb: [48, 54],
-      lcm: [64, 20], cdm: [58, 30], rcm: [64, 40],
-      lw: [78, 8], st: [84, 30], rw: [78, 52],
-    },
-  },
+/** Width factor for each defensive block, shared by every built-in formation grid
+ * and by custom formations that have no saved block positions. */
+export const BLOCK_SQUEEZE: Record<PhaseSettings['defense'], number> = {
+  'low-block': 0.68,
+  'mid-block': 0.94,
+  'high-press': 0.94,
+};
+
+type OpenEntry = readonly [longitudinal: number, openLateral: number];
+type OpenGrid = Record<string, OpenEntry>;
+type DefenseGrid = Record<string, readonly [number, number]>;
+
+const pair = (longitudinal: number, openLateral: number): OpenEntry => [longitudinal, openLateral];
+const four = (
+  longitudinal: number,
+  lanes: readonly [number, number, number, number] = [4, 20, 40, 56],
+): OpenGrid => ({
+  lb: pair(longitudinal, lanes[0]),
+  lcb: pair(longitudinal, lanes[1]),
+  rcb: pair(longitudinal, lanes[2]),
+  rb: pair(longitudinal, lanes[3]),
+});
+const three = (
+  longitudinal: number,
+  lanes: readonly [number, number, number] = [18, 30, 42],
+): OpenGrid => ({
+  lcb: pair(longitudinal, lanes[0]),
+  cb: pair(longitudinal, lanes[1]),
+  rcb: pair(longitudinal, lanes[2]),
+});
+const five = (
+  longitudinal: number,
+  lanes: readonly [number, number, number, number, number] = [4, 17, 30, 43, 56],
+): OpenGrid => ({
+  lwb: pair(longitudinal, lanes[0]),
+  lcb: pair(longitudinal, lanes[1]),
+  cb: pair(longitudinal, lanes[2]),
+  rcb: pair(longitudinal, lanes[3]),
+  rwb: pair(longitudinal, lanes[4]),
+});
+
+const blockLane = (block: PhaseSettings['defense'], openLateral: number) =>
+  30 + (openLateral - 30) * BLOCK_SQUEEZE[block];
+
+const buildBlock = (block: PhaseSettings['defense'], open: OpenGrid): DefenseGrid =>
+  Object.fromEntries(Object.entries(open).map(([slotId, [longitudinal, openLateral]]) => [
+    slotId, [longitudinal, blockLane(block, openLateral)] as const,
+  ]));
+
+const makeGrid = (blocks: Record<PhaseSettings['defense'], OpenGrid>) => ({
+  'mid-block': buildBlock('mid-block', blocks['mid-block']),
+  'low-block': buildBlock('low-block', blocks['low-block']),
+  'high-press': buildBlock('high-press', blocks['high-press']),
+});
+
+/** Per-slot defensive grids for every built-in formation, keyed by slot ID.
+ * Each table stores an open-field lateral lane; the shared BLOCK_SQUEEZE value
+ * turns it into the compact width for that block, so every formation narrows
+ * from the same rule. High-press tables hold the pressing shapes (for example
+ * a split 4-4-2 front two and advanced 3-5-2 wingbacks). */
+export const DEFENSE_GRID: Record<string, ReturnType<typeof makeGrid>> = {
+  '4-3-3': makeGrid({
+    'mid-block': { gk: pair(8, 30), ...four(33), lcm: pair(44, 20), cm: pair(44, 30), rcm: pair(44, 40), lw: pair(48, 8), st: pair(55, 30), rw: pair(48, 52) },
+    'low-block': { gk: pair(7, 30), ...four(18), lcm: pair(28, 17), cm: pair(28, 30), rcm: pair(28, 43), lw: pair(32, 4), st: pair(46, 30), rw: pair(32, 56) },
+    'high-press': { gk: pair(12, 30), ...four(48), lcm: pair(64, 20), cm: pair(64, 30), rcm: pair(64, 40), lw: pair(78, 8), st: pair(84, 30), rw: pair(78, 52) },
+  }),
+  '4-3-3-attack': makeGrid({
+    'mid-block': { gk: pair(8, 30), ...four(33), lcm: pair(44, 20), cam: pair(46, 30), rcm: pair(44, 40), lw: pair(44, 8), st: pair(56, 30), rw: pair(44, 52) },
+    'low-block': { gk: pair(7, 30), ...four(18), lcm: pair(28, 17), cam: pair(38, 30), rcm: pair(28, 43), lw: pair(28, 4), st: pair(48, 30), rw: pair(28, 56) },
+    'high-press': { gk: pair(12, 30), ...four(48), lcm: pair(62, 20), cam: pair(72, 30), rcm: pair(62, 40), lw: pair(78, 8), st: pair(86, 30), rw: pair(78, 52) },
+  }),
+  '4-3-3-holding': makeGrid({
+    'mid-block': { gk: pair(8, 30), ...four(33), lcm: pair(44, 20), cdm: pair(39, 30), rcm: pair(44, 40), lw: pair(48, 8), st: pair(55, 30), rw: pair(48, 52) },
+    'low-block': { gk: pair(7, 30), ...four(18), lcm: pair(29, 17), cdm: pair(28, 30), rcm: pair(29, 43), lw: pair(32, 4), st: pair(46, 30), rw: pair(32, 56) },
+    'high-press': { gk: pair(12, 30), ...four(48), lcm: pair(64, 20), cdm: pair(58, 30), rcm: pair(64, 40), lw: pair(78, 8), st: pair(84, 30), rw: pair(78, 52) },
+  }),
+  '4-4-2': makeGrid({
+    'mid-block': { gk: pair(8, 30), ...four(33), lm: pair(44, 4), lcm: pair(44, 20), rcm: pair(44, 40), rm: pair(44, 56), lst: pair(55, 24), rst: pair(55, 36) },
+    'low-block': { gk: pair(7, 30), ...four(18), lm: pair(28, 4), lcm: pair(28, 17), rcm: pair(28, 43), rm: pair(28, 56), lst: pair(46, 22), rst: pair(46, 38) },
+    'high-press': { gk: pair(12, 30), ...four(48), lm: pair(62, 4), lcm: pair(64, 20), rcm: pair(64, 40), rm: pair(62, 56), lst: pair(84, 12), rst: pair(84, 48) },
+  }),
+  '4-4-2-diamond': makeGrid({
+    'mid-block': { gk: pair(8, 30), ...four(33), cdm: pair(39, 30), lcm: pair(44, 20), rcm: pair(44, 40), cam: pair(49, 30), lst: pair(55, 20), rst: pair(55, 40) },
+    'low-block': { gk: pair(7, 30), ...four(18), cdm: pair(28, 30), lcm: pair(29, 17), rcm: pair(29, 43), cam: pair(38, 30), lst: pair(48, 22), rst: pair(48, 38) },
+    'high-press': { gk: pair(12, 30), ...four(48), cdm: pair(61, 30), lcm: pair(64, 20), rcm: pair(64, 40), cam: pair(71, 30), lst: pair(84, 24), rst: pair(84, 36) },
+  }),
+  '4-2-3-1': makeGrid({
+    'mid-block': { gk: pair(8, 30), ...four(33), ldm: pair(43, 20), rdm: pair(43, 40), lw: pair(43, 4), cam: pair(45, 30), rw: pair(43, 56), st: pair(55, 30) },
+    'low-block': { gk: pair(7, 30), ...four(18), ldm: pair(28, 22), rdm: pair(28, 38), lw: pair(28, 4), cam: pair(38, 30), rw: pair(28, 56), st: pair(48, 30) },
+    'high-press': { gk: pair(12, 30), ...four(48), ldm: pair(61, 24), rdm: pair(61, 36), lw: pair(82, 4), cam: pair(71, 30), rw: pair(82, 56), st: pair(84, 30) },
+  }),
+  '4-2-3-1-narrow': makeGrid({
+    'mid-block': { gk: pair(8, 30), ...four(33), ldm: pair(43, 20), rdm: pair(43, 40), lcam: pair(43, 8), cam: pair(46, 30), rcam: pair(43, 52), st: pair(56, 30) },
+    'low-block': { gk: pair(7, 30), ...four(18), ldm: pair(28, 22), rdm: pair(28, 38), lcam: pair(28, 8), cam: pair(38, 30), rcam: pair(28, 52), st: pair(48, 30) },
+    'high-press': { gk: pair(12, 30), ...four(48), ldm: pair(61, 22), rdm: pair(61, 38), lcam: pair(71, 8), cam: pair(71, 30), rcam: pair(71, 52), st: pair(84, 30) },
+  }),
+  '3-5-2': makeGrid({
+    'mid-block': { gk: pair(8, 30), ...three(33), lwb: pair(33, 4), lcm: pair(43, 20), cdm: pair(43, 30), rcm: pair(43, 40), rwb: pair(33, 56), lst: pair(55, 24), rst: pair(55, 36) },
+    'low-block': { gk: pair(7, 30), ...three(18, [17, 30, 43]), lwb: pair(18, 4), lcm: pair(29, 17), cdm: pair(28, 30), rcm: pair(29, 43), rwb: pair(18, 56), lst: pair(46, 22), rst: pair(46, 38) },
+    'high-press': { gk: pair(12, 30), ...three(48), lwb: pair(58, 4), lcm: pair(64, 20), cdm: pair(61, 30), rcm: pair(64, 40), rwb: pair(58, 56), lst: pair(84, 24), rst: pair(84, 36) },
+  }),
+  '3-4-3': makeGrid({
+    'mid-block': { gk: pair(8, 30), ...three(33), lm: pair(33, 4), lcm: pair(43, 22), rcm: pair(43, 38), rm: pair(33, 56), lw: pair(43, 7), st: pair(55, 30), rw: pair(43, 53) },
+    'low-block': { gk: pair(7, 30), ...three(18, [17, 30, 43]), lm: pair(18, 4), lcm: pair(29, 22), rcm: pair(29, 38), rm: pair(18, 56), lw: pair(29, 7), st: pair(46, 30), rw: pair(29, 53) },
+    'high-press': { gk: pair(12, 30), ...three(48), lm: pair(62, 4), lcm: pair(64, 22), rcm: pair(64, 38), rm: pair(62, 56), lw: pair(82, 7), st: pair(84, 30), rw: pair(82, 53) },
+  }),
+  '5-3-2': makeGrid({
+    'mid-block': { gk: pair(8, 30), ...five(33), lcm: pair(43, 20), cm: pair(43, 30), rcm: pair(43, 40), lst: pair(55, 24), rst: pair(55, 36) },
+    'low-block': { gk: pair(7, 30), ...five(18), lcm: pair(29, 17), cm: pair(29, 30), rcm: pair(29, 43), lst: pair(46, 22), rst: pair(46, 38) },
+    'high-press': { gk: pair(12, 30), ...five(48), lwb: pair(51, 4), rwb: pair(51, 56), lcm: pair(64, 20), cm: pair(64, 30), rcm: pair(64, 40), lst: pair(84, 24), rst: pair(84, 36) },
+  }),
+  '5-4-1': makeGrid({
+    'mid-block': { gk: pair(8, 30), ...five(33), lm: pair(44, 5), lcm: pair(43, 20), rcm: pair(43, 40), rm: pair(44, 55), st: pair(55, 30) },
+    'low-block': { gk: pair(7, 30), ...five(18), lm: pair(28, 4), lcm: pair(29, 17), rcm: pair(29, 43), rm: pair(28, 56), st: pair(46, 30) },
+    'high-press': { gk: pair(12, 30), ...five(48), lwb: pair(51, 4), rwb: pair(51, 56), lm: pair(62, 5), lcm: pair(64, 20), rcm: pair(64, 40), rm: pair(62, 55), st: pair(84, 30) },
+  }),
+  '4-1-4-1': makeGrid({
+    'mid-block': { gk: pair(8, 30), ...four(33), cdm: pair(39, 30), lm: pair(44, 5), lcm: pair(43, 20), rcm: pair(43, 40), rm: pair(44, 55), st: pair(55, 30) },
+    'low-block': { gk: pair(7, 30), ...four(18), cdm: pair(28, 30), lm: pair(28, 4), lcm: pair(29, 17), rcm: pair(29, 43), rm: pair(28, 56), st: pair(46, 30) },
+    'high-press': { gk: pair(12, 30), ...four(48), cdm: pair(61, 30), lm: pair(62, 5), lcm: pair(64, 20), rcm: pair(64, 40), rm: pair(62, 55), st: pair(84, 30) },
+  }),
 };
 
 /** Built-in attacking lines move with the chosen defensive block. A high press
@@ -126,13 +220,15 @@ const ATTACK_BLOCK_SHIFT: Record<PhaseSettings['defense'], {
 }> = {
   'low-block': { keeper: -1, defense: -4, midfield: -3, attack: -1 },
   'mid-block': { keeper: 0, defense: 0, midfield: 0, attack: 0 },
-  'high-press': { keeper: 2, defense: 16, midfield: 9, attack: 2 },
+  'high-press': { keeper: 2, defense: 16, midfield: 13, attack: 5 },
 };
 
 const clampLateral = (value: number) => Math.max(3, Math.min(57, value));
 const clampLongitudinal = (value: number) => Math.max(4, Math.min(96, value));
 const isWideDefender = (code: PositionCode) => ['LB', 'RB', 'LWB', 'RWB'].includes(code);
 const isWingback = (code: PositionCode) => code === 'LWB' || code === 'RWB';
+const isCentralOutfield = (code: PositionCode) => ['CB', 'CDM', 'CM', 'CAM', 'ST', 'CF'].includes(code);
+
 export function getPhasePositions(
   formation: Formation,
   phase: PlayPhase,
@@ -155,7 +251,7 @@ export function getPhasePositions(
     { longitudinal, lateral },
   ]));
   const defenseGrid = !formation.custom && phase === 'defense'
-    ? DEFENSE_433_GRID[formation.id]?.[settings.defense]
+    ? DEFENSE_GRID[formation.id]?.[settings.defense]
     : undefined;
   return formation.rows.flatMap((row) => row.slots.map((slot, index) => {
     const code = slot.code;
@@ -167,57 +263,26 @@ export function getPhasePositions(
     let longitudinal = base.longitudinal;
     let lateral = base.lateral;
     const gridPoint = defenseGrid?.[slotId];
-    if (gridPoint) {
+    const customBlockPoint = formation.custom && phase === 'defense' ? slot.defense?.[settings.defense] : undefined;
+    if (customBlockPoint) {
+      const point = fromLegacyCustomScreenPoint(customBlockPoint.x, customBlockPoint.y);
+      longitudinal = point.longitudinal;
+      lateral = point.lateral;
+    } else if (gridPoint) {
       [longitudinal, lateral] = gridPoint;
     } else {
-      if (formation.custom && phase === 'defense') {
-        longitudinal += progressByCode[code] - ATTACK_PROGRESS[code];
-      } else if (phase === 'defense') {
-        longitudinal = progressByCode[code];
-      }
-      const left = ['LB', 'LWB', 'LM', 'LW'].includes(code);
-      const right = ['RB', 'RWB', 'RM', 'RW'].includes(code);
-      const block = phase === 'defense' && settings.defense !== 'high-press';
-      if (!formation.custom && block && formation.id.startsWith('4-2-3-1')) {
-        if (['LW', 'RW'].includes(code) ||
-          (formation.id === '4-2-3-1-narrow' && ['lcam', 'rcam'].includes(slot.id))) {
-          longitudinal = progressByCode.CDM;
-        }
-        if (code === 'LW') lateral = 12;
-        if (code === 'RW') lateral = 48;
-        if (code === 'CDM') lateral = slot.id === 'ldm' ? 24 : 36;
-        // The narrow attacking midfielders must fan out to protect the flanks
-        // once the team is defending; their attacking starting positions stay narrow.
-        if (formation.id === '4-2-3-1-narrow' && slotId === 'lcam') lateral = 8;
-        if (formation.id === '4-2-3-1-narrow' && slotId === 'rcam') lateral = 52;
-      }
-      if (!formation.custom && phase === 'defense' && (formation.id === '3-5-2' || (formation.id === '3-4-3' && block))) {
-        if (code === 'CB') lateral = [18, 30, 42][index];
-        if (formation.id === '3-4-3' && ['LM', 'RM'].includes(code)) {
-          longitudinal = progressByCode.CB;
-        }
-        if (formation.id === '3-5-2' && code === 'LWB') lateral = 4;
-        if (formation.id === '3-5-2' && code === 'RWB') lateral = 56;
-      }
-      if (!formation.custom && phase === 'defense' && formation.id === '3-4-3' && block) {
-        // Shape settles into a 5-4-1: wide midfielders form the back five while
-        // the front wingers recover to the midfield four in both compact blocks.
-        if (code === 'LW') {
-          longitudinal = progressByCode.CM;
-          lateral = 8;
-        }
-        if (code === 'RW') {
-          longitudinal = progressByCode.CM;
-          lateral = 52;
-        }
-      }
-      if (!formation.custom && formation.id === '4-4-2-diamond' && slotId === 'cam' && block) {
-        // Keep the diamond tip between the central midfielders and the strikers.
-        longitudinal = settings.defense === 'low-block' ? 32 : 49;
-      }
       if (phase === 'defense') {
-        lateral = 30 + (lateral - 30) * (settings.defense === 'low-block' ? 0.68 : 0.94);
-      } else if (phase === 'attack') {
+        // Built-in shapes read their exact slot point above. Custom shapes use a
+        // saved block point above, or fall back to the block line for the role
+        // with the same shared squeeze as the built-in grids.
+        longitudinal = formation.custom
+          ? progressByCode[code]
+          : base.longitudinal + (progressByCode[code] - ATTACK_PROGRESS[code]);
+        lateral = 30 + (lateral - 30) * BLOCK_SQUEEZE[settings.defense];
+        if (!formation.custom) {
+          longitudinal = progressByCode[code];
+        }
+      } else {
         if (!formation.custom) {
           const shift = ATTACK_BLOCK_SHIFT[settings.defense];
           if (code === 'GK') longitudinal += shift.keeper;
@@ -225,32 +290,41 @@ export function getPhasePositions(
           else if (['CDM', 'CM', 'CAM', 'LM', 'RM'].includes(code)) longitudinal += shift.midfield;
           else longitudinal += shift.attack;
         }
-        if (settings.attackShape === 'wide' && isWideDefender(code)) {
-          // Wide defenders are already the team's natural touchline outlets.
-          // Advance them to support the wider attacking lanes without placing
-          // them on the exact same lateral track as the wide attacker.
-          longitudinal += 5;
-        } else if (settings.attackShape === 'wide' && (left || right)) {
-          // Stretch toward the touchline, but never pull a wide player inward.
-          lateral = left ? Math.min(lateral, 4.8) : Math.max(lateral, 55.2);
-        } else if (settings.attackShape === 'wide' && formation.id === '4-2-3-1-narrow' &&
-          ['lcam', 'rcam'].includes(slot.id)) {
-          lateral = slot.id === 'lcam' ? 10 : 50;
-        } else if (settings.attackShape === 'narrow' && isWideDefender(code)) {
-          // Narrow combinations rely on the outside defenders to preserve width.
-          longitudinal += 3;
-        } else if (settings.attackShape === 'narrow' && (left || right)) {
-          lateral = 30 + (lateral - 30) * 0.72;
-        } else if (settings.attackShape === 'narrow' && formation.id === '4-2-3-1-narrow' &&
-          ['lcam', 'rcam'].includes(slot.id)) {
-          lateral = 30 + (lateral - 30) * 0.8;
+        const left = ['LB', 'LWB', 'LM', 'LW'].includes(code);
+        const right = ['RB', 'RWB', 'RM', 'RW'].includes(code);
+        const narrowWideAttacker = formation.id === '4-2-3-1-narrow' && ['lcam', 'rcam'].includes(slotId);
+        const central = isCentralOutfield(code) && !narrowWideAttacker;
+        if (settings.attackShape === 'wide') {
+          if (isWideDefender(code)) {
+            // Wide defenders are already the team's natural touchline outlets.
+            // No longitudinal change: the shape only widens the block.
+          } else if (left || right) {
+            // Stretch toward the touchline, but never pull a wide player inward.
+            lateral = left ? Math.min(lateral, 4.8) : Math.max(lateral, 55.2);
+          } else if (narrowWideAttacker) {
+            lateral = slotId === 'lcam' ? 10 : 50;
+          } else if (central) {
+            lateral = 30 + (lateral - 30) * 1.2;
+          }
+        } else if (settings.attackShape === 'narrow') {
+          if (isWideDefender(code)) {
+            // Narrow combinations rely on the outside defenders to preserve width.
+            // No longitudinal change: the shape only narrows the block.
+          } else if (left || right) {
+            lateral = 30 + (lateral - 30) * 0.72;
+          } else if (narrowWideAttacker) {
+            lateral = 30 + (lateral - 30) * 0.8;
+          } else if (central) {
+            lateral = 30 + (lateral - 30) * 0.9;
+          }
         }
         if (settings.transition === 'quick-counter') {
           if (['LW', 'RW', 'ST', 'CF'].includes(code)) longitudinal += 6;
           else if (['CM', 'CAM', 'LM', 'RM'].includes(code)) longitudinal += 4;
           else if (isWingback(code)) longitudinal += 3;
-          // Keep the holding midfielder and back line available as cover rather
-          // than pulling every supporting player away from the counter.
+          else if (code === 'CB') longitudinal -= 3;
+          // Fullbacks, the holding midfielder and the deeper center backs stay
+          // available as cover instead of joining the counter.
         }
       }
     }

@@ -9,8 +9,16 @@ import { useColors } from '@/hooks/useColors';
 import { useSquad } from '@/store/SquadContext';
 import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
 import { MODAL_SCRIM_COLOR } from '@/constants/colors';
-import type { Formation, FormationSlot } from '@/data/squad';
+import type { DefenseBlockKey, Formation, FormationSlot } from '@/data/squad';
 import { getFormationSlotCoordinates, toLegacyCustomScreenPoint } from '@/data/formationLayout';
+import { getPhasePositions } from '@/data/phases';
+
+const PHASE_OPTIONS: { id: 'attack' | DefenseBlockKey; label: string }[] = [
+  { id: 'attack', label: 'Attack' },
+  { id: 'mid-block', label: 'Mid block' },
+  { id: 'low-block', label: 'Low block' },
+  { id: 'high-press', label: 'High press' },
+];
 
 function clamp(value: number) {
   return Math.max(14, Math.min(86, value));
@@ -125,8 +133,9 @@ export function FormationEditorModal({
   const colors = useColors();
   const pitchColors = usePitchColors();
   const { width: windowWidth, height: windowHeight } = useWindowDimensions();
-  const { keeperAtTop, saveCustomFormation } = useSquad();
+  const { keeperAtTop, saveCustomFormation, phases: teamPhases, tactics: teamTactics } = useSquad();
   const [draft, setDraft] = useState(() => makeDraft(source));
+  const [editorPhase, setEditorPhase] = useState<'attack' | DefenseBlockKey>('attack');
   const [selectedSlotId, setSelectedSlotId] = useState(draft.rows[0]?.slots[0]?.id ?? '');
   const [name, setName] = useState(`${source.name} Custom`);
   const [issue, setIssue] = useState<string | null>(null);
@@ -145,13 +154,63 @@ export function FormationEditorModal({
       })),
     }));
   };
-  const onDragMove = (slotId: string) => (x: number, y: number) => updateSlot(slotId, { x, y });
+  const blockFallback = useMemo(() => {
+    if (editorPhase === 'attack') return new Map<string, { x: number; y: number }>();
+    const positions = getPhasePositions(
+      draft,
+      'defense',
+      { ...teamPhases, attackShape: 'balanced', transition: 'hold-shape', defense: editorPhase },
+      teamTactics,
+      false,
+    );
+    return new Map<string, { x: number; y: number }>(positions.map(({ slot, longitudinal, lateral }) => {
+      const point = toLegacyCustomScreenPoint({ longitudinal, lateral });
+      return [slot.id, { x: point.left, y: point.top }];
+    }));
+  }, [draft, editorPhase, teamPhases, teamTactics]);
+  const slotPoint = (slot: FormationSlot): { x: number; y: number } => {
+    if (editorPhase === 'attack') return { x: slot.x ?? 50, y: slot.y ?? 50 };
+    return slot.defense?.[editorPhase] ?? blockFallback.get(slot.id) ?? { x: 50, y: 50 };
+  };
+  const setSlotPoint = (slotId: string, x: number, y: number) => {
+    const block = editorPhase;
+    setDraft((current) => ({
+      ...current,
+      rows: current.rows.map((row) => ({
+        ...row,
+        slots: row.slots.map((slot) => {
+          if (slot.id !== slotId) return slot;
+          if (block === 'attack') return { ...slot, x, y };
+          return { ...slot, defense: { ...slot.defense, [block]: { x, y } } };
+        }),
+      })),
+    }));
+  };
+  const resetSelectedBlock = () => {
+    if (!selectedSlot || editorPhase === 'attack') return;
+    const block = editorPhase;
+    setDraft((current) => ({
+      ...current,
+      rows: current.rows.map((row) => ({
+        ...row,
+        slots: row.slots.map((slot) => {
+          if (slot.id !== selectedSlot.id || !slot.defense) return slot;
+          const nextDefense = { ...slot.defense };
+          delete nextDefense[block];
+          return { ...slot, defense: Object.keys(nextDefense).length ? nextDefense : undefined };
+        }),
+      })),
+    }));
+  };
+  const onDragMove = (slotId: string) => (x: number, y: number) => setSlotPoint(slotId, x, y);
   const moveSelected = (dx: number, dy: number) => {
     if (!selectedSlot) return;
-    updateSlot(selectedSlot.id, {
-      x: clamp((selectedSlot.x ?? 50) + dx),
-      y: clamp((selectedSlot.y ?? 50) + dy * (keeperAtTop ? -1 : 1)),
-    });
+    const point = slotPoint(selectedSlot);
+    setSlotPoint(
+      selectedSlot.id,
+      clamp(point.x + dx),
+      clamp(point.y + dy * (keeperAtTop ? -1 : 1)),
+    );
   };
   const save = () => {
     const trimmedName = name.trim();
@@ -194,7 +253,7 @@ export function FormationEditorModal({
             showsVerticalScrollIndicator={false}
           >
             <Text style={[styles.help, { color: colors.mutedForeground }]}>
-              Drag a marker to change its location. Select one to rename its label. Position roles stay the same for ratings and tactical guidance.
+              Drag a marker to change its location. Select one to rename its label. Choose Attack for the base shape, or choose a defensive block to set separate positions for that block. Position roles stay the same for ratings and tactical guidance.
             </Text>
             <Text style={[styles.fieldLabel, { color: colors.foreground }]}>Formation Name</Text>
             <TextInput
@@ -207,6 +266,33 @@ export function FormationEditorModal({
               accessibilityLabel="Custom formation name"
               testID="custom-formation-name"
             />
+            <View style={styles.phaseRow}>
+              {PHASE_OPTIONS.map((option) => {
+                const selected = editorPhase === option.id;
+                return <Pressable
+                  key={option.id}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected }}
+                  aria-pressed={selected}
+                  testID={`formation-editor-phase-${option.id}`}
+                  onPress={() => setEditorPhase(option.id)}
+                  style={[
+                    styles.phaseChip,
+                    {
+                      backgroundColor: selected ? colors.primary : colors.secondary,
+                      borderColor: selected ? colors.primary : colors.border,
+                    },
+                  ]}
+                >
+                  <Text style={[styles.phaseChipText, { color: selected ? colors.primaryForeground : colors.foreground }]}>{option.label}</Text>
+                </Pressable>;
+              })}
+            </View>
+            <Text style={[styles.phaseHint, { color: colors.mutedForeground }]}>
+              {editorPhase === 'attack'
+                ? 'Attack positions set the base shape.'
+                : `Moving a marker now sets its ${PHASE_OPTIONS.find((option) => option.id === editorPhase)?.label.toLowerCase()} position.`}
+            </Text>
             <View
               style={[
                 styles.pitch,
@@ -224,20 +310,23 @@ export function FormationEditorModal({
               testID="formation-editor-pitch"
             >
               <PitchMarkings color={pitchColors.pitchLine} testID="formation-editor-pitch-markings" />
-              {draft.rows.flatMap((row) => row.slots).map((slot) => (
-                <DraggableSlot
-                  key={slot.id}
-                  slot={slot}
-                  name={slot.displayName || slot.code}
-                  selected={selectedSlot?.id === slot.id}
-                  screenY={displaySlotY(slot)}
-                  width={pitchWidth}
-                  markerWidth={markerWidth}
-                  keeperAtTop={keeperAtTop}
-                  onSelect={() => { setSelectedSlotId(slot.id); setIssue(null); }}
-                  onMove={onDragMove(slot.id)}
-                />
-              ))}
+              {draft.rows.flatMap((row) => row.slots).map((slot) => {
+                const point = slotPoint(slot);
+                return (
+                  <DraggableSlot
+                    key={slot.id}
+                    slot={{ ...slot, x: point.x, y: point.y }}
+                    name={slot.displayName || slot.code}
+                    selected={selectedSlot?.id === slot.id}
+                    screenY={keeperAtTop ? 100 - point.y : point.y}
+                    width={pitchWidth}
+                    markerWidth={markerWidth}
+                    keeperAtTop={keeperAtTop}
+                    onSelect={() => { setSelectedSlotId(slot.id); setIssue(null); }}
+                    onMove={onDragMove(slot.id)}
+                  />
+                );
+              })}
             </View>
             <Text style={[styles.fieldLabel, { color: colors.foreground }]}>
               Selected Position · {selectedSlot?.code ?? ''}
@@ -273,6 +362,16 @@ export function FormationEditorModal({
                 </Pressable>
                 <Text style={[styles.nudgeHint, { color: colors.mutedForeground }]}>Tap or drag · 2% per step</Text>
               </View>
+              {editorPhase !== 'attack' && selectedSlot?.defense?.[editorPhase] ? (
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={resetSelectedBlock}
+                  testID="formation-editor-reset-block"
+                  style={[styles.resetButton, { backgroundColor: colors.secondary, borderColor: colors.border }]}
+                >
+                  <Text style={[styles.resetButtonText, { color: colors.foreground }]}>Use default block position</Text>
+                </Pressable>
+              ) : null}
             </View>
             {issue ? <Text style={[styles.issue, { color: colors.destructive }]}>{issue}</Text> : null}
           </KeyboardAwareScrollViewCompat>
@@ -366,6 +465,12 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   nudgeHint: { marginLeft: 6, fontSize: TEXT_SIZE.caption },
+  phaseRow: { flexDirection: 'row', gap: 6, marginTop: 2 },
+  phaseChip: { flex: 1, minHeight: 38, borderWidth: 1, borderRadius: 9, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 },
+  phaseChipText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },
+  phaseHint: { fontSize: TEXT_SIZE.caption, lineHeight: 16 },
+  resetButton: { marginTop: 4, minHeight: 38, borderWidth: 1, borderRadius: 9, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 10 },
+  resetButtonText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },
   issue: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },
   footer: {
     flexDirection: 'row',

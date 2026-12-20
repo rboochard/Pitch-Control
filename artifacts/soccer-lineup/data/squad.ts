@@ -115,6 +115,13 @@ export interface Player {
   ratings: PlayerRatings;
 }
 
+export type DefenseBlockKey = 'mid-block' | 'low-block' | 'high-press';
+export interface CustomDefensePoint {
+  /** Legacy custom-formation screen coordinates in the team's attacking orientation (0-100%). */
+  x: number;
+  y: number;
+}
+
 export interface FormationSlot {
   id: string;
   code: PositionCode;
@@ -123,6 +130,8 @@ export interface FormationSlot {
   /** Custom formation coordinates in the team's attacking orientation (0-100%). */
   x?: number;
   y?: number;
+  /** Optional custom defensive block positions, keyed by block. */
+  defense?: Partial<Record<DefenseBlockKey, CustomDefensePoint>>;
 }
 
 export interface FormationRow {
@@ -284,6 +293,23 @@ function clampFormationCoordinate(value: unknown, fallback: number): number {
     : fallback;
 }
 
+function normalizeCustomSlotDefense(value: unknown): Partial<Record<DefenseBlockKey, CustomDefensePoint>> | undefined {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return undefined;
+  const record = value as Record<string, unknown>;
+  const result: Partial<Record<DefenseBlockKey, CustomDefensePoint>> = {};
+  for (const block of ['mid-block', 'low-block', 'high-press'] as DefenseBlockKey[]) {
+    const point = record[block];
+    if (!point || typeof point !== 'object' || Array.isArray(point)) continue;
+    const { x, y } = point as { x?: unknown; y?: unknown };
+    if (typeof x !== 'number' || !Number.isFinite(x) || typeof y !== 'number' || !Number.isFinite(y)) continue;
+    result[block] = {
+      x: clampFormationCoordinate(x, 50),
+      y: clampFormationCoordinate(y, 50),
+    };
+  }
+  return Object.keys(result).length ? result : undefined;
+}
+
 export function normalizeCustomFormations(value: unknown): Formation[] {
   if (!Array.isArray(value)) return [];
   const builtInIds = new Set(BUILTIN_FORMATIONS.map(({ id }) => id));
@@ -339,6 +365,7 @@ export function normalizeCustomFormations(value: unknown): Formation[] {
         if (rawSlot.code === 'GK') goalkeeperCount += 1;
         const fallbackX = ((slotIndex + 1) / (row.slots!.length + 1)) * 100;
         const fallbackY = 90 - ((rowIndex + 0.5) / candidate.rows!.length) * 80;
+        const defense = normalizeCustomSlotDefense(rawSlot.defense);
         slots.push({
           id: rawSlot.id,
           code: rawSlot.code as PositionCode,
@@ -347,6 +374,7 @@ export function normalizeCustomFormations(value: unknown): Formation[] {
             : {}),
           x: clampFormationCoordinate(rawSlot.x, fallbackX),
           y: clampFormationCoordinate(rawSlot.y, fallbackY),
+          ...(defense ? { defense } : {}),
         });
       });
       rows.push({

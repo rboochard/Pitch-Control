@@ -8,7 +8,7 @@ import { FORMATIONS } from '@/data/squad';
 import { useSquad } from '@/store/SquadContext';
 import { useColors } from '@/hooks/useColors';
 import { useCompactCardStyle } from '@/hooks/useCompactCardStyle';
-import { ATTACK_SHAPES, TRANSITION_STYLES, DEFENSE_STYLES, type PhaseSettings } from '@/data/phases';
+import { ATTACK_SHAPES, TRANSITION_STYLES, DEFENSE_STYLES, TACTIC_CHANGE_SUMMARIES, type PhaseSettings } from '@/data/phases';
 import type { TacticalSettings } from '@/data/tactics';
 import { TEXT_ROLE_FONT_FAMILY, TEXT_ROLE_SIZE, TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
 import { nestedSubmenuChoicePalette, submenuChoicePalette, submenuTogglePalette } from '@/components/submenuChoicePalette';
@@ -48,18 +48,21 @@ export function TacticalControls({ showFormation = true, initiallyOpen = false, 
   if (embedded) {
     const groups = [
       { id: 'attackShape', title: 'Attacking shape', summary: attackLabel,
+        change: TACTIC_CHANGE_SUMMARIES.attackShape[phases.attackShape],
         help: 'Choose how narrow or wide the team should be in its attacking reference shape. This changes the guide, not the players assigned to the lineup.',
         choices: ATTACK_SHAPES.map((style) => ({
           id: `tactic-attack-shape-${style.id}`, label: style.label, selected: phases.attackShape === style.id,
           select: () => setPhases({ ...phases, attackShape: style.id }, 'attack'),
         })) },
       { id: 'transition', title: 'Transition', summary: transitionLabel,
+        change: TACTIC_CHANGE_SUMMARIES.transition[phases.transition],
         help: 'Choose whether the attacking guide keeps its shape or shows forward runners, advancing support, and defenders held back for a quick counter.',
         choices: TRANSITION_STYLES.map((style) => ({
           id: `tactic-transition-${style.id}`, label: style.label, selected: phases.transition === style.id,
           select: () => setPhases({ ...phases, transition: style.id }, 'attack'),
         })) },
       { id: 'defense', title: 'Defense', summary: defenseLabel,
+        change: TACTIC_CHANGE_SUMMARIES.defense[phases.defense],
         help: 'Choose the team’s defensive block. It changes the defensive reference and role guidance, not the players assigned to the working lineup. High press also affects suitability analysis.',
         choices: DEFENSE_STYLES.map((style) => ({
           id: `tactic-defense-${style.id}`, label: style.label, selected: phases.defense === style.id,
@@ -96,6 +99,7 @@ export function TacticalControls({ showFormation = true, initiallyOpen = false, 
               </Pressable>
             );
             })}</View>
+            <Text style={[styles.tacticSummary, { color: colors.mutedForeground }]} testID={`lineup-tactic-summary-${group.id}`}>{group.change}</Text>
           </>}
         </React.Fragment>;
         })}
@@ -142,6 +146,7 @@ export function TacticalControls({ showFormation = true, initiallyOpen = false, 
             <Text style={[styles.chipText, { color: palette.textColor }]}>{style.label}</Text>
           </Pressable>;
         })}</View>
+        <Text style={[styles.tacticSummary, { color: colors.mutedForeground }]} testID="tactic-summary-attackShape">{TACTIC_CHANGE_SUMMARIES.attackShape[phases.attackShape]}</Text>
       </View>
       <View style={styles.group}>
         <InsetDivider testID="lineup-tactic-divider-transition" />
@@ -159,6 +164,7 @@ export function TacticalControls({ showFormation = true, initiallyOpen = false, 
             <Text style={[styles.chipText, { color: palette.textColor }]}>{style.label}</Text>
           </Pressable>;
         })}</View>
+        <Text style={[styles.tacticSummary, { color: colors.mutedForeground }]} testID="tactic-summary-transition">{TACTIC_CHANGE_SUMMARIES.transition[phases.transition]}</Text>
       </View>
       <View style={styles.group}>
         <InsetDivider testID="lineup-tactic-divider-defense" />
@@ -176,6 +182,7 @@ export function TacticalControls({ showFormation = true, initiallyOpen = false, 
             <Text style={[styles.chipText, { color: palette.textColor }]}>{style.label}</Text>
           </Pressable>;
         })}</View>
+        <Text style={[styles.tacticSummary, { color: colors.mutedForeground }]} testID="tactic-summary-defense">{TACTIC_CHANGE_SUMMARIES.defense[phases.defense]}</Text>
       </View>
     </View>}
   </View>;
@@ -199,4 +206,5 @@ const styles = StyleSheet.create({
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   chip: { minHeight: 38, paddingHorizontal: 11, paddingVertical: 5, borderRadius: 9, borderWidth: 1, justifyContent: 'center' },
   chipText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },
+  tacticSummary: { fontSize: TEXT_SIZE.caption, lineHeight: 16 },
 });

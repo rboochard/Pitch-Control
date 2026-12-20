@@ -862,7 +862,10 @@ assert.throws(
 );
 console.log('PASS: versioned weight-profile validation, roundtrip, and custom position/formation weights.');
 
-const { getPhasePositions, normalizePhases, ATTACK_SHAPES, TRANSITION_STYLES, DEFENSE_STYLES } = loadTypeScript('data/phases.ts');
+const {
+  getPhasePositions, normalizePhases, ATTACK_SHAPES, TRANSITION_STYLES, DEFENSE_STYLES,
+  BLOCK_SQUEEZE, TACTIC_CHANGE_SUMMARIES,
+} = loadTypeScript('data/phases.ts');
 const {
   getFormationSlotCoordinates,
   remapFormationAssignments,
@@ -1074,8 +1077,12 @@ assert.equal(normalizeLineupDisplay({ number: 'false', position: false }).number
   assert.equal(menuPhases.transition, 'quick-counter', 'transition is selected independently from width');
   assert.equal(menuPhases.attackShape, 'wide', 'transition preserves attacking shape');
   find(renderTactics(), 'lineup-adjust-section-defense').props.onPress();
+  assert.match(find(renderTactics(), 'lineup-tactic-summary-attackShape').props.children, /Wide/,
+    'expanded attacking-shape section explains what the current choice changes');
   find(renderTactics(), 'tactic-defense-high-press').props.onPress();
   assert.equal(menuPhases.defense, 'high-press');
+  assert.match(find(renderTactics(), 'lineup-tactic-summary-defense').props.children, /High press/,
+    'expanded defense section explains what the current block changes');
   assert.equal(menuTactics.highPressing, true, 'defense still synchronizes tactical scoring');
   assert.equal(menuPhases.attackShape, 'wide', 'changing defense preserves attacking shape');
   assert.equal(menuPhases.transition, 'quick-counter', 'changing defense preserves transition');
@@ -1330,7 +1337,7 @@ for (const formation433 of [flat433, attack433, holding433]) {
 }
 const attackBlockShifts = {
   'low-block': { keeper: -1, defense: -4, midfield: -3, attack: -1 },
-  'high-press': { keeper: 2, defense: 16, midfield: 9, attack: 2 },
+  'high-press': { keeper: 2, defense: 16, midfield: 13, attack: 5 },
 };
 const attackBlockGroup = (code) => {
   if (code === 'GK') return 'keeper';
@@ -1379,6 +1386,21 @@ for (const formation of FORMATIONS) {
       const low = lowBlockDefense.find((entry) => entry.slot.id === slotId).lateral;
       assert.ok(Math.abs(low - 30) < Math.abs(mid - 30),
         `${formation.id} low-block back line tucks ${slotId} inside the mid-block width`);
+    }
+  }
+  for (const { slot, longitudinal } of getPhasePositions(formation, 'defense',
+    { attackShape: 'balanced', transition: 'hold-shape', defense: 'mid-block' }, baseTactics, false)) {
+    if (['CB', 'LB', 'RB', 'LWB', 'RWB'].includes(slot.code)) {
+      assert.equal(longitudinal, 33, `${formation.id} mid-block ${slot.id} shares the 33 back line`);
+    }
+  }
+  for (const { slot, longitudinal } of lowBlockDefense) {
+    if (['CB', 'LB', 'RB', 'LWB', 'RWB'].includes(slot.code)) {
+      assert.equal(longitudinal, 18, `${formation.id} low-block ${slot.id} shares the 18 back line`);
+    }
+    if (slot.code === 'ST') {
+      assert.ok(longitudinal >= 46 && longitudinal <= 48,
+        `${formation.id} low-block ${slot.id} holds a halfway outlet instead of sitting deep`);
     }
   }
   const balancedDiagram = getPhasePositions(formation, 'attack',
@@ -1431,14 +1453,14 @@ assert.ok(coordsBySlot(shape442DiamondMidBlock, 'cam').longitudinal >
 assert.ok(coordsBySlot(shape442DiamondLowBlock, 'cam').longitudinal >
   coordsBySlot(shape442DiamondLowBlock, 'lcm').longitudinal,
   'low-block 4-4-2 diamond keeps its attacking midfielder ahead of the central midfielders');
-for (const formation433 of [flat433, attack433, holding433]) {
+for (const shapeFormation of FORMATIONS) {
   for (const phase of ['attack', 'defense'])
     for (const attack of ATTACK_SHAPES)
       for (const transition of TRANSITION_STYLES)
         for (const defense of DEFENSE_STYLES) {
-          const tag = `${formation433.id} ${phase} ${attack.id}/${transition.id}/${defense.id}`;
+          const tag = `${shapeFormation.id} ${phase} ${attack.id}/${transition.id}/${defense.id}`;
           const diagram = getPhasePositions(
-            formation433,
+            shapeFormation,
             phase,
             { attackShape: attack.id, transition: transition.id, defense: defense.id },
             { ...baseTactics, highPressing: defense.id === 'high-press' },
@@ -1449,10 +1471,10 @@ for (const formation433 of [flat433, attack433, holding433]) {
           }));
           const bySlot = Object.fromEntries(points.map((point) => [point.slotId, point]));
           for (const slotId of ['lb', 'lcb', 'lcm', 'lw']) {
-            assert.ok(bySlot[slotId].lateral < 30, `${tag}: ${slotId} stays in the left lane`);
+            if (bySlot[slotId]) assert.ok(bySlot[slotId].lateral < 30, `${tag}: ${slotId} stays in the left lane`);
           }
           for (const slotId of ['rb', 'rcb', 'rcm', 'rw']) {
-            assert.ok(bySlot[slotId].lateral > 30, `${tag}: ${slotId} stays in the right lane`);
+            if (bySlot[slotId]) assert.ok(bySlot[slotId].lateral > 30, `${tag}: ${slotId} stays in the right lane`);
           }
           for (const slotId of ['gk', 'st', 'cm', 'cam', 'cdm']) {
             if (bySlot[slotId]) assert.equal(bySlot[slotId].lateral, 30, `${tag}: ${slotId} stays in the central lane`);
@@ -1548,10 +1570,14 @@ assert.ok(coordsBySlot(midBlockShape, 'lw').lateral < 15,
   'mid-block 4-3-3 wingers tuck in to protect central lanes');
 assert.equal(coordsBySlot(lowBlockShape, 'lcb').longitudinal, 18,
   'low-block center-backs sit on the penalty-area edge reference');
-assert.equal(coordsBySlot(lowBlockShape, 'st').longitudinal, 40,
-  'low-block striker stays available as a central outlet');
+assert.equal(coordsBySlot(lowBlockShape, 'st').longitudinal, 46,
+  'low-block striker holds a halfway outlet instead of sitting deep in the block');
 const midBlock4231 = getPhasePositions(FORMATIONS.find((item) => item.id === '4-2-3-1'), 'defense',
   { attackShape: 'balanced', transition: 'hold-shape', defense: 'mid-block' }, baseTactics, false);
+assert.equal(coordsBySlot(midBlock4231, 'lcb').longitudinal, 33,
+  '4-2-3-1 mid-block back line sits on the same back line as the other formations');
+assert.equal(coordsBySlot(midBlock4231, 'st').longitudinal, 55,
+  '4-2-3-1 mid-block striker sits on the shared striker line');
 assert.ok(coordsBySlot(midBlock4231, 'st').longitudinal - coordsBySlot(midBlock4231, 'cam').longitudinal >= 8,
   'mid-block 4-2-3-1 staggers the striker and attacking midfielder enough to read as separate lines');
 const lowBlockDiamond = getPhasePositions(FORMATIONS.find((item) => item.id === '4-4-2-diamond'), 'defense',
@@ -1607,6 +1633,98 @@ const quickSnapshot = normalizeLineup({ ...draft, phases: { attack: 'counter', d
 assert.equal(quickSnapshot.phases.attackShape, 'balanced');
 assert.equal(quickSnapshot.phases.transition, 'quick-counter', 'legacy counter setting migrates to transition');
 assert.equal(pruneSavedLineups([{ ...wideSnapshot, id: 'wide', name: 'Wide', updatedAt: '' }], players)[0].phases.attackShape, 'wide');
+const flat442 = FORMATIONS.find((item) => item.id === '4-4-2');
+const flat433LowBlock = getPhasePositions(flat433, 'defense',
+  { attackShape: 'balanced', transition: 'hold-shape', defense: 'low-block' }, baseTactics, false);
+const flat442LowBlock = getPhasePositions(flat442, 'defense',
+  { attackShape: 'balanced', transition: 'hold-shape', defense: 'low-block' }, baseTactics, false);
+assert.equal(coordsBySlot(flat433LowBlock, 'lb').lateral, coordsBySlot(flat442LowBlock, 'lb').lateral,
+  '4-3-3 low-block grid uses the same shared squeeze value as the other formations');
+assert.ok(coordsBySlot(flat433LowBlock, 'lb').lateral > coordsBySlot(midBlockShape, 'lb').lateral,
+  '4-3-3 low-block back line tucks inside the mid-block back line once the grid takes the squeeze');
+assert.ok(coordsBySlot(wideShape, 'lcb').lateral < coordsBySlot(balancedShape, 'lcb').lateral,
+  'wide attack splits the center backs');
+assert.ok(coordsBySlot(narrowShape, 'lcb').lateral > coordsBySlot(balancedShape, 'lcb').lateral,
+  'narrow attack brings the center backs closer together');
+assert.ok(coordsBySlot(wideShape, 'lcm').lateral < coordsBySlot(balancedShape, 'lcm').lateral,
+  'wide attack spreads the central midfielders');
+assert.ok(coordsBySlot(narrowShape, 'lcm').lateral > coordsBySlot(balancedShape, 'lcm').lateral,
+  'narrow attack keeps the central midfielders closer together');
+assert.equal(coordsBySlot(counterShape, 'lcb').longitudinal,
+  coordsBySlot(balancedShape, 'lcb').longitudinal - 3,
+  'quick counter drops the center backs into a deeper cover line');
+const shape442Press = getPhasePositions(flat442, 'defense',
+  { attackShape: 'balanced', transition: 'hold-shape', defense: 'high-press' },
+  { ...baseTactics, highPressing: true }, false);
+assert.ok(coordsBySlot(shape442Press, 'lst').lateral < coordsBySlot(shape442, 'lst').lateral,
+  '4-4-2 high press splits the left striker wider than the mid block');
+assert.ok(coordsBySlot(shape442Press, 'rst').lateral > coordsBySlot(shape442, 'rst').lateral,
+  '4-4-2 high press splits the right striker wider than the mid block');
+assert.ok(coordsBySlot(shape352Press, 'lwb').longitudinal > 51,
+  '3-5-2 high press steps the wingbacks higher than the base press line');
+assert.ok(coordsBySlot(shape352Press, 'lwb').lateral < coordsBySlot(shape352Press, 'lcb').lateral,
+  '3-5-2 high-press left wingback stays outside the left center back');
+assert.ok(coordsBySlot(shape352Press, 'rwb').lateral > coordsBySlot(shape352Press, 'rcb').lateral,
+  '3-5-2 high-press right wingback stays outside the right center back');
+for (const shape of ATTACK_SHAPES) {
+  assert.ok(TACTIC_CHANGE_SUMMARIES.attackShape[shape.id].length > 20,
+    `attacking shape ${shape.id} has an on-screen summary`);
+}
+for (const style of TRANSITION_STYLES) {
+  assert.ok(TACTIC_CHANGE_SUMMARIES.transition[style.id].length > 20,
+    `transition ${style.id} has an on-screen summary`);
+}
+for (const style of DEFENSE_STYLES) {
+  assert.ok(TACTIC_CHANGE_SUMMARIES.defense[style.id].length > 20,
+    `defensive block ${style.id} has an on-screen summary`);
+}
+const customBaseCoordinates = getFormationSlotCoordinates(flat433);
+const customBlockFormation = normalizeCustomFormations([{
+  id: 'custom-block-test',
+  name: 'Custom block test',
+  custom: true,
+  sourceFormationId: flat433.id,
+  rows: flat433.rows.map((row) => ({
+    ...row,
+    slots: row.slots.map((slot) => {
+      const coordinate = customBaseCoordinates.find((entry) => entry.slot.id === slot.id);
+      const point = toLegacyCustomScreenPoint({
+        longitudinal: coordinate.longitudinal,
+        lateral: coordinate.lateral,
+      });
+      return {
+        ...slot,
+        x: point.left,
+        y: point.top,
+        ...(slot.id === 'lcb' ? { defense: { 'low-block': { x: 50, y: 80 } } } : {}),
+      };
+    }),
+  })),
+}])[0];
+assert.deepEqual(
+  JSON.parse(JSON.stringify(customBlockFormation.rows.flatMap((row) => row.slots)
+    .find((slot) => slot.id === 'lcb').defense)),
+  { 'low-block': { x: 50, y: 80 } },
+  'custom formations keep per-block defensive positions',
+);
+const customBlockLow = getPhasePositions(customBlockFormation, 'defense',
+  { attackShape: 'balanced', transition: 'hold-shape', defense: 'low-block' }, baseTactics, false);
+const customBlockMid = getPhasePositions(customBlockFormation, 'defense',
+  { attackShape: 'balanced', transition: 'hold-shape', defense: 'mid-block' }, baseTactics, false);
+assert.equal(coordsBySlot(customBlockLow, 'lcb').longitudinal, 20,
+  'custom formation uses the saved low-block point for its slot');
+assert.equal(coordsBySlot(customBlockLow, 'lcb').lateral, 30,
+  'custom formation converts saved low-block coordinates to the field grid');
+assert.equal(coordsBySlot(customBlockMid, 'lcb').longitudinal, 33,
+  'a custom slot without a saved block point falls back to the block line for its role');
+assert.ok(Math.abs(coordsBySlot(customBlockMid, 'lcb').lateral
+  - (30 + (20 - 30) * BLOCK_SQUEEZE['mid-block'])) < 1e-9,
+  'custom formation fallback uses the shared block squeeze');
+assert.equal(coordsBySlot(customBlockLow, 'st').longitudinal, 46,
+  'custom formation fallback uses the low-block striker line');
+assert.ok(Math.abs(coordsBySlot(customBlockLow, 'lcm').lateral
+  - (30 + (20 - 30) * BLOCK_SQUEEZE['low-block'])) < 1e-9,
+  'custom formation fallback narrows with the same low-block squeeze');
 console.log('PASS: position groups, GK derivation/migration, jersey colors, all phase diagrams, orientation and saved phase styles.');
 
 const rosterSortPlayers = [
