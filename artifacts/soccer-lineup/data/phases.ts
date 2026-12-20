@@ -73,9 +73,9 @@ const DEFENSE_433_GRID: Record<string, Record<PhaseSettings['defense'], Record<s
       lw: [48, 8], st: [55, 30], rw: [48, 52],
     },
     'low-block': {
-      gk: [7, 30], lb: [18, 6], lcb: [18, 20], rcb: [18, 40], rb: [18, 54],
+      gk: [7, 30], lb: [18, 10], lcb: [18, 21], rcb: [18, 39], rb: [18, 50],
       lcm: [29, 20], cm: [29, 30], rcm: [29, 40],
-      lw: [32, 8], st: [40, 30], rw: [32, 52],
+      lw: [32, 11], st: [40, 30], rw: [32, 49],
     },
     'high-press': {
       gk: [12, 30], lb: [48, 6], lcb: [48, 20], rcb: [48, 40], rb: [48, 54],
@@ -90,9 +90,9 @@ const DEFENSE_433_GRID: Record<string, Record<PhaseSettings['defense'], Record<s
       lw: [44, 8], st: [57, 30], rw: [44, 52],
     },
     'low-block': {
-      gk: [7, 30], lb: [18, 6], lcb: [18, 20], rcb: [18, 40], rb: [18, 54],
+      gk: [7, 30], lb: [18, 10], lcb: [18, 21], rcb: [18, 39], rb: [18, 50],
       lcm: [29, 20], cam: [35, 30], rcm: [29, 40],
-      lw: [29, 8], st: [46, 30], rw: [29, 52],
+      lw: [29, 11], st: [46, 30], rw: [29, 49],
     },
     'high-press': {
       gk: [12, 30], lb: [48, 6], lcb: [48, 20], rcb: [48, 40], rb: [48, 54],
@@ -107,9 +107,9 @@ const DEFENSE_433_GRID: Record<string, Record<PhaseSettings['defense'], Record<s
       lw: [48, 8], st: [55, 30], rw: [48, 52],
     },
     'low-block': {
-      gk: [7, 30], lb: [18, 6], lcb: [18, 20], rcb: [18, 40], rb: [18, 54],
+      gk: [7, 30], lb: [18, 10], lcb: [18, 21], rcb: [18, 39], rb: [18, 50],
       lcm: [29, 20], cdm: [25, 30], rcm: [29, 40],
-      lw: [32, 8], st: [40, 30], rw: [32, 52],
+      lw: [32, 11], st: [40, 30], rw: [32, 49],
     },
     'high-press': {
       gk: [12, 30], lb: [48, 6], lcb: [48, 20], rcb: [48, 40], rb: [48, 54],
@@ -126,7 +126,7 @@ const ATTACK_BLOCK_SHIFT: Record<PhaseSettings['defense'], {
 }> = {
   'low-block': { keeper: -1, defense: -4, midfield: -3, attack: -1 },
   'mid-block': { keeper: 0, defense: 0, midfield: 0, attack: 0 },
-  'high-press': { keeper: 2, defense: 10, midfield: 6, attack: 2 },
+  'high-press': { keeper: 2, defense: 16, midfield: 9, attack: 2 },
 };
 
 const clampLateral = (value: number) => Math.max(3, Math.min(57, value));
@@ -211,8 +211,12 @@ export function getPhasePositions(
           lateral = 52;
         }
       }
+      if (!formation.custom && formation.id === '4-4-2-diamond' && slotId === 'cam' && block) {
+        // Keep the diamond tip between the central midfielders and the strikers.
+        longitudinal = settings.defense === 'low-block' ? 32 : 49;
+      }
       if (phase === 'defense') {
-        lateral = 30 + (lateral - 30) * (settings.defense === 'low-block' ? 0.82 : 0.94);
+        lateral = 30 + (lateral - 30) * (settings.defense === 'low-block' ? 0.68 : 0.94);
       } else if (phase === 'attack') {
         if (!formation.custom) {
           const shift = ATTACK_BLOCK_SHIFT[settings.defense];
@@ -227,7 +231,8 @@ export function getPhasePositions(
           // them on the exact same lateral track as the wide attacker.
           longitudinal += 5;
         } else if (settings.attackShape === 'wide' && (left || right)) {
-          lateral = left ? 4.8 : 55.2;
+          // Stretch toward the touchline, but never pull a wide player inward.
+          lateral = left ? Math.min(lateral, 4.8) : Math.max(lateral, 55.2);
         } else if (settings.attackShape === 'wide' && formation.id === '4-2-3-1-narrow' &&
           ['lcam', 'rcam'].includes(slot.id)) {
           lateral = slot.id === 'lcam' ? 10 : 50;
