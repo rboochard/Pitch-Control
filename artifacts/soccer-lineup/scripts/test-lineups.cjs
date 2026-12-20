@@ -1326,6 +1326,38 @@ for (const formation433 of [flat433, attack433, holding433]) {
     coordsBySlot(attackDiagnostics['mid-block'], 'lcm').longitudinal,
     `${formation433.id} attack keeps midfield higher with a high press`);
 }
+const attackBlockShifts = {
+  'low-block': { keeper: -1, defense: -4, midfield: -3, attack: -1 },
+  'high-press': { keeper: 2, defense: 10, midfield: 6, attack: 2 },
+};
+const attackBlockGroup = (code) => {
+  if (code === 'GK') return 'keeper';
+  if (['CB', 'LB', 'RB', 'LWB', 'RWB'].includes(code)) return 'defense';
+  if (['CDM', 'CM', 'CAM', 'LM', 'RM'].includes(code)) return 'midfield';
+  return 'attack';
+};
+for (const formation of FORMATIONS) {
+  const midBlock = Object.fromEntries(getPhasePositions(formation, 'attack',
+    { attackShape: 'balanced', transition: 'hold-shape', defense: 'mid-block' },
+    baseTactics, false).map(({ slot, longitudinal }) => [slot.id, longitudinal]));
+  for (const [defenseId, shift] of Object.entries(attackBlockShifts)) {
+    const diagram = getPhasePositions(formation, 'attack',
+      { attackShape: 'balanced', transition: 'hold-shape', defense: defenseId },
+      { ...baseTactics, highPressing: defenseId === 'high-press' }, false);
+    for (const { slot, longitudinal } of diagram) {
+      const group = attackBlockGroup(slot.code);
+      assert.equal(longitudinal, midBlock[slot.id] + shift[group],
+        `${formation.id} attack ${defenseId} applies the ${group} block shift to ${slot.id}`);
+      if (defenseId === 'low-block') {
+        assert.ok(longitudinal < midBlock[slot.id],
+          `${formation.id} attack low block drops ${slot.id}`);
+      } else {
+        assert.ok(longitudinal > midBlock[slot.id],
+          `${formation.id} attack high press raises ${slot.id}`);
+      }
+    }
+  }
+}
 for (const formation433 of [flat433, attack433, holding433]) {
   for (const phase of ['attack', 'defense'])
     for (const attack of ATTACK_SHAPES)
