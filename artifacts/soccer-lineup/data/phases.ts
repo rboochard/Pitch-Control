@@ -119,6 +119,16 @@ const DEFENSE_433_GRID: Record<string, Record<PhaseSettings['defense'], Record<s
   },
 };
 
+/** 4-3-3 attacking lines move with the chosen defensive block. A high press
+ * keeps the back line higher in possession; a low block sits deeper. */
+const ATTACK_433_BLOCK_SHIFT: Record<PhaseSettings['defense'], {
+  keeper: number; defense: number; midfield: number; attack: number;
+}> = {
+  'low-block': { keeper: -1, defense: -4, midfield: -3, attack: -1 },
+  'mid-block': { keeper: 0, defense: 0, midfield: 0, attack: 0 },
+  'high-press': { keeper: 2, defense: 10, midfield: 6, attack: 2 },
+};
+
 const clampLateral = (value: number) => Math.max(3, Math.min(57, value));
 const clampLongitudinal = (value: number) => Math.max(4, Math.min(96, value));
 const isWideDefender = (code: PositionCode) => ['LB', 'RB', 'LWB', 'RWB'].includes(code);
@@ -204,6 +214,13 @@ export function getPhasePositions(
       if (phase === 'defense') {
         lateral = 30 + (lateral - 30) * (settings.defense === 'low-block' ? 0.82 : 0.94);
       } else if (phase === 'attack') {
+        if (!formation.custom && DEFENSE_433_GRID[formation.id]) {
+          const shift = ATTACK_433_BLOCK_SHIFT[settings.defense];
+          if (code === 'GK') longitudinal += shift.keeper;
+          else if (code === 'CB' || isWideDefender(code)) longitudinal += shift.defense;
+          else if (['CDM', 'CM', 'CAM', 'LM', 'RM'].includes(code)) longitudinal += shift.midfield;
+          else longitudinal += shift.attack;
+        }
         if (settings.attackShape === 'wide' && isWideDefender(code)) {
           // Wide defenders are already the team's natural touchline outlets.
           // Advance them to support the wider attacking lanes without placing

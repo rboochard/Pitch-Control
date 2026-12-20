@@ -1313,6 +1313,20 @@ const shape433HoldingBlock = getPhasePositions(holding433, 'defense',
 assert.ok(coordsBySlot(shape433HoldingBlock, 'cdm').longitudinal < coordsBySlot(shape433HoldingBlock, 'lcm').longitudinal,
   '4-3-3 Holding keeps its pivot behind the two central midfielders in a block');
 for (const formation433 of [flat433, attack433, holding433]) {
+  const attackDiagnostics = Object.fromEntries(DEFENSE_STYLES.map((defense) => [
+    defense.id,
+    getPhasePositions(formation433, 'attack',
+      { attackShape: 'balanced', transition: 'hold-shape', defense: defense.id },
+      { ...baseTactics, highPressing: defense.id === 'high-press' }, false),
+  ]));
+  const backLine = (defenseId) => coordsBySlot(attackDiagnostics[defenseId], 'lcb').longitudinal;
+  assert.ok(backLine('low-block') < backLine('mid-block') && backLine('mid-block') < backLine('high-press'),
+    `${formation433.id} attack moves the back line higher from low block to mid block to high press`);
+  assert.ok(coordsBySlot(attackDiagnostics['high-press'], 'lcm').longitudinal >
+    coordsBySlot(attackDiagnostics['mid-block'], 'lcm').longitudinal,
+    `${formation433.id} attack keeps midfield higher with a high press`);
+}
+for (const formation433 of [flat433, attack433, holding433]) {
   for (const phase of ['attack', 'defense'])
     for (const attack of ATTACK_SHAPES)
       for (const transition of TRANSITION_STYLES)
