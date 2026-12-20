@@ -55,6 +55,8 @@ function DraggableSlot({
   slot,
   name,
   selected,
+  compact,
+  compactWidth,
   screenY,
   width,
   markerWidth,
@@ -65,6 +67,8 @@ function DraggableSlot({
   slot: FormationSlot;
   name: string;
   selected: boolean;
+  compact: boolean;
+  compactWidth: number;
   screenY: number;
   width: number;
   markerWidth: number;
@@ -72,6 +76,7 @@ function DraggableSlot({
   onSelect: () => void;
   onMove: (x: number, y: number) => void;
 }) {
+  const boxWidth = compact ? compactWidth : markerWidth;
   const colors = usePitchColors();
   const start = React.useRef({ x: slot.x ?? 50, y: slot.y ?? 50 });
   const slotRef = React.useRef(slot);
@@ -101,24 +106,38 @@ function DraggableSlot({
       accessibilityRole="button"
       accessibilityLabel={`${name}, drag to move, tap to edit`}
       accessibilityState={{ selected }}
+      testID={`formation-editor-marker-${slot.id}`}
       style={[
         styles.marker,
         {
           left: `${slot.x ?? 50}%`,
           top: `${screenY}%`,
-          width: markerWidth,
-          marginLeft: -markerWidth / 2,
+          width: boxWidth,
+          marginLeft: -boxWidth / 2,
+          minHeight: compact ? 24 : 36,
+          marginTop: compact ? -12 : -18,
+          paddingHorizontal: compact ? 2 : 3,
+          paddingVertical: compact ? 1 : 2,
+          zIndex: selected ? 4 : 2,
           backgroundColor: selected ? colors.primary : colors.secondary,
           borderColor: selected ? colors.primaryForeground : colors.pitchLine,
         },
       ]}
     >
-      <Text numberOfLines={1} style={[styles.markerName, { color: selected ? colors.primaryForeground : colors.foreground }]}>
-        {name}
-      </Text>
-      <Text style={[styles.markerCode, { color: selected ? colors.primaryForeground : colors.mutedForeground }]}>
-        {slot.code}
-      </Text>
+      {compact ? (
+        <Text numberOfLines={1} style={[styles.markerCodeCompact, { color: selected ? colors.primaryForeground : colors.foreground }]}>
+          {slot.code}
+        </Text>
+      ) : (
+        <>
+          <Text numberOfLines={1} style={[styles.markerName, { color: selected ? colors.primaryForeground : colors.foreground }]}>
+            {name}
+          </Text>
+          <Text style={[styles.markerCode, { color: selected ? colors.primaryForeground : colors.mutedForeground }]}>
+            {slot.code}
+          </Text>
+        </>
+      )}
     </View>
   );
 }
@@ -230,7 +249,28 @@ export function FormationEditorModal({
     }
     onClose();
   };
-  const markerWidth = Math.max(62, Math.min(84, pitchWidth * 0.24));
+  const markerWidth = Math.max(54, Math.min(74, pitchWidth * 0.21));
+  const compactWidth = Math.max(24, Math.min(32, pitchWidth * 0.08));
+  const markerHeight = 36;
+  const markerSlots = draft.rows.flatMap((row) => row.slots).map((slot) => {
+    const point = slotPoint(slot);
+    return { slot, point, screenY: keeperAtTop ? 100 - point.y : point.y };
+  });
+  // Hide the name on any marker whose full box would touch another marker.
+  // The role code stays visible, so close lines still read one by one.
+  const overlappingSlots = new Set<string>();
+  for (let index = 0; index < markerSlots.length; index++) {
+    for (let otherIndex = index + 1; otherIndex < markerSlots.length; otherIndex++) {
+      const first = markerSlots[index];
+      const second = markerSlots[otherIndex];
+      const dx = (Math.abs(first.point.x - second.point.x) / 100) * pitchWidth;
+      const dy = (Math.abs(first.screenY - second.screenY) / 100) * pitchHeight;
+      if (dx < markerWidth + 4 && dy < markerHeight + 4) {
+        overlappingSlots.add(first.slot.id);
+        overlappingSlots.add(second.slot.id);
+      }
+    }
+  }
 
   return (
     <Modal visible transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
@@ -315,23 +355,22 @@ export function FormationEditorModal({
               testID="formation-editor-pitch"
             >
               <PitchMarkings color={pitchColors.pitchLine} testID="formation-editor-pitch-markings" />
-              {draft.rows.flatMap((row) => row.slots).map((slot) => {
-                const point = slotPoint(slot);
-                return (
-                  <DraggableSlot
-                    key={slot.id}
-                    slot={{ ...slot, x: point.x, y: point.y }}
-                    name={slot.displayName || slot.code}
-                    selected={selectedSlot?.id === slot.id}
-                    screenY={keeperAtTop ? 100 - point.y : point.y}
-                    width={pitchWidth}
-                    markerWidth={markerWidth}
-                    keeperAtTop={keeperAtTop}
-                    onSelect={() => { setSelectedSlotId(slot.id); setIssue(null); }}
-                    onMove={onDragMove(slot.id)}
-                  />
-                );
-              })}
+              {markerSlots.map(({ slot, point, screenY }) => (
+                <DraggableSlot
+                  key={slot.id}
+                  slot={{ ...slot, x: point.x, y: point.y }}
+                  name={slot.displayName || slot.code}
+                  selected={selectedSlot?.id === slot.id}
+                  compact={overlappingSlots.has(slot.id) && selectedSlot?.id !== slot.id}
+                  compactWidth={compactWidth}
+                  screenY={screenY}
+                  width={pitchWidth}
+                  markerWidth={markerWidth}
+                  keeperAtTop={keeperAtTop}
+                  onSelect={() => { setSelectedSlotId(slot.id); setIssue(null); }}
+                  onMove={onDragMove(slot.id)}
+                />
+              ))}
             </View>
             <Text style={[styles.fieldLabel, { color: colors.foreground }]}>
               Selected Position · {selectedSlot?.code ?? ''}
@@ -443,10 +482,10 @@ const styles = StyleSheet.create({
   },
   marker: {
     position: 'absolute',
-    minHeight: 40,
-    width: 84,
-    marginLeft: -42,
-    marginTop: -20,
+    minHeight: 36,
+    width: 74,
+    marginLeft: -37,
+    marginTop: -18,
     borderWidth: 1.5,
     borderRadius: 9,
     alignItems: 'center',
@@ -456,8 +495,9 @@ const styles = StyleSheet.create({
     zIndex: 2,
     elevation: 3,
   },
-  markerName: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold, textAlign: 'center' },
-  markerCode: { fontSize: 9, fontWeight: TEXT_WEIGHT.semibold },
+  markerName: { fontSize: 10, fontWeight: TEXT_WEIGHT.bold, textAlign: 'center' },
+  markerCode: { fontSize: 8, fontWeight: TEXT_WEIGHT.semibold },
+  markerCodeCompact: { fontSize: 9, fontWeight: TEXT_WEIGHT.bold, textAlign: 'center' },
   moveControls: { gap: 5 },
   moveButtons: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   verticalMoveButtons: { gap: 4 },
