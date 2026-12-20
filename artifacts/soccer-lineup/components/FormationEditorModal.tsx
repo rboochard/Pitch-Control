@@ -51,6 +51,18 @@ function makeDraft(source: Formation): Formation {
   };
 }
 
+const MARKER_HEIGHT = 36;
+const MARKER_COMPACT_HEIGHT = 24;
+
+// Keep a marker box fully inside the pitch, so its text and border do not get clipped at the touchline.
+function clampBoxLeft(xPercent: number, pitchWidth: number, boxWidth: number) {
+  const half = boxWidth / 2;
+  const minLeft = half + 2;
+  const maxLeft = pitchWidth - half - 2;
+  if (maxLeft <= minLeft) return pitchWidth / 2;
+  return Math.min(Math.max((xPercent / 100) * pitchWidth, minLeft), maxLeft);
+}
+
 function DraggableSlot({
   slot,
   name,
@@ -110,12 +122,12 @@ function DraggableSlot({
       style={[
         styles.marker,
         {
-          left: `${slot.x ?? 50}%`,
+          left: clampBoxLeft(slot.x ?? 50, width, boxWidth),
           top: `${screenY}%`,
           width: boxWidth,
           marginLeft: -boxWidth / 2,
-          minHeight: compact ? 24 : 36,
-          marginTop: compact ? -12 : -18,
+          minHeight: compact ? MARKER_COMPACT_HEIGHT : MARKER_HEIGHT,
+          marginTop: -(compact ? MARKER_COMPACT_HEIGHT : MARKER_HEIGHT) / 2,
           paddingHorizontal: compact ? 2 : 3,
           paddingVertical: compact ? 1 : 2,
           zIndex: selected ? 4 : 2,
@@ -250,26 +262,48 @@ export function FormationEditorModal({
     onClose();
   };
   const markerWidth = Math.max(54, Math.min(74, pitchWidth * 0.21));
-  const compactWidth = Math.max(24, Math.min(32, pitchWidth * 0.08));
-  const markerHeight = 36;
+  // Wide enough for a three-letter role code such as CDM at the compact font size.
+  const compactWidth = Math.max(30, Math.min(34, pitchWidth * 0.115));
   const markerSlots = draft.rows.flatMap((row) => row.slots).map((slot) => {
     const point = slotPoint(slot);
-    return { slot, point, screenY: keeperAtTop ? 100 - point.y : point.y };
+    const screenY = keeperAtTop ? 100 - point.y : point.y;
+    return { slot, point, screenY, cy: (screenY / 100) * pitchHeight };
   });
   // Hide the name on any marker whose full box would touch another marker.
-  // The role code stays visible, so close lines still read one by one.
-  const overlappingSlots = new Set<string>();
-  for (let index = 0; index < markerSlots.length; index++) {
-    for (let otherIndex = index + 1; otherIndex < markerSlots.length; otherIndex++) {
-      const first = markerSlots[index];
-      const second = markerSlots[otherIndex];
-      const dx = (Math.abs(first.point.x - second.point.x) / 100) * pitchWidth;
-      const dy = (Math.abs(first.screenY - second.screenY) / 100) * pitchHeight;
-      if (dx < markerWidth + 4 && dy < markerHeight + 4) {
-        overlappingSlots.add(first.slot.id);
-        overlappingSlots.add(second.slot.id);
+  // Shrink to a role-code chip and recheck, so close lines read one by one.
+  const selectedId = selectedSlot?.id;
+  const compactSlots = new Set<string>();
+  const boxState = (marker: (typeof markerSlots)[number]) => {
+    const compact = compactSlots.has(marker.slot.id) && marker.slot.id !== selectedId;
+    const boxWidth = compact ? compactWidth : markerWidth;
+    const boxHeight = compact ? MARKER_COMPACT_HEIGHT : MARKER_HEIGHT;
+    return {
+      compact,
+      width: boxWidth,
+      height: boxHeight,
+      cx: clampBoxLeft(marker.point.x, pitchWidth, boxWidth),
+      cy: marker.cy,
+    };
+  };
+  for (let pass = 0; pass < markerSlots.length; pass++) {
+    let changed = false;
+    for (let index = 0; index < markerSlots.length; index++) {
+      for (let otherIndex = index + 1; otherIndex < markerSlots.length; otherIndex++) {
+        const first = markerSlots[index];
+        const second = markerSlots[otherIndex];
+        const a = boxState(first);
+        const b = boxState(second);
+        const touches = Math.abs(a.cx - b.cx) < (a.width + b.width) / 2 + 2
+          && Math.abs(a.cy - b.cy) < (a.height + b.height) / 2 + 2;
+        if (!touches) continue;
+        for (const marker of [first, second]) {
+          if (marker.slot.id === selectedId || compactSlots.has(marker.slot.id)) continue;
+          compactSlots.add(marker.slot.id);
+          changed = true;
+        }
       }
     }
+    if (!changed) break;
   }
 
   return (
@@ -361,7 +395,7 @@ export function FormationEditorModal({
                   slot={{ ...slot, x: point.x, y: point.y }}
                   name={slot.displayName || slot.code}
                   selected={selectedSlot?.id === slot.id}
-                  compact={overlappingSlots.has(slot.id) && selectedSlot?.id !== slot.id}
+                  compact={compactSlots.has(slot.id) && selectedSlot?.id !== slot.id}
                   compactWidth={compactWidth}
                   screenY={screenY}
                   width={pitchWidth}
