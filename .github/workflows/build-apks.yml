@@ -408,13 +408,34 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          # Each release lists what changed for its version. Read the section
+          # for this version from docs/release-notes.md. If the section is
+          # missing, list the commit titles so the page still has a list.
+          NOTES=$(node artifacts/soccer-lineup/scripts/release-notes.cjs "$VERSION" || true)
+          if [ -z "$NOTES" ]; then
+            echo "No release notes for $VERSION in release-notes.md. Use the commit titles."
+            PREV_TAG=$(git describe --tags --abbrev=0 "${GITHUB_REF_NAME}^" 2>/dev/null || true)
+            RANGE="${PREV_TAG:+$PREV_TAG..}$GITHUB_REF_NAME"
+            NOTES=$(git log --no-merges --format='- %s' "$RANGE" | grep -v -E '^- (Bump|Pitch Control)' || true)
+            if [ -z "$NOTES" ]; then
+              NOTES="- Internal changes only."
+            fi
+          fi
+          BODY=$(mktemp)
+          {
+            printf '## What changed in %s\n\n%s\n\n## Install\n\n' "$VERSION" "$NOTES"
+            cat <<'INSTALL'
+          Phone: use the phone-arm64-v8a file for most phones, or the phone-armeabi-v7a file for older phones. Tap the file on the phone and install it. The app update in Settings picks the right file by itself.
+          Watch: open Update watch app on the watch and tap Install.
+          A file with an older number means that part did not change.
+          See artifacts/soccer-lineup/docs/apk-download-and-install.md.
+          INSTALL
+          } > "$BODY"
           if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release edit "$GITHUB_REF_NAME" --notes-file "$BODY"
             gh release upload "$GITHUB_REF_NAME" dist/*.apk --clobber
           else
             gh release create "$GITHUB_REF_NAME" dist/*.apk \
               --title "Pitch Control $VERSION" \
-              --notes "Phone: use the phone-arm64-v8a file for most phones, or the phone-armeabi-v7a file for older phones. Tap the file on the phone and install it. The app update in Settings picks the right file by itself.
-          Watch: open Update watch app on the watch and tap Install.
-          A file with an older number means that part did not change.
-          See artifacts/soccer-lineup/docs/apk-download-and-install.md."
+              --notes-file "$BODY"
           fi

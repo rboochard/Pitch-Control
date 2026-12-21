@@ -46,6 +46,10 @@ pnpm run release patch "Move the live match clock into its own component"
 Use `minor` or `major` in place of `patch`. The message is the commit message.
 If you leave it out, the script uses `Pitch Control X.Y.Z`.
 
+Before you run the script, write the notes for the new number in
+[Release notes](release-notes.md). The script stops when that section is
+missing or has no `- ` line.
+
 The script does these steps in order:
 
 1. Runs the typecheck, the unit tests, and the browser tests that the build
@@ -70,12 +74,35 @@ You can also run the steps by hand:
 
 Do not move a tag. If a release is wrong, make a new patch version.
 
+## Release notes
+
+[docs/release-notes.md](release-notes.md) holds the change list for each
+version. Each GitHub release shows the section for its version under "What
+changed", then the install steps.
+
+Add a section at the top of the file for the new number before you release:
+
+    ## X.Y.Z
+
+    - Short line that says what a coach sees.
+
+When a tag is pushed by hand without a section, the build lists the commit
+titles instead, so the release page never has an empty list.
+
+To copy the notes in the file to the release pages that already exist, run:
+
+```sh
+node scripts/sync-release-notes.cjs
+```
+
 Push the version commit and its tag in the same command. A tag on an older
 commit starts a build with the old number in `app.json`. The app then shows
 that old number as the installed version and keeps asking for the update. The
 build now stops when the tag and `app.json` disagree.
 
 ## Tags so far
+
+Tags from `v1.2.29` on are listed in [Release notes](release-notes.md).
 
 | Tag | Commit | What changed |
 | --- | --- | --- |

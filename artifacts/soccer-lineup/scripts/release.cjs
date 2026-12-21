@@ -131,6 +131,18 @@ function main() {
     throw new Error('Tag ' + tag + ' already exists on origin.');
   }
 
+  const relative = path.relative(top, root).split(path.sep).join('/');
+  const notes = spawnSync(process.execPath, [path.join(root, 'scripts', 'release-notes.cjs'), next], {
+    cwd: root,
+    encoding: 'utf8',
+  });
+  if (notes.status !== 0 || !/^\s*-\s+\S/m.test(notes.stdout || '')) {
+    throw new Error(
+      'Add a "## ' + next + '" section with at least one "- " line to ' +
+        relative + '/docs/release-notes.md, then run the release again.',
+    );
+  }
+
   const chrome = findChrome();
   if (!chrome) {
     throw new Error('No Chrome browser found. Install Chrome or set CHROMIUM_PATH to its path.');
@@ -180,7 +192,6 @@ function main() {
     throw new Error('app.json does not hold ' + next + ' after the version bump.');
   }
 
-  const relative = path.relative(top, root).split(path.sep).join('/');
   git(['add', '-u'], { cwd: top });
   git(['add', '-A', '--', relative], { cwd: top });
   const staged = git(['diff', '--cached', '--name-only'], { cwd: top }).trim();
