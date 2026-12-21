@@ -864,7 +864,7 @@ console.log('PASS: versioned weight-profile validation, roundtrip, and custom po
 
 const {
   getPhasePositions, normalizePhases, ATTACK_SHAPES, TRANSITION_STYLES, DEFENSE_STYLES,
-  BLOCK_SQUEEZE, TACTIC_CHANGE_SUMMARIES,
+  BLOCK_SQUEEZE, TACTIC_CHANGE_SUMMARIES, DEFENSE_GRID,
 } = loadTypeScript('data/phases.ts');
 const {
   getFormationSlotCoordinates,
@@ -1222,6 +1222,56 @@ for (const formation of FORMATIONS) {
     lineupCoordinates.map(({ slot, longitudinal, lateral }) => [slot.id, longitudinal, lateral]),
     `${formation.id} lineup and balanced attacking reference share coordinates`,
   );
+}
+const placementPitchWidth = 328;
+const placementPitchHeight = placementPitchWidth * 105 / 68;
+function assertPlacement(diagram, tag) {
+  const byId = new Map(diagram.map(({ slot, longitudinal, lateral }) => [slot.id, { longitudinal, lateral }]));
+  assert.equal(byId.size, 11, `${tag} has eleven placement points`);
+  for (const [slotId, point] of byId) {
+    assert.ok(point.longitudinal >= 4 && point.longitudinal <= 96 && point.lateral >= 3 && point.lateral <= 57,
+      `${tag}: ${slotId} stays inside the playable pitch`);
+    const mirrorId = slotId.startsWith('l')
+      ? `r${slotId.slice(1)}`
+      : slotId.startsWith('r') ? `l${slotId.slice(1)}` : null;
+    if (!mirrorId) {
+      assert.equal(point.lateral, 30, `${tag}: central ${slotId} stays on the pitch center line`);
+      continue;
+    }
+    const mirror = byId.get(mirrorId);
+    assert.ok(mirror, `${tag}: ${slotId} has a ${mirrorId} partner`);
+    assert.equal(point.longitudinal, mirror.longitudinal, `${tag}: ${slotId} and ${mirrorId} sit on the same line`);
+    assert.equal(point.lateral + mirror.lateral, 60, `${tag}: ${slotId} and ${mirrorId} mirror around the center line`);
+  }
+  const points = diagram.map(({ slot, longitudinal, lateral }) => ({ slotId: slot.id, longitudinal, lateral }));
+  for (let left = 0; left < points.length; left++) {
+    for (let right = left + 1; right < points.length; right++) {
+      const dx = Math.abs(points[left].lateral - points[right].lateral) / 60 * placementPitchWidth;
+      const dy = Math.abs(points[left].longitudinal - points[right].longitudinal) / 100 * placementPitchHeight;
+      assert.ok(dx < 44 ? dy >= 46 : Math.hypot(dx, dy) >= 46,
+        `${tag}: ${points[left].slotId} and ${points[right].slotId} keep minimum marker spacing`);
+    }
+  }
+}
+for (const formation of FORMATIONS) {
+  assertPlacement(getFormationSlotCoordinates(formation), `${formation.id} base`);
+  const blocks = DEFENSE_GRID[formation.id];
+  assert.ok(blocks, `${formation.id} has defensive block grids`);
+  for (const block of DEFENSE_STYLES) {
+    const grid = blocks[block.id];
+    assert.ok(grid, `${formation.id} has a ${block.id} grid`);
+    const diagram = getPhasePositions(
+      formation,
+      'defense',
+      { attackShape: 'balanced', transition: 'hold-shape', defense: block.id },
+      { highPressing: block.id === 'high-press' },
+      false,
+    );
+    for (const position of diagram) {
+      assert.ok(grid[position.slot.id], `${formation.id} ${block.id} places every role on its grid`);
+    }
+    assertPlacement(diagram, `${formation.id} ${block.id}`);
+  }
 }
 const attack433 = FORMATIONS.find((item) => item.id === '4-3-3-attack');
 const holding433 = FORMATIONS.find((item) => item.id === '4-3-3-holding');

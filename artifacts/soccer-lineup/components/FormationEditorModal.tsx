@@ -12,6 +12,7 @@ import { MODAL_SCRIM_COLOR } from '@/constants/colors';
 import type { DefenseBlockKey, Formation, FormationSlot } from '@/data/squad';
 import { getFormationSlotCoordinates, toLegacyCustomScreenPoint } from '@/data/formationLayout';
 import { getPhasePositions } from '@/data/phases';
+import { positionLabel } from '@/data/recommendations';
 
 const PHASE_OPTIONS: { id: 'attack' | DefenseBlockKey; label: string }[] = [
   { id: 'attack', label: 'Attack' },
@@ -24,7 +25,19 @@ function clamp(value: number) {
   return Math.max(14, Math.min(86, value));
 }
 
-function makeDraft(source: Formation): Formation {
+// Keep a saved x point inside the pitch by the same margin as its marker box.
+// Then the editor box and the lineup pitch show the same spot.
+function clampXToPitch(xPercent: number, pitchWidth: number, markerWidth: number) {
+  const half = markerWidth / 2;
+  const minLeft = half + 2;
+  const maxLeft = pitchWidth - half - 2;
+  if (maxLeft <= minLeft || pitchWidth <= 0) return 50;
+  const minX = (minLeft / pitchWidth) * 100;
+  const maxX = (maxLeft / pitchWidth) * 100;
+  return Math.max(minX, Math.min(maxX, xPercent));
+}
+
+function makeDraft(source: Formation, pitchWidth: number, markerWidth: number): Formation {
   const coordinates = new Map(getFormationSlotCoordinates(source).map(({ slot, longitudinal, lateral }) => [
     slot.id,
     toLegacyCustomScreenPoint({ longitudinal, lateral }),
@@ -33,9 +46,13 @@ function makeDraft(source: Formation): Formation {
     ...row,
     slots: row.slots.map((slot, slotIndex) => ({
       ...slot,
-      x: typeof slot.x === 'number'
-        ? slot.x
-        : coordinates.get(slot.id)?.left ?? ((slotIndex + 1) / (row.slots.length + 1)) * 100,
+      x: clampXToPitch(
+        typeof slot.x === 'number'
+          ? slot.x
+          : coordinates.get(slot.id)?.left ?? ((slotIndex + 1) / (row.slots.length + 1)) * 100,
+        pitchWidth,
+        markerWidth,
+      ),
       y: typeof slot.y === 'number'
         ? slot.y
         : coordinates.get(slot.id)?.top ?? 90 - ((rowIndex + 0.5) / source.rows.length) * 80,
@@ -106,11 +123,11 @@ function DraggableSlot({
     },
     onPanResponderMove: (_event, gesture) => {
       onMoveRef.current(
-        clamp(start.current.x + (gesture.dx / Math.max(width, 1)) * 100),
+        clampXToPitch(start.current.x + (gesture.dx / Math.max(width, 1)) * 100, width, markerWidth),
         clamp(start.current.y + (gesture.dy / Math.max(width / PITCH_ASPECT_RATIO, 1)) * 100 * (keeperAtTop ? -1 : 1)),
       );
     },
-  }), [keeperAtTop, width]);
+  }), [keeperAtTop, markerWidth, width]);
 
   return (
     <View
@@ -128,7 +145,7 @@ function DraggableSlot({
           marginLeft: -boxWidth / 2,
           minHeight: compact ? MARKER_COMPACT_HEIGHT : MARKER_HEIGHT,
           marginTop: -(compact ? MARKER_COMPACT_HEIGHT : MARKER_HEIGHT) / 2,
-          paddingHorizontal: compact ? 2 : 3,
+          paddingHorizontal: compact ? 2 : 0,
           paddingVertical: compact ? 1 : 2,
           zIndex: selected ? 4 : 2,
           backgroundColor: selected ? colors.primary : colors.secondary,
@@ -142,7 +159,7 @@ function DraggableSlot({
         </Text>
       ) : (
         <>
-          <Text numberOfLines={1} style={[styles.markerName, { color: selected ? colors.primaryForeground : colors.foreground }]}>
+          <Text numberOfLines={2} style={[styles.markerName, { color: selected ? colors.primaryForeground : colors.foreground }]}>
             {name}
           </Text>
           <Text style={[styles.markerCode, { color: selected ? colors.primaryForeground : colors.mutedForeground }]}>
@@ -165,12 +182,13 @@ export function FormationEditorModal({
   const pitchColors = usePitchColors();
   const { width: windowWidth, height: windowHeight } = useWindowDimensions();
   const { keeperAtTop, saveCustomFormation, phases: teamPhases, tactics: teamTactics } = useSquad();
-  const [draft, setDraft] = useState(() => makeDraft(source));
+  const [pitchWidth, setPitchWidth] = useState(Math.min(windowWidth - 64, 480));
+  const markerWidth = Math.max(54, Math.min(74, pitchWidth * 0.21));
+  const [draft, setDraft] = useState(() => makeDraft(source, pitchWidth, markerWidth));
   const [editorPhase, setEditorPhase] = useState<'attack' | DefenseBlockKey>('attack');
   const [selectedSlotId, setSelectedSlotId] = useState(draft.rows[0]?.slots[0]?.id ?? '');
   const [name, setName] = useState(`${source.name} Custom`);
   const [issue, setIssue] = useState<string | null>(null);
-  const [pitchWidth, setPitchWidth] = useState(Math.min(windowWidth - 64, 480));
   const selectedSlot = draft.rows.flatMap((row) => row.slots).find((slot) => slot.id === selectedSlotId)
     ?? draft.rows[0]?.slots[0];
   const pitchHeight = pitchWidth / PITCH_ASPECT_RATIO;
@@ -244,7 +262,7 @@ export function FormationEditorModal({
     const point = slotPoint(selectedSlot);
     setSlotPoint(
       selectedSlot.id,
-      clamp(point.x + dx),
+      clampXToPitch(point.x + dx, pitchWidth, markerWidth),
       clamp(point.y + dy * (keeperAtTop ? -1 : 1)),
     );
   };
@@ -254,16 +272,37 @@ export function FormationEditorModal({
       setIssue('Enter a name for this formation.');
       return;
     }
-    const error = saveCustomFormation({ ...draft, name: trimmedName });
+    const clampedDraft: Formation = {
+      ...draft,
+      rows: draft.rows.map((row) => ({
+        ...row,
+        slots: row.slots.map((slot) => ({
+          ...slot,
+          ...(typeof slot.x === 'number'
+            ? { x: clampXToPitch(slot.x, pitchWidth, markerWidth) }
+            : {}),
+          ...(slot.defense
+            ? {
+                defense: Object.fromEntries(
+                  Object.entries(slot.defense).flatMap(([block, point]) => (
+                    point ? [[block, { ...point, x: clampXToPitch(point.x, pitchWidth, markerWidth) }]] : []
+                  )),
+                ) as FormationSlot['defense'],
+              }
+            : {}),
+        })),
+      })),
+    };
+    const error = saveCustomFormation({ ...clampedDraft, name: trimmedName });
     if (error) {
       setIssue(error);
       return;
     }
     onClose();
   };
-  const markerWidth = Math.max(54, Math.min(74, pitchWidth * 0.21));
   // Wide enough for a three-letter role code such as CDM at the compact font size.
   const compactWidth = Math.max(30, Math.min(34, pitchWidth * 0.115));
+  const slotLabel = (slot: FormationSlot) => slot.displayName || positionLabel(slot.code);
   const markerSlots = draft.rows.flatMap((row) => row.slots).map((slot) => {
     const point = slotPoint(slot);
     const screenY = keeperAtTop ? 100 - point.y : point.y;
@@ -393,7 +432,7 @@ export function FormationEditorModal({
                 <DraggableSlot
                   key={slot.id}
                   slot={{ ...slot, x: point.x, y: point.y }}
-                  name={slot.displayName || slot.code}
+                  name={slotLabel(slot)}
                   selected={selectedSlot?.id === slot.id}
                   compact={compactSlots.has(slot.id) && selectedSlot?.id !== slot.id}
                   compactWidth={compactWidth}
@@ -410,11 +449,11 @@ export function FormationEditorModal({
               Selected Position · {selectedSlot?.code ?? ''}
             </Text>
             <TextInput
-              value={selectedSlot?.displayName ?? selectedSlot?.code ?? ''}
+              value={selectedSlot ? slotLabel(selectedSlot) : ''}
               onChangeText={(value) => {
                 if (selectedSlot) updateSlot(selectedSlot.id, { displayName: value.trim() ? value : undefined });
               }}
-              placeholder={selectedSlot?.code ?? 'Position label'}
+              placeholder={selectedSlot ? positionLabel(selectedSlot.code) : 'Position label'}
               maxLength={28}
               returnKeyType="done"
               style={[styles.textInput, { backgroundColor: colors.secondary, borderColor: colors.border, color: colors.foreground }]}
@@ -529,7 +568,7 @@ const styles = StyleSheet.create({
     zIndex: 2,
     elevation: 3,
   },
-  markerName: { fontSize: 10, fontWeight: TEXT_WEIGHT.bold, textAlign: 'center' },
+  markerName: { fontSize: 9, lineHeight: 10, letterSpacing: -0.3, fontWeight: TEXT_WEIGHT.bold, textAlign: 'center' },
   markerCode: { fontSize: 8, fontWeight: TEXT_WEIGHT.semibold },
   markerCodeCompact: { fontSize: 9, fontWeight: TEXT_WEIGHT.bold, textAlign: 'center' },
   moveControls: { gap: 5 },
